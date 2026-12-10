@@ -9147,6 +9147,228 @@ ${errMsg}`);
         return (r << 16) | (g << 8) | b;
       }
 
+      /* ---------- Tuntasia: tampilan busana (motif kain, emas berkilau, kilau barang langka) ---------- */
+      // Motif khusus per barang; barang lain memakai tenunan halus ("weave") agar kain tidak polos rata.
+      const PATTERN_BY_ID = {
+        top_koko_emerald: "emb", top_jubah_amir: "emb", top_tunik_ivory: "emb", top_kaos_petualang: "knit",
+        top_jubah_raja: "emb", top_jaket_pangeran: "emb", top_gamis_pink: "flower", top_jubah_ungu: "emb", top_gamis_mint: "star",
+        bot_sarung_batik: "batik", bot_gamis_labuh: "emb",
+        top_batik: "batik", top_batik_putri: "batik", top_cardigan_pink: "knit", top_cardigan_lilac: "knit", top_cardigan_mint: "knit",
+        hijab_ratu: "star", hijab_pink_bunga: "flower", hijab_ungu_tiara: "emb", hijab_mint_bintang: "star"
+      };
+      const FAB_CACHE = new Map();
+      function cssHex(n) { return "#" + ((Number(n) || 0) & 0xFFFFFF).toString(16).padStart(6, "0"); }
+      function mixHex(a, b, t) {
+        const ca = new THREE.Color(a), cb = new THREE.Color(b);
+        return "#" + ca.lerp(cb, t).getHexString();
+      }
+      function patternOf(item) {
+        if (!item) return "weave";
+        if (item.pattern) return item.pattern;
+        if (PATTERN_BY_ID[item.id]) return PATTERN_BY_ID[item.id];
+        if (item.uniform && item.uniform.batik !== undefined) return "batik";
+        return "weave";
+      }
+      function accentOf(item, kind) {
+        if (item && item.patternAccent !== undefined) return item.patternAccent;
+        if (kind === "batik" && item && item.uniform && item.uniform.batik !== undefined) return item.uniform.batik;
+        if (kind === "flower") return 0xFFFFFF;
+        if (item && item.trim !== undefined) return item.trim;
+        return 0xF5C542;
+      }
+      // Tekstur kain 128px (disimpan & dipakai bersama; tidak dibuang saat avatar diganti)
+      function fabricTexture(kind, base, accent) {
+        const key = kind + "|" + base + "|" + accent;
+        if (FAB_CACHE.has(key)) return FAB_CACHE.get(key);
+        let tex = null;
+        try {
+          const S = 128, cv = document.createElement("canvas");
+          cv.width = cv.height = S;
+          const c = cv.getContext("2d");
+          const b = cssHex(base), ac = cssHex(accent);
+          const light = mixHex(base, 0xFFFFFF, 0.22), dark = mixHex(base, 0x000000, 0.22);
+          c.fillStyle = b; c.fillRect(0, 0, S, S);
+          // Tenunan halus di semua kain
+          c.globalAlpha = 0.07; c.strokeStyle = "#000"; c.lineWidth = 1;
+          for (let i = 0; i < S; i += 4) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, S); c.stroke(); }
+          c.strokeStyle = "#fff";
+          for (let i = 2; i < S; i += 4) { c.beginPath(); c.moveTo(0, i); c.lineTo(S, i); c.stroke(); }
+          c.globalAlpha = 1;
+          const star = (x, y, r) => {
+            c.beginPath();
+            for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+            c.closePath(); c.fill();
+          };
+          if (kind === "batik") {
+            // Kawung: empat kelopak lonjong mengelilingi titik
+            for (let y = 0; y <= S; y += 32) for (let x = 0; x <= S; x += 32) {
+              c.fillStyle = ac; c.strokeStyle = dark; c.lineWidth = 1.5;
+              [[0, -8], [8, 0], [0, 8], [-8, 0]].forEach(([dx, dy]) => {
+                c.beginPath(); c.ellipse(x + dx, y + dy, dx ? 7 : 4.2, dy ? 7 : 4.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+              });
+              c.fillStyle = dark; c.beginPath(); c.arc(x, y, 2.2, 0, Math.PI * 2); c.fill();
+              c.fillStyle = ac; c.beginPath(); c.arc(x + 16, y + 16, 2.4, 0, Math.PI * 2); c.fill();
+            }
+          } else if (kind === "emb") {
+            // Bordir: bunga kecil empat kelopak berselang-seling
+            for (let y = 0; y <= S; y += 32) for (let x = 0; x <= S; x += 32) {
+              const ox = (y / 32) % 2 ? 16 : 0;
+              c.fillStyle = ac;
+              [[0, -5], [5, 0], [0, 5], [-5, 0]].forEach(([dx, dy]) => { c.beginPath(); c.ellipse(x + ox + dx, y + dy, dx ? 4.5 : 2.6, dy ? 4.5 : 2.6, 0, 0, Math.PI * 2); c.fill(); });
+              c.fillStyle = light; c.beginPath(); c.arc(x + ox, y, 1.8, 0, Math.PI * 2); c.fill();
+              c.fillStyle = ac; c.globalAlpha = 0.7;
+              c.beginPath(); c.arc(x + ox + 16, y + 8, 1.3, 0, Math.PI * 2); c.fill();
+              c.globalAlpha = 1;
+            }
+          } else if (kind === "knit") {
+            // Rajutan: deretan huruf V
+            c.strokeStyle = light; c.lineWidth = 2;
+            for (let y = 0; y < S; y += 8) for (let x = 0; x < S; x += 8) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 4, y + 6); c.lineTo(x + 8, y); c.stroke(); }
+            c.strokeStyle = dark; c.lineWidth = 1;
+            for (let x = 0; x < S; x += 8) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, S); c.stroke(); }
+          } else if (kind === "check") {
+            c.fillStyle = dark; c.globalAlpha = 0.55;
+            for (let i = 0; i < S; i += 32) { c.fillRect(i, 0, 12, S); c.fillRect(0, i, S, 12); }
+            c.globalAlpha = 0.6; c.fillStyle = ac;
+            for (let i = 16; i < S; i += 32) { c.fillRect(i, 0, 2, S); c.fillRect(0, i, S, 2); }
+            c.globalAlpha = 1;
+          } else if (kind === "star") {
+            c.fillStyle = ac;
+            for (let y = 0; y <= S; y += 32) for (let x = 0; x <= S; x += 32) { star(x + ((y / 32) % 2 ? 16 : 0), y, 6); }
+            c.globalAlpha = 0.7;
+            for (let y = 16; y <= S; y += 32) for (let x = 8; x <= S; x += 32) { c.beginPath(); c.arc(x, y, 1.4, 0, Math.PI * 2); c.fill(); }
+            c.globalAlpha = 1;
+          } else if (kind === "flower") {
+            for (let y = 0; y <= S; y += 32) for (let x = 0; x <= S; x += 32) {
+              const ox = (y / 32) % 2 ? 16 : 0;
+              c.fillStyle = ac;
+              for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; c.beginPath(); c.arc(x + ox + Math.cos(a) * 4.5, y + Math.sin(a) * 4.5, 3.4, 0, Math.PI * 2); c.fill(); }
+              c.fillStyle = "#F5C542"; c.beginPath(); c.arc(x + ox, y, 2.4, 0, Math.PI * 2); c.fill();
+            }
+          }
+          tex = new THREE.CanvasTexture(cv);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.anisotropy = 4;
+          tex.userData = { shared: true };
+          tex.needsUpdate = true;
+        } catch (e) { tex = null; }
+        FAB_CACHE.set(key, tex);
+        return tex;
+      }
+      // Bahan kain: warna dasar + motif. Warna tekstur dibaca linear agar sama terangnya dengan warna polos lama.
+      function clothMat(color, item, roughness) {
+        const kind = patternOf(item);
+        const tex = fabricTexture(kind, color, accentOf(item, kind));
+        const m = new THREE.MeshStandardMaterial(tex ? { color: 0xFFFFFF, map: tex, roughness } : { color, roughness });
+        m.userData.fabric = !!tex;
+        return m;
+      }
+      // UV berskala dunia (proyeksi kotak) agar motif sama besar di badan, lengan, kaki, rok, dan jilbab
+      function worldUV(geo, scale) {
+        if (!geo || !geo.attributes || !geo.attributes.position || !geo.attributes.normal || geo.userData.worldUV) return;
+        const p = geo.attributes.position, n = geo.attributes.normal;
+        const uv = new Float32Array(p.count * 2);
+        for (let i = 0; i < p.count; i++) {
+          const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+          let u, v;
+          if (ay >= ax && ay >= az) { u = p.getX(i); v = p.getZ(i); }
+          else if (ax >= az) { u = p.getZ(i); v = p.getY(i); }
+          else { u = p.getX(i); v = p.getY(i); }
+          uv[i * 2] = u * scale; uv[i * 2 + 1] = v * scale;
+        }
+        geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        geo.userData.worldUV = true;
+      }
+      // Pantulan lingkungan kecil (kubus 6 sisi) supaya bahan logam/emas berkilau, bukan cokelat gelap
+      let ENV_CUBE = null;
+      function envCube() {
+        if (ENV_CUBE !== null) return ENV_CUBE;
+        try {
+          const face = (top, mid, bot, spot) => {
+            const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+            const c = cv.getContext("2d");
+            const g = c.createLinearGradient(0, 0, 0, 64);
+            g.addColorStop(0, top); g.addColorStop(0.5, mid); g.addColorStop(1, bot);
+            c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+            if (spot) { const r = c.createRadialGradient(22, 20, 1, 22, 20, 22); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }
+            return cv;
+          };
+          const side = (s) => face("#fff3d1", "#caa261", "#4a3418", s);
+          const imgs = [side(true), side(false), face("#ffffff", "#fff8e6", "#fff1d6", true), face("#4a3b28", "#3a2e20", "#2a2016", false), side(true), side(false)];
+          ENV_CUBE = new THREE.CubeTexture(imgs);
+          ENV_CUBE.needsUpdate = true;
+          ENV_CUBE.userData = { shared: true };
+        } catch (e) { ENV_CUBE = false; }
+        return ENV_CUBE;
+      }
+      // Barang "Langka": harga 55 koin ke atas, hadiah, atau ditandai langsung
+      function isRareItem(it) {
+        if (!it || (typeof it.id === "string" && it.id.endsWith("_none"))) return false;
+        if (it.rarity) return it.rarity === "langka" || it.rarity === "prestasi";
+        return !!it.awardOnly || (Number(it.cost) || 0) >= 55;
+      }
+      let SPARK_TEX = null;
+      function sparkTexture() {
+        if (SPARK_TEX) return SPARK_TEX;
+        const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+        const c = cv.getContext("2d");
+        const g = c.createRadialGradient(32, 32, 0, 32, 32, 30);
+        g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,240,190,0.9)"); g.addColorStop(1, "rgba(255,220,120,0)");
+        c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+        c.fillStyle = "#fff";
+        c.beginPath(); c.moveTo(32, 2); c.lineTo(35, 29); c.lineTo(62, 32); c.lineTo(35, 35); c.lineTo(32, 62); c.lineTo(29, 35); c.lineTo(2, 32); c.lineTo(29, 29); c.closePath(); c.fill();
+        SPARK_TEX = new THREE.CanvasTexture(cv);
+        SPARK_TEX.userData = { shared: true };
+        return SPARK_TEX;
+      }
+      function addSparkle(group, gold) {
+        try {
+          const N = 12, pos = new Float32Array(N * 3);
+          for (let i = 0; i < N; i++) {
+            const a = i * 2.39996, rr = 1.9 + (i % 3) * 0.35;
+            pos[i * 3] = Math.cos(a) * rr; pos[i * 3 + 1] = 0.6 + (i * 0.47) % 5.4; pos[i * 3 + 2] = Math.sin(a) * rr * 0.8;
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+          const mat = new THREE.PointsMaterial({ map: sparkTexture(), size: gold ? 0.62 : 0.5, color: gold ? 0xFFE08A : 0xFFFFFF, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+          const pts = new THREE.Points(geo, mat);
+          pts.name = "kilau";
+          pts.raycast = () => {};
+          group.add(pts);
+          return pts;
+        } catch (e) { return null; }
+      }
+      // Lipit rok/gamis: jari-jari bergelombang, makin dalam ke arah bawah
+      function pleatGeometry(rTop, rBot, h, seg, waves, amp) {
+        const geo = new THREE.CylinderGeometry(rTop, rBot, h, seg, 3);
+        const p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          const r = Math.hypot(x, z);
+          if (r < 1e-4) continue;
+          const th = Math.atan2(x, z);
+          const tri = Math.abs(((th * waves / Math.PI) % 2 + 2) % 2 - 1);
+          const depth = 0.35 + 0.65 * (0.5 - y / h);
+          const k = 1 + amp * (tri - 0.5) * 2 * depth;
+          p.setX(i, x * k); p.setZ(i, z * k);
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+      // Sentuhan akhir: UV motif, pantulan emas, bayangan
+      function finishAvatarLook(group) {
+        const env = envCube();
+        group.traverse(o => {
+          if (!o.isMesh) return;
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach(m => {
+            if (!m) return;
+            if (m.userData && m.userData.fabric) worldUV(o.geometry, 0.62);
+            if (env && m.metalness >= 0.5 && !m.envMap) { m.envMap = env; m.envMapIntensity = 1.0; m.needsUpdate = true; }
+          });
+        });
+      }
+
       function createAvatarMesh(config = {}) {
         const group = new THREE.Group();
 
@@ -9180,14 +9402,14 @@ ${errMsg}`);
         const colorSepatu = itemSepatu ? itemSepatu.color : 0x18181b;
         const colorHair = itemHairCol ? itemHairCol.color : 0x18181b;
 
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xD5A94F, metalness: 0.75, roughness: 0.25 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xE0A72E, metalness: 0.85, roughness: 0.3 });
         const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.65 });
 
         // --- 1. TORSO & LAYERED ISLAMIC GARMENTS ---
         const torsoGroup = new THREE.Group();
         torsoGroup.position.y = 2.4;
 
-        const torsoMat = new THREE.MeshStandardMaterial({ color: colorAtasan, roughness: 0.55 });
+        const torsoMat = clothMat(colorAtasan, itemAtasan, 0.6);
         const torsoMesh = createBeveledBlock(2.1, 2.5, 1.3, torsoMat, 0.08);
         torsoGroup.add(torsoMesh);
 
@@ -9268,7 +9490,7 @@ ${errMsg}`);
             // Pita (dasi kupu-kupu) di kerah
             const bowMat = mat(uni.tie, 0.45);
             // Pita di dada (tepat di bawah jilbab agar terlihat)
-            const bowY = 0.02;
+            const bowY = -0.5;
             [-1, 1].forEach(sd => {
               const wing = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.44, 4), bowMat);
               wing.rotation.z = sd * Math.PI / 2;
@@ -9322,14 +9544,7 @@ ${errMsg}`);
             ring.position.set(0, 0.86, 0.75);
             torsoGroup.add(back, fold, stripe, ring);
           }
-          if (uni.batik !== undefined) {
-            const bm = mat(uni.batik, 0.45);
-            for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
-              const dot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.04), bm);
-              dot.position.set(-0.68 + c * 0.68, 0.75 - r * 0.55, 0.67); dot.rotation.z = Math.PI / 4;
-              torsoGroup.add(dot);
-            }
-          }
+          // Motif batik kini digambar di kain (lihat fabricTexture)
           if (uni.sport !== undefined) {
             const sm = mat(uni.sport, 0.5);
             [-1.02, 1.02].forEach(x => {
@@ -9345,7 +9560,7 @@ ${errMsg}`);
 
         if (girlUni) {
           // Bagian bawah tunik (baju kurung) menutupi pinggul, sedikit mengembang
-          const tunic = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.26, 0.62, 18), new THREE.MeshStandardMaterial({ color: colorAtasan, roughness: 0.55 }));
+          const tunic = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.26, 0.62, 24), clothMat(colorAtasan, itemAtasan, 0.6));
           tunic.position.y = -1.26;
           tunic.scale.set(1, 1, 0.7);
           tunic.castShadow = true;
@@ -9359,7 +9574,7 @@ ${errMsg}`);
         // --- OFFICIAL CHARACTER GARMENT STYLES (Raja / Pangeran / Kesatria / Putri) ---
         let capeGroup = null;
         const garmentStyle = itemAtasan && itemAtasan.style;
-        const trimMat = new THREE.MeshStandardMaterial({ color: (itemAtasan && itemAtasan.trim) || 0xD5A94F, metalness: 0.7, roughness: 0.28 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: (itemAtasan && itemAtasan.trim) || 0xE0A72E, metalness: 0.85, roughness: 0.3 });
         if (garmentStyle) {
           if (itemAtasan.inner !== undefined) {
             const innerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.38, 0.06), new THREE.MeshStandardMaterial({ color: itemAtasan.inner, roughness: 0.55 }));
@@ -9417,37 +9632,26 @@ ${errMsg}`);
         if (isLongGamis) {
           const isOfficialLong = Boolean(itemAtasan && itemAtasan.long);
           const skirtColor = isOfficialLong ? colorAtasan : ((gender === "putri" && equipped.atasan === "top_tunik_ivory") ? colorAtasan : colorBawahan);
-          const skirtMat = new THREE.MeshStandardMaterial({ color: skirtColor, roughness: 0.6 });
-          const skirtGeo = girlUni ? new THREE.CylinderGeometry(1.1, 1.5, 1.62, 20) : new THREE.CylinderGeometry(1.12, 1.36, isOfficialLong ? 1.3 : 1.45, 14);
+          const skirtItem = (skirtColor === colorAtasan) ? itemAtasan : itemBawahan;
+          const skirtMat = clothMat(skirtColor, skirtItem, 0.62);
+          // Rok seragam: lipit plisket tegas; gamis/rok panjang: lipatan kain yang lembut
+          const skirtGeo = girlUni ? pleatGeometry(1.1, 1.5, 1.62, 48, 12, 0.045) : pleatGeometry(1.12, 1.36, isOfficialLong ? 1.3 : 1.45, 32, 7, 0.03);
           const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
           skirtMesh.position.y = girlUni ? -1.62 : (isOfficialLong ? -1.48 : -1.55);
-          if (girlUni) {
-            // Lipatan rok (plisket)
-            const pleatMat = new THREE.MeshStandardMaterial({ color: darkenColor(skirtColor, 0.78), roughness: 0.6 });
-            for (let k = 0; k < 10; k++) {
-              const a = (k / 10) * Math.PI * 2;
-              const pl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.42, 0.04), pleatMat);
-              pl.position.set(Math.sin(a) * 1.29, -1.66, Math.cos(a) * 1.29 * 0.72);
-              pl.rotation.y = a;
-              pl.rotation.x = Math.cos(a) * 0.12;
-              pl.rotation.z = -Math.sin(a) * 0.12;
-              torsoGroup.add(pl);
-            }
-          }
           skirtMesh.scale.set(1.0, 1.0, 0.72);
           skirtMesh.castShadow = true;
           torsoGroup.add(skirtMesh);
 
           if (isOfficialLong && garmentStyle !== "longcoat") {
             // Under-skirt peeking below the gamis (white / mint layer like the poster)
-            const under = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.42, 0.42, 14), new THREE.MeshStandardMaterial({ color: colorBawahan, roughness: 0.6 }));
+            const under = new THREE.Mesh(pleatGeometry(1.26, 1.42, 0.42, 32, 9, 0.03), clothMat(colorBawahan, itemBawahan, 0.62));
             under.position.y = -2.18;
             under.scale.set(1.0, 1.0, 0.74);
             torsoGroup.add(under);
           }
 
           // Golden hem trim at bottom of tunic/skirt
-          const hemTrim = new THREE.Mesh(girlUni ? new THREE.CylinderGeometry(1.51, 1.52, 0.1, 20) : new THREE.CylinderGeometry(1.37, 1.38, 0.12, 14), isOfficialLong ? trimMat : (uni ? new THREE.MeshStandardMaterial({ color: darkenColor(colorBawahan, 0.7), roughness: 0.6 }) : goldMat));
+          const hemTrim = new THREE.Mesh(girlUni ? new THREE.CylinderGeometry(1.53, 1.54, 0.1, 32) : new THREE.CylinderGeometry(1.39, 1.4, 0.12, 24), isOfficialLong ? trimMat : (uni ? new THREE.MeshStandardMaterial({ color: darkenColor(colorBawahan, 0.7), roughness: 0.6 }) : goldMat));
           hemTrim.position.y = girlUni ? -2.39 : (isOfficialLong ? -2.1 : -2.22);
           hemTrim.scale.set(1.0, 1.0, 0.72);
           torsoGroup.add(hemTrim);
@@ -9614,21 +9818,23 @@ ${errMsg}`);
         // HEADWEAR / HAIR / SYAR'I HIJAB & KHIMAR
         if (gender === "putri" && equipped.jilbab !== "hijab_none") {
           const hijabColor = itemJilbab ? itemJilbab.color : 0xD9BE96;
-          const hijabMat = new THREE.MeshStandardMaterial({ color: hijabColor, roughness: 0.65 });
+          const hijabMat = clothMat(hijabColor, itemJilbab, 0.7);
 
           // Telinga & mahkota kulit kepala tertutup jilbab (sebelumnya telinga menembus kain di sisi kepala)
           earL.visible = false; earR.visible = false; crownCap.visible = false;
           // Tuntasia City: jilbab baru — bingkai wajah rapi + selendang bundar di bahu
           // (menggantikan kubah bulat di belakang kepala & kerucut runcing di dada).
           const hijabDark = new THREE.MeshStandardMaterial({ color: darkenColor(hijabColor, 0.82), roughness: 0.7 });
-          const roundedBox = (w, h, d, r, mat) => {
+          // b > 0: tepi depan/belakang ikut membulat (kain terlihat lembut, tidak bersudut tajam)
+          const roundedBox = (w, h, d, r, mat, b = 0) => {
             const sh = new THREE.Shape();
+            w -= b * 2; h -= b * 2; d = Math.max(0.02, d - b * 2);
             const x = -w / 2, y = -h / 2, rr = Math.min(r, w / 2, h / 2);
             sh.moveTo(x + rr, y); sh.lineTo(x + w - rr, y); sh.quadraticCurveTo(x + w, y, x + w, y + rr);
             sh.lineTo(x + w, y + h - rr); sh.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
             sh.lineTo(x + rr, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - rr);
             sh.lineTo(x, y + rr); sh.quadraticCurveTo(x, y, x + rr, y);
-            const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 5 });
+            const g = new THREE.ExtrudeGeometry(sh, b > 0 ? { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 6 } : { depth: d, bevelEnabled: false, curveSegments: 5 });
             g.translate(0, 0, -d / 2);
             const m = new THREE.Mesh(g, mat);
             m.castShadow = true;
@@ -9636,18 +9842,18 @@ ${errMsg}`);
           };
 
           // 1. Penutup kepala: atas membulat lembut, sedikit lebih besar dari kepala
-          const crownWrap = roundedBox(1.9, 0.58, 1.74, 0.26, hijabMat);
+          const crownWrap = roundedBox(1.92, 0.62, 1.76, 0.3, hijabMat, 0.12);
           crownWrap.position.set(0, 0.74, -0.04);
           headGroup.add(crownWrap);
 
           // 2. Bagian belakang kepala (rata, tidak menonjol)
-          const backWrap = roundedBox(1.9, 1.72, 0.34, 0.22, hijabMat);
+          const backWrap = roundedBox(1.92, 1.74, 0.4, 0.26, hijabMat, 0.1);
           backWrap.position.set(0, 0.06, -0.72);
           headGroup.add(backWrap);
 
           // 3. Sisi kiri-kanan membingkai pipi
           [-1, 1].forEach(sd => {
-            const side = roundedBox(0.24, 1.62, 1.5, 0.11, hijabMat);
+            const side = roundedBox(0.26, 1.64, 1.52, 0.12, hijabMat, 0.06);
             side.position.set(sd * 0.9, -0.02, -0.02);
             headGroup.add(side);
           });
@@ -9660,21 +9866,43 @@ ${errMsg}`);
           headGroup.add(fold, ciput);
 
           // 5. Penutup dagu / leher
-          const chin = roundedBox(1.84, 0.34, 1.0, 0.14, hijabMat);
+          const chin = roundedBox(1.86, 0.36, 1.0, 0.16, hijabMat, 0.06);
           chin.position.set(0, -0.9, 0.12);
           headGroup.add(chin);
 
-          // 6. Selendang menutup bahu & dada: balok tumpul, sudut bawah membulat (tanpa ujung lancip)
-          const shawl = roundedBox(2.26, 1.02, 1.5, 0.34, hijabMat);
-          shawl.position.set(0, -1.32, 0.0);
-          const hem = roundedBox(2.3, 0.1, 1.54, 0.05, hijabDark);
-          hem.position.set(0, -1.8, 0.0);
-          headGroup.add(shawl, hem);
+          // 6. Kain menjuntai menutup bahu & dada: melengkung, bagian depan lebih panjang dan membulat
+          //    (menggantikan balok "celemek" yang lama), dengan lipatan kain yang lembut.
+          const DR_H = 1.0;
+          const drapeGeo = new THREE.CylinderGeometry(1.05, 1.38, DR_H, 48, 6, true);
+          {
+            const p = drapeGeo.attributes.position;
+            for (let i = 0; i < p.count; i++) {
+              const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+              const r = Math.hypot(x, z);
+              if (r < 1e-4) continue;
+              const th = Math.atan2(x, z);
+              const f = 0.5 - y / DR_H;                       // 0 di atas, 1 di bawah
+              const front = Math.pow((1 + Math.cos(th)) / 2, 2.2);  // ujung depan membulat (bukan lancip)
+              const k = 1 + 0.03 * Math.sin(th * 11) * f;     // lipatan halus
+              p.setX(i, x * k); p.setZ(i, z * k);
+              p.setY(i, y - 0.58 * f * front);                 // depan menjuntai lebih panjang
+            }
+            drapeGeo.computeVertexNormals();
+          }
+          const drapeMat = hijabMat.clone();
+          drapeMat.side = THREE.DoubleSide;
+          const drape = new THREE.Mesh(drapeGeo, drapeMat);
+          drape.scale.set(1, 1, 0.8);
+          drape.position.set(0, -1.28, 0.02);
+          drape.castShadow = true;
+          headGroup.add(drape);
 
-          // 7. Bros kecil di tengah dada
-          const brooch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), goldMat);
-          brooch.position.set(0, -1.12, 0.86);
-          headGroup.add(brooch);
+          // 7. Bros kecil di bawah dagu
+          const brooch = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), goldMat);
+          brooch.position.set(0, -0.98, 0.86);
+          const broochRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.035, 6, 16), goldMat);
+          broochRing.position.copy(brooch.position);
+          headGroup.add(brooch, broochRing);
 
           // Official hijab head ornaments (flower crown / crescent tiara / star crown)
           const crownType = itemJilbab && itemJilbab.crown;
@@ -9876,10 +10104,10 @@ ${errMsg}`);
         group.add(headGroup);
 
         // --- 3. ARTICULATED ARMS WITH CUFFS & ROUNDED HANDS ---
-        const armMat = new THREE.MeshStandardMaterial({ color: colorAtasan, roughness: 0.55 });
+        const armMat = clothMat(colorAtasan, itemAtasan, 0.6);
         const cuffMat = uni
           ? new THREE.MeshStandardMaterial({ color: darkenColor(colorAtasan, 0.88), roughness: 0.55 })
-          : new THREE.MeshStandardMaterial({ color: 0xD5A94F, metalness: 0.65, roughness: 0.3 });
+          : new THREE.MeshStandardMaterial({ color: 0xE0A72E, metalness: 0.85, roughness: 0.3 });
 
         function buildSingleArm(isRight) {
           const pivot = new THREE.Group();
@@ -9934,7 +10162,7 @@ ${errMsg}`);
         }
 
         // --- 4. LEGS & STYLED FOOTWEAR (Root strictly at y = 0) ---
-        const legMat = new THREE.MeshStandardMaterial({ color: colorBawahan, roughness: 0.65 });
+        const legMat = clothMat(colorBawahan, itemBawahan, 0.65);
         const shoeMat = new THREE.MeshStandardMaterial({ color: colorSepatu, roughness: 0.5 });
         const soleMat = new THREE.MeshStandardMaterial({ color: 0xEDE3D0, roughness: 0.8 });
 
@@ -9976,6 +10204,10 @@ ${errMsg}`);
         const rightLegPivot = buildSingleLeg(true);
         group.add(leftLegPivot, rightLegPivot);
 
+        finishAvatarLook(group);
+        // Kilau untuk busana Langka / hadiah prestasi
+        const rareItems = [itemAtasan, itemBawahan, itemPeci, gender === "putri" ? itemJilbab : null, itemAcc, itemTas, itemSepatu].filter(isRareItem);
+
         // Attach references for smooth animation
         group.userData = {
           torso: torsoGroup,
@@ -9989,6 +10221,8 @@ ${errMsg}`);
           baseHeadY: 4.45,
           topY: measureTopY(group)
         };
+        // Ditambahkan setelah topY diukur agar papan nama tidak ikut naik
+        group.userData.sparkle = (config.sparkle === true && rareItems.length) ? addSparkle(group, rareItems.some(it => it.awardOnly || it.rarity === "prestasi")) : null;
 
         return group;
       }
@@ -10062,6 +10296,14 @@ ${errMsg}`);
           approach(u.head.rotation, "y", headY, k * 0.6);
         }
         if (u.cape) approach(u.cape.rotation, "x", capeX, 0.15);
+        tickSparkle(avatarGroup, cycleTime);
+      }
+      // Kilau barang Langka berputar pelan dan berkelip
+      function tickSparkle(avatarGroup, t) {
+        const sp = avatarGroup && avatarGroup.userData && avatarGroup.userData.sparkle;
+        if (!sp) return;
+        sp.rotation.y = t * 0.6;
+        if (sp.material) sp.material.opacity = 0.45 + 0.45 * Math.abs(Math.sin(t * 2.2));
       }
 
       // Buang geometri, material, dan tekstur (wajah) avatar lama agar memori kartu grafis tidak menumpuk
@@ -10071,7 +10313,7 @@ ${errMsg}`);
           root.traverse(o => {
             if (o.geometry && o.geometry.dispose) o.geometry.dispose();
             const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
-            ms.forEach(m => { if (!m) return; if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); });
+            ms.forEach(m => { if (!m) return; if (m.map && m.map.dispose && !(m.map.userData && m.map.userData.shared)) m.map.dispose(); if (m.dispose) m.dispose(); });
           });
         } catch (e) {}
       }
@@ -10098,7 +10340,9 @@ ${errMsg}`);
         createAvatarMesh,
         disposeAvatar,
         updateSitPose,
-        updateWalkAnimation
+        updateWalkAnimation,
+        tickSparkle,
+        isRareItem
       };
     })();
 
@@ -16697,7 +16941,8 @@ ${errMsg}`);
           gender: pGender,
           skinColor: pSkin,
           eyeColor: avDef.eyeColor,
-          equipped: pData.equipped
+          equipped: pData.equipped,
+          sparkle: true
         });
 
         newMesh.position.copy(savedPos);
@@ -16759,7 +17004,8 @@ ${errMsg}`);
             gender: pData.gender || avDef.gender,
             skinColor: pData.skinColor || avDef.skinColor,
             eyeColor: avDef.eyeColor,
-            equipped: pData.equipped || avDef.defaultOutfit
+            equipped: pData.equipped || avDef.defaultOutfit,
+            sparkle: true
           });
 
           mesh.position.set(spawnPt.x, spawnPt.y, spawnPt.z);
@@ -18785,6 +19031,10 @@ ${errMsg}`);
       let isDraggingPreview = false;
       let prevMouseX = 0;
       let wardrobeTargetPlayerIdx = 0;
+      let previewYaw = 0.35;        // arah hadap avatar (bisa diputar dengan jari / mouse)
+      let previewLoopOn = false;
+      let previewLastT = 0;
+      let previewStage = null;      // panggung + latar mengikuti kota
 
       function setTargetPlayer(idx = 0) {
         wardrobeTargetPlayerIdx = Math.max(0, Math.min(3, idx));
@@ -18794,75 +19044,164 @@ ${errMsg}`);
         return wardrobeTargetPlayerIdx;
       }
 
+      // Latar studio: gradasi lembut + hiasan khas kota (lengkung masjid & bintang / papan tulis & bintang kertas)
+      function backdropTexture(sekolah) {
+        const cv = document.createElement("canvas");
+        cv.width = 512; cv.height = 512;
+        const c = cv.getContext("2d");
+        const g = c.createRadialGradient(256, 210, 30, 256, 256, 380);
+        if (sekolah) { g.addColorStop(0, "#3b82f6"); g.addColorStop(0.55, "#1e3a8a"); g.addColorStop(1, "#0b1a3f"); }
+        else { g.addColorStop(0, "#6b4f2a"); g.addColorStop(0.55, "#2c2113"); g.addColorStop(1, "#140f09"); }
+        c.fillStyle = g; c.fillRect(0, 0, 512, 512);
+        c.globalAlpha = 0.9;
+        if (sekolah) {
+          c.fillStyle = "#14532d"; c.strokeStyle = "#a16207"; c.lineWidth = 12;
+          c.fillRect(96, 70, 320, 150); c.strokeRect(96, 70, 320, 150);
+          c.fillStyle = "rgba(255,255,255,0.55)"; c.font = "bold 30px sans-serif"; c.textAlign = "center";
+          c.fillText("A B C   1 2 3", 256, 158);
+        } else {
+          c.strokeStyle = "#d5a94f"; c.lineWidth = 10;
+          c.beginPath(); c.moveTo(120, 470); c.lineTo(120, 210); c.arc(256, 210, 136, Math.PI, 0); c.lineTo(392, 470); c.stroke();
+          c.fillStyle = "rgba(15,30,60,0.75)";
+          c.beginPath(); c.moveTo(132, 470); c.lineTo(132, 210); c.arc(256, 210, 124, Math.PI, 0); c.lineTo(380, 470); c.closePath(); c.fill();
+        }
+        c.globalAlpha = 1;
+        c.fillStyle = sekolah ? "#fde68a" : "#fef3c7";
+        for (let i = 0; i < 26; i++) {
+          const x = (i * 97) % 512, y = (i * 61) % 300 + 10, r = 1 + (i % 3);
+          c.globalAlpha = 0.35 + (i % 4) * 0.15;
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+        }
+        c.globalAlpha = 1;
+        const t = new THREE.CanvasTexture(cv);
+        if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
+        return t;
+      }
+
+      function buildStage() {
+        const sekolah = typeof QBWorld !== "undefined" && QBWorld.isSekolah && QBWorld.isSekolah();
+        if (previewStage && previewStage.userData.sekolah === sekolah) return;
+        if (previewStage) { previewScene.remove(previewStage); AvatarFactory.disposeAvatar(previewStage); }
+        if (previewScene.background && previewScene.background.dispose) previewScene.background.dispose();
+        previewScene.background = backdropTexture(sekolah);
+        const st = new THREE.Group();
+        st.userData.sekolah = sekolah;
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.7, 0.36, 48), new THREE.MeshStandardMaterial({ color: sekolah ? 0x1d4ed8 : 0x3b2a18, roughness: 0.45 }));
+        top.position.y = -0.18;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.07, 8, 64), new THREE.MeshStandardMaterial({ color: sekolah ? 0x93c5fd : 0xE0A72E, metalness: 0.6, roughness: 0.3, emissive: sekolah ? 0x1e3a8a : 0x4a3008, emissiveIntensity: 0.6 }));
+        rim.rotation.x = Math.PI / 2; rim.position.y = 0.0;
+        const glow = new THREE.Mesh(new THREE.CircleGeometry(2.45, 48), new THREE.MeshBasicMaterial({ color: sekolah ? 0x60a5fa : 0xf5c542, transparent: true, opacity: 0.18, depthWrite: false }));
+        glow.rotation.x = -Math.PI / 2; glow.position.y = 0.01;
+        st.add(top, rim, glow);
+        previewScene.add(st);
+        previewStage = st;
+      }
+
+      function sizePreview() {
+        const canvas = previewRenderer && previewRenderer.domElement;
+        if (!canvas) return;
+        const w = canvas.clientWidth || 280, h = canvas.clientHeight || 240;
+        const cur = previewRenderer.getSize(new THREE.Vector2());
+        if (Math.abs(cur.x - w) < 1 && Math.abs(cur.y - h) < 1) return;
+        previewRenderer.setSize(w, h, false);
+        previewCamera.aspect = w / h;
+        previewCamera.updateProjectionMatrix();
+      }
+
       function initPreview() {
         const canvas = document.getElementById("wardrobeCanvas");
         if (!canvas || typeof THREE === "undefined") return;
 
         if (previewRenderer) {
+          buildStage();
           updatePreviewModel();
+          startPreviewLoop();
           return;
         }
 
         previewScene = new THREE.Scene();
-        previewScene.background = new THREE.Color(0x0b1324);
 
         const w = canvas.clientWidth || 280;
         const h = canvas.clientHeight || 240;
-        previewCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
-        previewCamera.position.set(0, 3.8, 9.5);
-        previewCamera.lookAt(new THREE.Vector3(0, 3.2, 0));
+        previewCamera = new THREE.PerspectiveCamera(32, w / h, 0.1, 100);
+        previewCamera.position.set(0, 3.6, 13.2);
+        previewCamera.lookAt(new THREE.Vector3(0, 3.0, 0));
 
         try {
-          previewRenderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "default" });
-          previewRenderer.setSize(w, h);
-          previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+          // Gambar tajam: antialias + kerapatan piksel layar (maks 2), warna sama dengan di kota
+          previewRenderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "default" });
+          previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          previewRenderer.setSize(w, h, false);
+          if (THREE.sRGBEncoding !== undefined) previewRenderer.outputEncoding = THREE.sRGBEncoding;
+          previewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+          previewRenderer.toneMappingExposure = 1.05;
         } catch (err) {
           console.warn("QURABLOX: Wardrobe preview WebGLRenderer could not be initialized:", err);
           return;
         }
 
-        // Studio Lighting
-        const ambLight = new THREE.AmbientLight(0xffedd5, 0.8);
-        previewScene.add(ambLight);
-
-        const keyLight = new THREE.DirectionalLight(0xfbbf24, 1.2);
-        keyLight.position.set(4, 8, 6);
+        // Lampu studio tiga titik
+        previewScene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a60, 0.55));
+        const keyLight = new THREE.DirectionalLight(0xfff1dc, 0.95);
+        keyLight.position.set(4, 8, 7);
         previewScene.add(keyLight);
-
-        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.6);
-        rimLight.position.set(-4, 5, -5);
+        const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.35);
+        fillLight.position.set(-6, 3, 5);
+        previewScene.add(fillLight);
+        const rimLight = new THREE.DirectionalLight(0xffffff, 0.6);
+        rimLight.position.set(-3, 6, -6);
         previewScene.add(rimLight);
 
-        // Rotating Pedestal
-        const pedGeo = new THREE.CylinderGeometry(2.2, 2.4, 0.4, 24);
-        const pedMat = new THREE.MeshStandardMaterial({ color: 0x203858, roughness: 0.5 });
-        const pedestal = new THREE.Mesh(pedGeo, pedMat);
-        pedestal.position.y = -0.2;
-        previewScene.add(pedestal);
+        buildStage();
 
-        canvas.addEventListener("mousedown", (e) => {
+        // Putar avatar: mouse, jari (layar sentuh), atau pena
+        canvas.style.touchAction = "pan-y";
+        canvas.addEventListener("pointerdown", (e) => {
           isDraggingPreview = true;
           prevMouseX = e.clientX;
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         });
-
-        window.addEventListener("mousemove", (e) => {
-          if (isDraggingPreview && previewAvatar) {
-            const dx = e.clientX - prevMouseX;
-            previewAvatar.rotation.y += dx * 0.01;
-            prevMouseX = e.clientX;
-            renderPreviewOnce();
-          }
+        canvas.addEventListener("pointermove", (e) => {
+          if (!isDraggingPreview) return;
+          previewYaw += (e.clientX - prevMouseX) * 0.012;
+          prevMouseX = e.clientX;
         });
-
-        window.addEventListener("mouseup", () => {
-          isDraggingPreview = false;
-        });
+        const endDrag = () => { isDraggingPreview = false; };
+        canvas.addEventListener("pointerup", endDrag);
+        canvas.addEventListener("pointercancel", endDrag);
 
         updatePreviewModel();
+        startPreviewLoop();
+      }
+
+      function previewVisible() {
+        const m = document.getElementById("modalWardrobe");
+        return !!m && !m.classList.contains("hidden") && !document.hidden;
+      }
+
+      // Animasi ringan (napas, kilau) hanya selama Lemari Gaya terbuka, ±30 fps
+      function startPreviewLoop() {
+        if (previewLoopOn) return;
+        previewLoopOn = true;
+        const tick = (now) => {
+          if (!previewVisible() || !previewRenderer) { previewLoopOn = false; return; }
+          requestAnimationFrame(tick);
+          if (now - previewLastT < 32) return;
+          previewLastT = now;
+          sizePreview();
+          if (previewAvatar) {
+            previewAvatar.rotation.y = previewYaw;
+            try { AvatarFactory.updateWalkAnimation(previewAvatar, false, now / 1000, false, 0); } catch (e) {}
+          }
+          previewRenderer.render(previewScene, previewCamera);
+        };
+        requestAnimationFrame(tick);
       }
 
       function renderPreviewOnce() {
         if (previewRenderer && previewScene && previewCamera) {
+          sizePreview();
+          if (previewAvatar) previewAvatar.rotation.y = previewYaw;
           previewRenderer.render(previewScene, previewCamera);
         }
       }
@@ -18886,7 +19225,8 @@ ${errMsg}`);
           gender: pGender,
           skinColor: pSkin,
           eyeColor: avDef.eyeColor,
-          equipped: p.equipped
+          equipped: p.equipped,
+          sparkle: true
         });
 
         previewAvatar.position.set(0, 0, 0);
@@ -27993,7 +28333,7 @@ module.exports = QRCode;
         const scene = World3D.getScene();
         // Avatar siswa (dibuat dari data pemain; avatar di kota tidak dipindah)
         const avDef = AVATARS_DATA.find(a => a.id === playerData.avatarId) || AVATARS_DATA[0];
-        student = AvatarFactory.createAvatarMesh({ gender: playerData.gender || avDef.gender, skinColor: playerData.skinColor || avDef.skinColor, eyeColor: avDef.eyeColor, equipped: playerData.equipped || avDef.defaultOutfit });
+        student = AvatarFactory.createAvatarMesh({ gender: playerData.gender || avDef.gender, skinColor: playerData.skinColor || avDef.skinColor, eyeColor: avDef.eyeColor, equipped: playerData.equipped || avDef.defaultOutfit, sparkle: true });
         student.position.set(0, 0, STAGE_Z - 12);
         student.rotation.y = 0; // menghadap +z (ke istana) saat berjalan
         try {
