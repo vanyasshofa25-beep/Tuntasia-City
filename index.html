@@ -6846,7 +6846,7 @@
         const voices = synth.getVoices() || [];
         const voice = voices.find(v => /^id/i.test(v.lang)) || voices.find(v => /indonesia/i.test(v.name)) || null;
         // Dipotong per kalimat agar tidak terhenti di beberapa browser
-        const parts = text.split(/\n+|(?<=[a-z\u00C0-\u024F)]{2}[.!?])\s+/i).map(t => t.trim()).filter(Boolean);
+        const parts = text.replace(/([a-z\u00C0-\u024F)]{2}[.!?])\s+/gi, "$1\n").split(/\n+/).map(t => t.trim()).filter(Boolean);
         setBtn(true);
         parts.forEach((t, i) => {
           const u = new SpeechSynthesisUtterance(t);
@@ -7218,6 +7218,7 @@
         if (!LANGS[tl]) return;
         hideMenu();
         state.lang = tl; state.sig = ""; state.reveal = true;
+        loadVoices();
         const v = currentView();
         if (!v) { try { QBNotice.show({ title: "Terjemahan", body: "Buka materi atau soal dulu, lalu tekan Terjemah.", kind: "info", icon: "fa-language" }); } catch (e) {} state.lang = null; return; }
         render(true);
@@ -7260,15 +7261,27 @@
       // ---- Suara terjemahan ----
       function setSpeakBtn(on) { state.speaking = on; const b = document.querySelector("#qbTrPanel [data-tr-speak]"); if (b) b.classList.toggle("is-on", on); }
       function stopSpeak() { if (state.speaking) { try { window.speechSynthesis.cancel(); } catch (e) {} } setSpeakBtn(false); }
-      function getVoices() {
-        return new Promise(res => {
-          const s = window.speechSynthesis; let v = s.getVoices() || [];
-          if (v.length) return res(v);
-          const t = setTimeout(() => res(s.getVoices() || []), 1200);
-          s.addEventListener && s.addEventListener("voiceschanged", () => { clearTimeout(t); res(s.getVoices() || []); }, { once: true });
-        });
+      // Daftar suara dimuat sejak awal: di iPhone/iPad getVoices() sering kosong pada panggilan pertama
+      let voiceCache = [];
+      function loadVoices() {
+        try { const v = window.speechSynthesis.getVoices() || []; if (v.length) voiceCache = v; } catch (e) {}
+        return voiceCache;
       }
-      async function toggleSpeak() {
+      try {
+        if (typeof window !== "undefined" && "speechSynthesis" in window) {
+          loadVoices();
+          window.speechSynthesis.addEventListener && window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+        }
+      } catch (e) {}
+      const DEFAULT_LANG = { en: "en-US", ar: "ar-SA" };
+      function pickVoice(tl) {
+        const L = LANGS[tl], v = loadVoices();
+        const same = v.filter(x => L.voice.test(x.lang || ""));
+        return same.find(x => x.localService !== false && /^(en-US|ar-SA)$/i.test(x.lang)) || same.find(x => /google|natural|enhanced|premium/i.test(x.name)) || same[0] || null;
+      }
+      // PENTING (iPhone/Safari): speechSynthesis.speak() harus dipanggil LANGSUNG di dalam sentuhan,
+      // tanpa await/jeda; bila tidak, iOS diam-diam memblokir suara. Karena itu fungsi ini sinkron.
+      function toggleSpeak() {
         if (state.speaking) { stopSpeak(); return; }
         const tl = state.lang, p = panel();
         if (!tl || !p) return;
@@ -7277,32 +7290,40 @@
         }
         const body = p.querySelector(".qb-tr-body");
         if (!body || body.classList.contains("qb-tr-loading") || body.classList.contains("qb-tr-err")) return;
-        const voices = await getVoices();
         const L = LANGS[tl];
-        const voice = voices.find(v => L.voice.test(v.lang) && /google|natural|online/i.test(v.name)) || voices.find(v => L.voice.test(v.lang)) || null;
-        if (!voice) {
-          try { QBNotice.show({ title: `Suara ${L.voiceName} belum terpasang`, body: `Tulisan terjemahan tetap bisa dibaca. Pasang suara ${L.voiceName} di pengaturan perangkat (Text-to-Speech) untuk mendengarkannya.`, kind: "warn", icon: "fa-volume-xmark", ms: 7000 }); } catch (e) {}
-          return;
-        }
-        try { if (typeof QBRead !== "undefined") QBRead.stop(); } catch (e) {}
+        const voice = pickVoice(tl);
         const blocks = Array.from(body.querySelectorAll("p")).map(x => {
           let t = (x.textContent || "").trim();
-          if (tl !== "ar") t = t.replace(AR_RUN, " ").replace(/\s{2,}/g, " ").trim();
+          // suara English melewati tulisan Arab; sisa "( )" dan deretan koma ikut dibersihkan
+          if (tl !== "ar") t = t.replace(AR_RUN, " ").replace(/\(\s*[,.;:\s]*\)/g, " ").replace(/(?:\s*[,\u060C]\s*){2,}/g, ", ").replace(/:\s*[,.\s]+(?=\S)/g, ": ").replace(/\s+([,.;:])/g, "$1").replace(/:\./g, ".").replace(/\s{2,}/g, " ").trim();
           return t;
         }).filter(t => /\p{L}/u.test(t));
         const parts = [];
-        blocks.forEach(b => b.split(/(?<=[.!?؟])\s+/).forEach(s => { s = s.trim(); if (s) parts.push(s); }));
+        // dipotong per kalimat; "A." (satu huruf) tidak dianggap akhir kalimat
+        blocks.forEach(b => b.replace(/([^\s.!?\u061F]{2,}[.!?\u061F])\s+/g, "$1\n").split("\n").forEach(x => { x = x.trim(); if (x) parts.push(x); }));
         if (!parts.length) return;
         const synth = window.speechSynthesis;
-        synth.cancel();
-        setSpeakBtn(true);
-        parts.forEach((t, i) => {
-          const u = new SpeechSynthesisUtterance(t);
-          u.lang = voice.lang; u.voice = voice; u.rate = 0.92;
-          if (i === parts.length - 1) { u.onend = () => setSpeakBtn(false); u.onerror = () => setSpeakBtn(false); }
-          synth.speak(u);
-        });
-        try { BgMusic.setDuck && BgMusic.setDuck(0.2); } catch (e) {}
+        const speakAll = () => {
+          setSpeakBtn(true);
+          parts.forEach((t, i) => {
+            const u = new SpeechSynthesisUtterance(t);
+            // tanpa objek suara pun tetap dibacakan: perangkat memilih suara bawaan untuk bahasa itu
+            u.lang = voice ? voice.lang : DEFAULT_LANG[tl];
+            if (voice) u.voice = voice;
+            u.rate = 0.92;
+            if (i === parts.length - 1) { u.onend = () => setSpeakBtn(false); u.onerror = () => setSpeakBtn(false); }
+            synth.speak(u);
+          });
+          try { if (typeof BgMusic !== "undefined" && BgMusic.setDuck) BgMusic.setDuck(0.2); } catch (e) {}
+        };
+        const busy = synth.speaking || synth.pending;
+        if (busy) { try { if (typeof QBRead !== "undefined") QBRead.stop(); else synth.cancel(); } catch (e) {} }
+        // Safari kadang membuang ucapan yang langsung menyusul cancel(); suara sudah "terbuka" bila sedang berbunyi,
+        // jadi aman diberi jeda singkat. Bila tidak sedang berbunyi → langsung, masih di dalam sentuhan.
+        if (busy) setTimeout(speakAll, 150); else speakAll();
+        if (!voice && loadVoices().length) {
+          try { QBNotice.show({ title: `Suara ${L.voiceName} belum terpasang`, body: `Bila tidak terdengar, pasang suaranya. iPhone: Pengaturan › Aksesibilitas › Konten Lisan › Suara. Android: Setelan › Text-to-Speech.`, kind: "warn", icon: "fa-volume-xmark", ms: 7000 }); } catch (e) {}
+        }
       }
 
       return { menu, open, close, isOpen: () => !!state.lang, _currentView: currentView, _protect: protectGloss };
