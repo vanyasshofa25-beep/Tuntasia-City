@@ -9,7 +9,7 @@
  *    yang terunduh sebelum Service Worker aktif ikut tersimpan untuk mode offline.
  *  - API Supabase (/rest/v1, /auth/v1): TIDAK pernah di-cache (selalu jaringan).
  */
-const VERSION = "qurablox-v20-kota-qurani-melingkar-2026-12-10";
+const VERSION = "qurablox-v21-halte-hewan-2026-12-10";
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 const CORE_ASSETS = [
