@@ -3457,81 +3457,135 @@
   </div>
 
   <!-- MODAL 5: LEMARI GAYA (WARDROBE WITH 3D PREVIEW & 10 CATEGORIES) -->
-  <div id="modalWardrobe" class="fixed inset-0 z-50 bg-[#0b1324]/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto hidden">
-    <div class="glass-navy max-w-5xl w-full rounded-3xl p-5 sm:p-7 border-[#D5A94F]/40 shadow-2xl relative my-6 flex flex-col max-h-[92vh]">
-      
-      <!-- Wardrobe Header -->
-      <div class="flex items-center justify-between pb-3 border-b border-[#203858]">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 shrink-0 rounded-xl bg-[#D5A94F]/20 text-[#D5A94F] flex items-center justify-center text-lg shadow">
-            <i class="fa-solid fa-shirt"></i>
-          </div>
-          <div>
-            <h3 class="font-display text-base sm:text-xl font-bold text-white leading-tight">Lemari Gaya Tuntasia City</h3>
-            <p class="hidden sm:block text-[11px] text-[#D9BE96]">Pilih, beli, dan pasang busana 3D impianmu • <span data-world-label="wardrobeNote">Busana Islami khas Kota Qurani</span></p>
-          </div>
+  <style>
+    /* Lemari Gaya tahap 2: panggung di kiri, rak busana di kanan (HP: panggung di atas) */
+    .lg2{width:100%;max-width:1080px;max-height:94vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#13254a,#0d1a36);border:1px solid rgba(213,169,79,.45);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;color:#EDE3D0}
+    .lg2-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #203858}
+    .lg2-ico{width:40px;height:40px;flex:none;border-radius:12px;background:rgba(213,169,79,.18);color:#D5A94F;display:flex;align-items:center;justify-content:center;font-size:18px}
+    .lg2-title{min-width:0;flex:1}
+    .lg2-title b{display:block;font-size:18px;line-height:1.15;color:#fff}
+    .lg2-title small{display:block;font-size:12px;color:#D9BE96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .lg2-coin{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#0b1324;border:1px solid rgba(213,169,79,.45);color:#F5C542;font-weight:800;font-size:14px;white-space:nowrap}
+    .lg2-x{width:36px;height:36px;flex:none;border-radius:50%;background:#203858;color:#D9BE96;border:0;font-size:16px;cursor:pointer}
+    .lg2-x:hover{color:#fff}
+    .lg2-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+    .lg2-stage{position:relative;min-height:440px;background:#0b1324;border-right:1px solid #203858}
+    .lg2-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+    .lg2-pill{min-width:44px;height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(11,19,36,.72);color:#fff;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;backdrop-filter:blur(4px)}
+    .lg2-pill:hover{border-color:#D5A94F}
+    .lg2-pill[aria-pressed=true]{background:#D5A94F;color:#101D38;border-color:#D5A94F}
+    .lg2-rot{position:absolute;left:12px;top:12px;display:flex;gap:8px}
+    .lg2-zoom{position:absolute;right:12px;top:12px}
+    .lg2-try{position:absolute;left:12px;right:12px;bottom:66px;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(16,29,56,.94);border:1px solid #D5A94F;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+    .lg2-try[hidden]{display:none}
+    .lg2-try p{flex:1;min-width:0;margin:0;font-size:13px;line-height:1.3;color:#EDE3D0}
+    .lg2-try p b{color:#fff}
+    .lg2-try p small{display:block;color:#F5C542;font-size:12px}
+    .lg2-btn{height:38px;padding:0 14px;border-radius:12px;border:0;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+    .lg2-btn.ghost{background:#203858;color:#EDE3D0}
+    .lg2-btn.gold{background:linear-gradient(180deg,#F5D98A,#D5A94F);color:#101D38;box-shadow:0 3px 0 #9a7425}
+    .lg2-btn:disabled{background:#203858;color:#94a3b8;box-shadow:none;cursor:not-allowed}
+    .lg2-sets{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:6px}
+    .lg2-sets em{flex:none;font-style:normal;font-size:12px;font-weight:800;color:#D9BE96;margin-right:2px;white-space:nowrap}
+    .lg2-set{flex:1;min-width:0;height:40px;border-radius:12px;border:1px dashed rgba(217,190,150,.5);background:rgba(11,19,36,.7);color:#D9BE96;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;position:relative;padding:0 6px}
+    .lg2-set span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .lg2-set.full{border-style:solid;border-color:rgba(213,169,79,.6);color:#fff;background:rgba(32,56,88,.85)}
+    .lg2-set.on{background:#247B69;border-color:#6ee7b7}
+    .lg2-set .re{position:absolute;top:-8px;right:-6px;width:24px;height:24px;border-radius:50%;background:#D5A94F;color:#101D38;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid #0b1324}
+    .lg2-rack{display:flex;flex-direction:column;min-height:0;padding:12px 14px 14px}
+    .lg2-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+    .lg2-tabs::-webkit-scrollbar{display:none}
+    .lg2-tab{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;padding:8px 6px 6px;border-radius:14px;border:1px solid #203858;background:#101D38;color:#D9BE96;font-size:12px;font-weight:800;cursor:pointer}
+    .lg2-tab i{font-size:17px}
+    .lg2-tab.on{background:linear-gradient(180deg,#F5D98A,#D5A94F);color:#101D38;border-color:#D5A94F}
+    .lg2-dot{position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;background:#f43f5e;border:2px solid #101D38}
+    .lg2-filters{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 10px}
+    .lg2-chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid #203858;background:#0b1324;color:#D9BE96;font-size:13px;font-weight:800;cursor:pointer}
+    .lg2-chip[aria-pressed=true]{background:#EDE3D0;color:#101D38;border-color:#EDE3D0}
+    .lg2-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;align-content:start;padding:2px 4px 4px 2px}
+    .lg2-card{position:relative;display:flex;flex-direction:column;text-align:left;padding:8px;border-radius:16px;border:2px solid #203858;background:#101D38;cursor:pointer;color:#EDE3D0;transition:border-color .15s,transform .15s}
+    .lg2-card:hover{border-color:rgba(213,169,79,.6)}
+    .lg2-card:active{transform:scale(.98)}
+    .lg2-card.r-langka{border-color:rgba(96,165,250,.55)}
+    .lg2-card.r-prestasi{border-color:rgba(245,197,66,.65);background:linear-gradient(180deg,#2a2410,#101D38 60%)}
+    .lg2-card.is-on{border-color:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.35)}
+    .lg2-card.is-try{border-color:#F5C542;box-shadow:0 0 0 2px rgba(245,197,66,.4)}
+    .lg2-thumb{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#2b4a80,#0e1c3a 75%)}
+    .r-langka .lg2-thumb{background:radial-gradient(circle at 50% 38%,#2f6fd0,#0e1c3a 78%)}
+    .r-prestasi .lg2-thumb{background:radial-gradient(circle at 50% 38%,#c08a2e,#2a1d08 80%)}
+    .lg2-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .lg2-thumb i{font-size:30px;color:rgba(255,255,255,.75)}
+    .lg2-thumb.locked img{filter:grayscale(.2) brightness(.8)}
+    .lg2-lock{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:rgba(11,19,36,.85);color:#F5C542;display:flex;align-items:center;justify-content:center;font-size:12px}
+    .lg2-badge{position:absolute;left:12px;top:12px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;line-height:18px}
+    .lg2-badge.langka{background:#1d4ed8;color:#fff}
+    .lg2-badge.prestasi{background:#F5C542;color:#3b2a05}
+    .lg2-card .lg2-dot{top:12px;right:12px;width:12px;height:12px;border-color:#101D38}
+    .lg2-name{display:block;margin:7px 2px 2px;font-size:13px;line-height:1.25;color:#fff;font-weight:800;min-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .lg2-price{margin:0 2px;font-size:12px;font-weight:800;color:#F5C542;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .lg2-price.own{color:#94a3b8}
+    .lg2-price.on{color:#34d399}
+    .lg2-price.short{color:#fca5a5}
+    .lg2-price.lock{color:#F5C542;white-space:normal;line-height:1.3}
+    .lg2-empty{grid-column:1/-1;padding:28px 12px;text-align:center;color:#D9BE96;font-size:14px}
+    .lg2-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid #203858;font-size:12px;color:#D9BE96}
+    @media (max-width:899px){
+      .lg2{max-height:none;height:100%;border-radius:18px}
+      .lg2-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+      .lg2-stage{min-height:0;height:min(42vh,380px);border-right:0;border-bottom:1px solid #203858}
+      .lg2-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
+    }
+    @media (max-width:520px){
+      .lg2-head{padding:10px 12px}
+      .lg2-title b{font-size:16px}
+      .lg2-title small{display:none}
+      .lg2-sets em{display:none}
+      .lg2-try{bottom:60px;padding:8px 10px;gap:6px}
+      .lg2-try p{font-size:12px}
+      .lg2-try .lg2-btn{padding:0 10px}
+      .lg2-foot{display:none}
+      .lg2-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .lg2-card{padding:6px;border-radius:14px}
+      .lg2-name{font-size:12px}
+      .lg2-badge{left:9px;top:9px;font-size:10px;padding:0 6px}
+    }
+  </style>
+  <div id="modalWardrobe" class="fixed inset-0 z-50 bg-[#0b1324]/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-6 hidden">
+    <div class="lg2" role="dialog" aria-label="Lemari Gaya">
+      <div class="lg2-head">
+        <div class="lg2-ico"><i class="fa-solid fa-shirt"></i></div>
+        <div class="lg2-title">
+          <b>Lemari Gaya</b>
+          <small>Ketuk busana untuk mencoba dulu • <span data-world-label="wardrobeNote">Busana Islami khas Kota Qurani</span></small>
         </div>
-        <div class="flex items-center gap-3">
-          <div class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#0b1324] border border-[#D5A94F]/40 text-[#D5A94F] text-xs font-bold">
-            <i class="fa-solid fa-coins"></i>
-            <span id="wardrobeCoinBalance">0</span> Koin
+        <div class="lg2-coin"><i class="fa-solid fa-coins"></i><span id="wardrobeCoinBalance">0</span> koin</div>
+        <button type="button" class="lg2-x" onclick="GameApp.closeWardrobe()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="lg2-body">
+        <div class="lg2-stage" id="wardrobe3dCanvasContainer">
+          <canvas id="wardrobeCanvas" aria-label="Avatar 3D, geser untuk memutar"></canvas>
+          <div class="lg2-rot">
+            <button type="button" class="lg2-pill" onclick="WardrobeEngine.rotate(-1)" aria-label="Putar ke kiri"><i class="fa-solid fa-rotate-left"></i></button>
+            <button type="button" class="lg2-pill" onclick="WardrobeEngine.rotate(1)" aria-label="Putar ke kanan"><i class="fa-solid fa-rotate-right"></i></button>
           </div>
-          <button onclick="GameApp.closeWardrobe()" class="w-8 h-8 rounded-full bg-[#203858] text-[#D9BE96] hover:text-white flex items-center justify-center">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+          <button type="button" id="lg2Zoom" class="lg2-pill lg2-zoom" aria-pressed="false" onclick="WardrobeEngine.toggleZoom()"><i class="fa-solid fa-magnifying-glass"></i> Wajah</button>
+          <div id="lg2Try" class="lg2-try" hidden></div>
+          <div id="lg2Sets" class="lg2-sets"></div>
+        </div>
+        <div class="lg2-rack">
+          <div id="lg2Tabs" class="lg2-tabs" role="tablist"></div>
+          <div id="lg2Filters" class="lg2-filters">
+            <button type="button" class="lg2-chip" data-f="all" aria-pressed="true" onclick="WardrobeEngine.setFilter('all')">Semua</button>
+            <button type="button" class="lg2-chip" data-f="own" aria-pressed="false" onclick="WardrobeEngine.setFilter('own')">Milikku</button>
+            <button type="button" class="lg2-chip" data-f="new" aria-pressed="false" onclick="WardrobeEngine.setFilter('new')">Baru</button>
+          </div>
+          <div id="wardrobeItemsGrid" class="lg2-grid"></div>
         </div>
       </div>
-
-      <!-- Main Wardrobe Body (Split: 3D Preview on Left, 10 Categories on Right) -->
-      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 py-4 overflow-y-auto">
-        
-        <!-- Left: 3D Live Avatar Preview -->
-        <div class="lg:col-span-5 flex flex-col items-center justify-center bg-[#0b1324] rounded-2xl p-4 border border-[#203858] relative">
-          <span class="absolute top-3 left-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D5A94F]/20 text-[#D5A94F] border border-[#D5A94F]/30 uppercase">
-            3D Avatar Live Preview
-          </span>
-          <div id="wardrobe3dCanvasContainer" class="w-full h-44 sm:h-64 lg:h-80 relative flex items-center justify-center">
-            <canvas id="wardrobeCanvas" class="w-full h-full block rounded-xl"></canvas>
-          </div>
-          <p class="text-[11px] text-[#D9BE96] text-center mt-2">
-            <i class="fa-solid fa-arrows-rotate mr-1 text-[#D5A94F]"></i> Drag mouse / swipe untuk memutar avatar
-          </p>
-        </div>
-
-        <!-- Right: 10 Categories & Items Grid -->
-        <div class="lg:col-span-7 flex flex-col">
-          
-          <!-- Category Tabs (Horizontal Scroll) -->
-          <div class="flex overflow-x-auto lg:flex-wrap gap-1.5 pb-2.5 border-b border-[#203858] text-[11px] font-bold scrollbar-none mb-3">
-            <button id="wtab_atasan" onclick="WardrobeEngine.switchCategory('atasan')" class="px-3 py-1.5 rounded-xl bg-[#D5A94F] text-[#101D38] whitespace-nowrap shadow">Atasan</button>
-            <button id="wtab_bawahan" onclick="WardrobeEngine.switchCategory('bawahan')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Bawahan</button>
-            <button id="wtab_topi_peci" onclick="WardrobeEngine.switchCategory('topi_peci')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Topi / Peci</button>
-            <button id="wtab_jilbab" onclick="WardrobeEngine.switchCategory('jilbab')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Jilbab</button>
-            <button id="wtab_rambut" onclick="WardrobeEngine.switchCategory('rambut')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Rambut</button>
-            <button id="wtab_warna_rambut" onclick="WardrobeEngine.switchCategory('warna_rambut')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Warna Rambut</button>
-            <button id="wtab_wajah" onclick="WardrobeEngine.switchCategory('wajah')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Wajah</button>
-            <button id="wtab_aksesori" onclick="WardrobeEngine.switchCategory('aksesori')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Aksesori</button>
-            <button id="wtab_sepatu" onclick="WardrobeEngine.switchCategory('sepatu')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Sepatu</button>
-            <button id="wtab_tas" onclick="WardrobeEngine.switchCategory('tas')" class="px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap">Tas & Kitab</button>
-          </div>
-
-          <!-- Items Grid -->
-          <div id="wardrobeItemsGrid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3 pr-1 max-h-72 sm:max-h-80">
-            <!-- Rendered dynamically by WardrobeEngine.renderItems() -->
-          </div>
-
-        </div>
-
+      <div class="lg2-foot">
+        <span>Ketuk busana milikmu untuk langsung memakainya. Semua tersimpan otomatis.</span>
+        <button type="button" onclick="GameApp.closeWardrobe()" class="lg2-btn gold"><i class="fa-solid fa-check"></i> Selesai</button>
       </div>
-
-      <!-- Wardrobe Footer -->
-      <div class="pt-3 border-t border-[#203858] flex items-center justify-between">
-        <span class="text-xs text-[#D9BE96]">Semua perubahan penampilan tersimpan otomatis.</span>
-        <button onclick="GameApp.closeWardrobe()" class="btn-3d btn-3d-gold px-6 py-2.5 rounded-xl font-bold text-xs">
-          <i class="fa-solid fa-check mr-1.5"></i> Selesai
-        </button>
-      </div>
-
     </div>
   </div>
 
@@ -5234,6 +5288,104 @@
         { id: "bag_ransel_hijau", name: "Ransel Petualang Hijau", cost: 30, color: 0x16A34A, flap: 0x14532D, bagStyle: "backpack", icon: "fa-briefcase", desc: "Ransel hijau untuk kemah dan karyawisata." },
         { id: "bag_buku_pelajaran", name: "Buku Pelajaran (Dibawa)", cost: 20, color: 0x2563EB, style: "held_book", icon: "fa-book", desc: "Buku pelajaran bersampul biru yang dibawa di tangan." }
       ]);
+    })();
+
+    /* -----------------------------------------------------------------------
+       MODULE 2E: LEMARI GAYA TAHAP 2 — busana baru, jenis barang, hadiah prestasi
+       rarity: "biasa" | "langka" | "prestasi"; baru: true = titik "baru" di lemari.
+       unlock (khusus prestasi): stars3 = semua gedung bintang 3, kitab = 5 kitab/buku,
+       level10 = level 10, finale = Grand Finale.
+       ----------------------------------------------------------------------- */
+    (function extendWardrobeTahap2() {
+      const Q = ["qurani"], S = ["sekolah"];
+      const add = (cat, worlds, items) => items.forEach(it => {
+        if (WARDROBE_CATALOG[cat].some(x => x.id === it.id)) return;
+        WARDROBE_CATALOG[cat].push(Object.assign({ worlds, baru: true, rarity: "biasa" }, it));
+      });
+      const P = (unlock) => ({ cost: 0, awardOnly: true, rarity: "prestasi", unlock });
+      // ---------- Kota Qurani ----------
+      add("atasan", Q, [
+        { id: "top_koko_bordir_biru", genderOnly: "putra", name: "Koko Bordir Biru Laut", cost: 40, color: 0x1E5AA8, pattern: "emb", patternAccent: 0xF3E5AB, icon: "fa-shirt", desc: "Baju koko biru laut dengan bordir bunga krem yang halus." },
+        { id: "top_jubah_musafir", genderOnly: "putra", name: "Jubah Musafir Bertudung", cost: 65, rarity: "langka", color: 0x6B4A2B, long: true, hood: true, rope: 0xE7D3A8, collarColor: 0x6B4F2A, cuffColor: 0x6B4F2A, icon: "fa-person-hiking", desc: "Jubah pengembara bertudung dengan ikat pinggang tali, siap menempuh perjalanan menuntut ilmu." },
+        { id: "top_rompi_pedagang", genderOnly: "putra", name: "Rompi Pedagang Souq", cost: 45, color: 0xF1E6CF, vest: 0x7A2E2E, trim: 0xE0A72E, icon: "fa-vest", desc: "Kemeja krem dengan rompi marun berlis emas ala pedagang pasar Souq." },
+        Object.assign({ id: "top_jubah_hafiz", genderOnly: "putra", name: "Jubah Hafiz Cahaya", color: 0xFFFFFF, trim: 0xE0A72E, inner: 0xE8F5EE, style: "longcoat", long: true, pattern: "emb", patternAccent: 0xF5D98A, icon: "fa-star", desc: "Hadiah prestasi: jubah putih bersulam emas untuk penakluk semua gedung." }, P("stars3")),
+        { id: "top_abaya_bordir", genderOnly: "putri", name: "Abaya Bordir Malam", cost: 70, rarity: "langka", color: 0x1E1B4B, trim: 0xE0A72E, inner: 0xF5EEDC, style: "gamis", long: true, pattern: "emb", patternAccent: 0xE0A72E, icon: "fa-person-dress", desc: "Abaya biru malam bersulam emas yang anggun." },
+        { id: "top_gamis_batik", genderOnly: "putri", name: "Gamis Batik Kawung", cost: 55, color: 0x7C2D12, trim: 0xF5C542, inner: 0xFFF7E1, style: "gamis", long: true, pattern: "batik", patternAccent: 0xF2C46D, icon: "fa-person-dress", desc: "Gamis bermotif batik kawung warna sogan, kebanggaan Nusantara." },
+        { id: "top_gamis_peach", genderOnly: "putri", name: "Gamis Peach Bunga", cost: 50, color: 0xF8B195, trim: 0xF5C542, inner: 0xFFFFFF, style: "gamis", long: true, pattern: "flower", icon: "fa-person-dress", desc: "Gamis peach lembut bertabur bunga putih." },
+        Object.assign({ id: "top_gamis_hafizah", genderOnly: "putri", name: "Gamis Hafizah Cahaya", color: 0xFFFFFF, trim: 0xE0A72E, inner: 0xE8F5EE, style: "gamis", long: true, pattern: "emb", patternAccent: 0xF5D98A, icon: "fa-star", desc: "Hadiah prestasi: gamis putih bersulam emas untuk penakluk semua gedung." }, P("stars3"))
+      ]);
+      add("bawahan", Q, [
+        { id: "bot_sarung_tenun_hijau", genderOnly: "putra", name: "Sarung Tenun Kotak Hijau", cost: 35, color: 0x166534, pattern: "check", patternAccent: 0xF3E5AB, icon: "fa-scroll", desc: "Sarung tenun kotak-kotak hijau, pas untuk ke masjid." }
+      ]);
+      add("topi_peci", Q, [
+        { id: "head_kopiah_rajut", name: "Kopiah Rajut Putih", cost: 30, color: 0xF8FAFC, pattern: "knit", trimColor: 0xE2E8F0, icon: "fa-hat-cowboy", desc: "Kopiah rajut putih yang ringan dan sejuk." },
+        { id: "head_kopiah_turki", name: "Kopiah Turki Merah", cost: 55, rarity: "langka", color: 0xB91C1C, hatStyle: "fez", emblemColor: 0x111827, icon: "fa-hat-wizard", desc: "Kopiah merah berumbai hitam khas Turki Utsmani." },
+        Object.assign({ id: "head_sorban_ulama", name: "Sorban Ulama Bersulam", color: 0xFFFFFF, hatStyle: "turban", emblemColor: 0xE0A72E, gemColor: 0x10B981, icon: "fa-crown", desc: "Hadiah prestasi: sorban putih bersulam emas untuk pelajar level 10." }, P("level10"))
+      ]);
+      add("jilbab", Q, [
+        { id: "hijab_pashmina_biru", name: "Pashmina Biru Langit", cost: 35, color: 0x60A5FA, icon: "fa-user-nurse", desc: "Pashmina biru langit yang lembut menjuntai." },
+        { id: "hijab_khimar_peach", name: "Khimar Peach Lembut", cost: 40, color: 0xF8B195, pattern: "flower", icon: "fa-user-nurse", desc: "Khimar peach bermotif bunga kecil, serasi dengan gamis peach." },
+        { id: "hijab_bintang_emas", name: "Jilbab Malam Bintang Emas", cost: 60, rarity: "langka", color: 0x1E1B4B, pattern: "star", patternAccent: 0xF5C542, crown: "star_flower", crownColor: 0xF5C542, icon: "fa-star", desc: "Jilbab biru malam bertabur bintang emas dengan mahkota bintang." },
+        Object.assign({ id: "hijab_khimar_emas", name: "Khimar Mahkota Emas", color: 0xFFF7E1, pattern: "emb", patternAccent: 0xE0A72E, crown: "crescent_tiara", crownColor: 0xF5C542, gemColor: 0x10B981, icon: "fa-crown", desc: "Hadiah prestasi: khimar gading dengan tiara bulan sabit untuk pelajar level 10." }, P("level10"))
+      ]);
+      add("aksesori", Q, [
+        { id: "acc_jam_emas", name: "Jam Tangan Emas", cost: 35, color: 0xE0A72E, accStyle: "watch", icon: "fa-clock", desc: "Jam tangan emas pengingat waktu shalat." },
+        { id: "acc_bros_kaligrafi", name: "Bros Kaligrafi Zamrud", cost: 40, color: 0xE0A72E, gemColor: 0x0F766E, accStyle: "brooch", icon: "fa-gem", desc: "Bros emas bundar dengan kaligrafi di atas zamrud." },
+        Object.assign({ id: "acc_selempang_kitab", name: "Selempang Penjaga Kitab", color: 0x0F766E, edge: 0xE0A72E, charm: "book", accStyle: "sash", icon: "fa-book-quran", desc: "Hadiah prestasi: selempang hijau untuk penemu semua kitab." }, P("kitab"))
+      ]);
+      add("sepatu", Q, [
+        { id: "shoe_selop_emas", name: "Selop Bordir Emas", cost: 35, color: 0x7A2E2E, accent: 0xE0A72E, icon: "fa-shoe-prints", desc: "Selop marun bersulam benang emas." }
+      ]);
+      add("tas", Q, [
+        { id: "bag_sajadah", name: "Gulungan Sajadah", cost: 40, color: 0x166534, trim: 0xE0A72E, bagStyle: "roll", icon: "fa-scroll", desc: "Sajadah hijau tergulung rapi di punggung." },
+        { id: "bag_lentera", name: "Lentera Ramadhan", cost: 55, rarity: "langka", color: 0xE0A72E, glow: 0xFFD27A, bagStyle: "lantern", icon: "fa-lightbulb", desc: "Lentera emas yang menyala hangat di tangan." }
+      ]);
+      // ---------- Kota Sekolah ----------
+      add("atasan", S, [
+        { id: "top_paskibra", genderOnly: "putra", name: "Seragam Paskibra", cost: 50, rarity: "langka", color: 0xFFFFFF, uniform: { collar: 0xFFFFFF, badge: 0xDC2626 }, aiguillette: 0xF5C542, epaulet: 0xDC2626, icon: "fa-flag", desc: "Seragam putih Paskibra dengan tali kur emas dan pangkat merah." },
+        { id: "top_jas_lab", genderOnly: "putra", name: "Jas Laboratorium", cost: 45, color: 0xF8FAFC, long: true, labcoat: true, inner: 0x93C5FD, trim: 0xE5E7EB, collarColor: 0xF8FAFC, cuffColor: 0xE5E7EB, icon: "fa-flask", desc: "Jas lab putih panjang dengan pena di saku, siap bereksperimen." },
+        { id: "top_hoodie_biru", genderOnly: "putra", name: "Hoodie Biru Santai", cost: 40, color: 0x2563EB, uniform: { collar: 0x2563EB }, hood: true, pattern: "knit", icon: "fa-shirt", desc: "Hoodie biru bertudung dengan saku kanguru." },
+        { id: "top_pmr", genderOnly: "putra", name: "Seragam PMR", cost: 40, color: 0xFFFFFF, uniform: { collar: 0xDC2626 }, cross: 0xDC2626, icon: "fa-kit-medical", desc: "Seragam Palang Merah Remaja, siap menolong teman." },
+        { id: "top_paskibra_putri", genderOnly: "putri", name: "Seragam Paskibra Putri", cost: 50, rarity: "langka", color: 0xFFFFFF, uniform: { collar: 0xFFFFFF, girl: true }, aiguillette: 0xF5C542, epaulet: 0xDC2626, icon: "fa-flag", desc: "Tunik putih Paskibra dengan tali kur emas dan pangkat merah." },
+        { id: "top_jas_lab_putri", genderOnly: "putri", name: "Jas Laboratorium Putri", cost: 45, color: 0xF8FAFC, long: true, labcoat: true, inner: 0xF9A8D4, trim: 0xE5E7EB, collarColor: 0xF8FAFC, cuffColor: 0xE5E7EB, icon: "fa-flask", desc: "Jas lab putih panjang untuk ilmuwan muda." },
+        { id: "top_hoodie_pink", genderOnly: "putri", name: "Hoodie Pink Longgar", cost: 40, color: 0xEC6FAE, uniform: { collar: 0xEC6FAE, girl: true }, hood: true, pattern: "knit", icon: "fa-shirt", desc: "Hoodie pink panjang yang longgar dengan saku kanguru." },
+        { id: "top_pmr_putri", genderOnly: "putri", name: "Seragam PMR Putri", cost: 40, color: 0xFFFFFF, uniform: { collar: 0xDC2626, girl: true }, cross: 0xDC2626, icon: "fa-kit-medical", desc: "Tunik Palang Merah Remaja, siap menolong teman." },
+        Object.assign({ id: "top_jaket_olimpiade", name: "Jaket Juara Olimpiade", color: 0x1E3A8A, zip: 0xF5C542, stripes: [0xFFFFFF, 0xDC2626], uniform: { collar: 0xF5C542 }, icon: "fa-trophy", desc: "Hadiah prestasi: jaket juara untuk penakluk semua gedung." }, P("stars3"))
+      ]);
+      add("topi_peci", S, [
+        { id: "head_peci_paskibra", genderOnly: "putra", name: "Peci Paskibra", cost: 30, color: 0x111827, emblem: "star", emblemColor: 0xF5C542, icon: "fa-star", desc: "Peci hitam Paskibra berlambang bintang emas." },
+        { id: "head_ikat_olahraga", genderOnly: "putra", name: "Ikat Kepala Olahraga", cost: 20, color: 0xDC2626, hatStyle: "band", emblemColor: 0xFFFFFF, icon: "fa-person-running", desc: "Ikat kepala merah untuk lomba lari dan class meeting." }
+      ]);
+      add("jilbab", S, [
+        { id: "hijab_paskibra", name: "Jilbab Paskibra Putih", cost: 25, color: 0xFFFFFF, crown: "crescent_tiara", crownColor: 0xF5C542, gemColor: 0xDC2626, icon: "fa-flag", desc: "Jilbab putih rapi dengan hiasan emas untuk upacara." },
+        { id: "hijab_ekskul_kuning", name: "Jilbab Ekskul Kuning", cost: 20, color: 0xFACC15, icon: "fa-user-nurse", desc: "Jilbab kuning cerah untuk kegiatan ekstrakurikuler." }
+      ]);
+      add("wajah", ["qurani", "sekolah"], [
+        { id: "face_berbinar", name: "Mata Berbinar Bintang", cost: 25, faceKey: "berbinar", icon: "fa-face-grin-stars", desc: "Mata berbinar penuh bintang saat belajar hal baru." }
+      ]);
+      add("wajah", S, [
+        { id: "face_kacamata_lab", name: "Kacamata Pelindung Lab", cost: 30, faceKey: "ceria", goggles: 0x38BDF8, icon: "fa-glasses", desc: "Kacamata pelindung bening untuk praktikum di laboratorium." }
+      ]);
+      add("aksesori", S, [
+        { id: "acc_peluit", name: "Peluit Pramuka", cost: 20, color: 0xCBD5E1, cord: 0xDC2626, accStyle: "whistle", icon: "fa-bullhorn", desc: "Peluit perak bertali merah untuk regu pramuka." },
+        { id: "acc_pin_merah_putih", name: "Pin Merah Putih", cost: 25, color: 0xDC2626, accStyle: "flagpin", icon: "fa-flag", desc: "Pin bendera Merah Putih tanda cinta tanah air." },
+        Object.assign({ id: "acc_selempang_berprestasi", name: "Selempang Siswa Berprestasi", color: 0xDC2626, edge: 0xF5C542, accStyle: "sash", icon: "fa-ribbon", desc: "Hadiah prestasi: selempang merah berlis emas untuk penemu semua buku." }, P("kitab")),
+        Object.assign({ id: "acc_medali_olimpiade", name: "Medali Olimpiade Sains", color: 0xF5C542, ribbon: 0x2563EB, accStyle: "medal", icon: "fa-medal", desc: "Hadiah prestasi: medali emas berpita biru untuk pelajar level 10." }, P("level10"))
+      ]);
+      add("sepatu", S, [
+        { id: "shoe_futsal", name: "Sepatu Futsal Hijau", cost: 30, color: 0x16A34A, accent: 0xFFFFFF, icon: "fa-futbol", desc: "Sepatu futsal hijau bergaris putih." }
+      ]);
+      add("tas", S, [
+        { id: "bag_gitar", name: "Gitar Ekskul Musik", cost: 60, rarity: "langka", color: 0xB45309, bagStyle: "guitar", icon: "fa-guitar", desc: "Gitar akustik di punggung untuk ekskul musik." },
+        { id: "bag_bola_basket", name: "Bola Basket", cost: 35, color: 0xEA580C, bagStyle: "ball", icon: "fa-basketball", desc: "Bola basket yang dibawa di tangan, siap bertanding." },
+        { id: "bag_tabung_gambar", name: "Tabung Gambar Teknik", cost: 30, color: 0x1D4ED8, trim: 0xE5E7EB, bagStyle: "tube", icon: "fa-compass-drafting", desc: "Tabung biru penyimpan gambar teknik, diselempangkan di punggung." }
+      ]);
+      // Jenis barang untuk busana lama: hadiah = prestasi, mahal = langka
+      Object.keys(WARDROBE_CATALOG).forEach(cat => WARDROBE_CATALOG[cat].forEach(it => {
+        if (it.rarity) return;
+        it.rarity = it.awardOnly ? "prestasi" : ((Number(it.cost) || 0) >= 55 ? "langka" : "biasa");
+        if (it.id === "acc_medali_grand_finale") it.unlock = "finale";
+      }));
     })();
 
     /* =======================================================================
@@ -8767,6 +8919,18 @@ ${errMsg}`);
       // Wajah avatar putri — proporsi chibi/voxel: mata besar tapi rapat, alis tipis, hidung lembut,
       // mulut kecil simetris. Seluruh fitur berada di dalam area wajah yang terlihat
       // (di antara tirai pipi kerudung dan di bawah pita dahi).
+      // Kilau bintang empat sudut di mata (wajah "Mata Berbinar")
+      function eyeStar(ctx, x, y, r, col) {
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = -Math.PI / 2 + k * Math.PI / 4, rr = k % 2 ? r * 0.28 : r;
+          ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
       function createFaceTexturePutri(faceKey, skinHex, eyeHex) {
         const canvas = document.createElement("canvas");
         canvas.width = 512;
@@ -8832,6 +8996,7 @@ ${errMsg}`);
           ctx.beginPath();
           ctx.arc(ex + 12, EY + 17, 5, 0, Math.PI * 2);
           ctx.fill();
+          if (faceKey === "face_berbinar" || faceKey === "berbinar") { eyeStar(ctx, ex - 11, EY - 14, 20, "#ffffff"); eyeStar(ctx, ex + 12, EY + 17, 10, "#fff3b0"); }
 
           // garis kelopak atas (tebal di atas, menipis ke sudut) + kibasan bulu mata luar
           ctx.strokeStyle = "#1c1210";
@@ -9015,6 +9180,7 @@ ${errMsg}`);
           ctx.beginPath();
           ctx.arc(ex + 14, ey + 14, 5.5, 0, Math.PI * 2);
           ctx.fill();
+          if (faceKey === "face_berbinar" || faceKey === "berbinar") { eyeStar(ctx, ex - 13, ey - 12, 21, "#ffffff"); eyeStar(ctx, ex + 14, ey + 14, 11, "#fff3b0"); }
         });
 
         // 4. Cute Stylized Nose Bridge
@@ -9369,6 +9535,225 @@ ${errMsg}`);
         });
       }
 
+      // ---------- Lemari Gaya tahap 2: detail busana, tas di punggung & barang di tangan ----------
+      function buildTopExtras(it, tg, base, hijabOn, girlUni) {
+        const M = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.55 : r, metalness: m || 0 });
+        const off = hijabOn ? -0.95 : 0; // dada atas tertutup kain jilbab
+        if (it.hood) {
+          const hoodMat = clothMat(base, it, 0.62);
+          const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.78, 16, 12), hoodMat);
+          pouch.position.set(0, 0.8, -0.74); pouch.scale.set(1.15, 0.72, 0.38);
+          pouch.castShadow = true;
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.17, 8, 20, Math.PI), hoodMat);
+          rim.rotation.x = -Math.PI / 2; rim.position.y = 1.22;
+          tg.add(pouch, rim);
+          if (it.uniform) {
+            const pocket = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 0.06), M(darkenColor(base, 0.85), 0.6));
+            pocket.position.set(0, -0.62, 0.68);
+            tg.add(pocket);
+            if (!hijabOn) {
+              [-0.18, 0.18].forEach(x => {
+                const str = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 6), M(0xFFFFFF, 0.5));
+                str.position.set(x, 0.78, 0.7);
+                const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 8), M(0xE5E7EB, 0.4));
+                tip.position.set(x, 0.43, 0.7);
+                tg.add(str, tip);
+              });
+            }
+          }
+        }
+        if (it.vest !== undefined) {
+          const vestMat = clothMat(it.vest, { id: it.id + "_vest", pattern: "emb", patternAccent: it.trim !== undefined ? it.trim : 0xE0A72E }, 0.6);
+          const shell = new THREE.Mesh(new THREE.BoxGeometry(2.18, 2.32, 1.38), vestMat);
+          shell.position.y = -0.06;
+          const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.3, 0.06), clothMat(base, it, 0.6));
+          shirt.position.set(0, -0.05, 0.69);
+          tg.add(shell, shirt);
+          const tm = M(it.trim !== undefined ? it.trim : 0xE0A72E, 0.3, 0.85);
+          [-0.33, 0.33].forEach(x => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.32, 0.08), tm); t.position.set(x, -0.06, 0.71); tg.add(t); });
+          const hem = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 1.4), tm);
+          hem.position.y = -1.2;
+          tg.add(hem);
+        }
+        if (it.epaulet !== undefined && !hijabOn) {
+          [-1.12, 1.12].forEach(x => {
+            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.95), M(it.epaulet, 0.5));
+            ep.position.set(x, 1.24, 0);
+            const fr = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.05, 0.97), M(0xF5C542, 0.3, 0.85));
+            fr.position.set(x, 1.16, 0);
+            tg.add(ep, fr);
+          });
+        }
+        if (it.aiguillette !== undefined) {
+          const cm = M(it.aiguillette, 0.3, 0.85);
+          [[0.3, 0.56, 0.72], [0.42, 0.5, 0.76]].forEach(([r, y, z]) => {
+            const loop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 6, 18, Math.PI), cm);
+            loop.rotation.z = Math.PI; loop.position.set(0.62, y + off, z);
+            tg.add(loop);
+          });
+          const up = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 6), cm);
+          up.position.set(1.0, 0.85 + off, 0.6); up.rotation.z = 0.35;
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), cm);
+          tip.position.set(0.22, 0.4 + off, 0.75); tip.rotation.z = Math.PI;
+          tg.add(up, tip);
+        }
+        if (it.cross !== undefined) {
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.05, 20), M(0xFFFFFF, 0.5));
+          disc.rotation.x = Math.PI / 2; disc.position.set(-0.58, 0.5 + off, 0.7);
+          tg.add(disc);
+          [[0.36, 0.11], [0.11, 0.36]].forEach(([w, h]) => {
+            const c = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), M(it.cross, 0.45));
+            c.position.set(-0.58, 0.5 + off, 0.73);
+            tg.add(c);
+          });
+        }
+        if (it.labcoat) {
+          const inner = new THREE.Mesh(new THREE.BoxGeometry(0.66, 2.38, 0.05), M(it.inner !== undefined ? it.inner : 0x93C5FD, 0.55));
+          inner.position.set(0, 0, 0.665);
+          tg.add(inner);
+          const edgeMat = M(darkenColor(base, 0.9), 0.6);
+          [-1, 1].forEach(sd => {
+            const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.3, 0.08), edgeMat);
+            lapel.position.set(sd * 0.44, 0.5, 0.7); lapel.rotation.z = sd * 0.2;
+            const edge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.3, 0.07), edgeMat);
+            edge.position.set(sd * 0.36, -0.55, 0.7);
+            tg.add(lapel, edge);
+          });
+          const pk = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.05), edgeMat);
+          pk.position.set(-0.62, 0.3 + off, 0.7);
+          const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.42, 8), M(0x1D4ED8, 0.4));
+          pen.position.set(-0.5, 0.48 + off, 0.73);
+          const clip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.03), M(0xCBD5E1, 0.2, 0.9));
+          clip.position.set(-0.5, 0.58 + off, 0.76);
+          tg.add(pk, pen, clip);
+          [-0.25, -0.75].forEach(y => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), M(0xCBD5E1, 0.4)); b.position.set(0.42, y, 0.72); tg.add(b); });
+        }
+        if (it.zip !== undefined) {
+          const zm = M(it.zip, 0.3, 0.85);
+          const zip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.4, 0.05), zm);
+          zip.position.set(0, 0, 0.68);
+          const pull = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.05), zm);
+          pull.position.set(0.04, 0.9, 0.71);
+          tg.add(zip, pull);
+          (it.stripes || []).forEach((col, i) => {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.1, 1.34), M(col, 0.5));
+            st.position.y = (hijabOn ? -0.5 : 0.42) - i * 0.14;
+            tg.add(st);
+          });
+          const star = createStarMesh(0.2, 0.085, 0.05, zm);
+          star.position.set(-0.6, (hijabOn ? -0.85 : 0.72), 0.72);
+          tg.add(star);
+        }
+      }
+
+      function buildBackGear(it, tg, goldMat) {
+        const M = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.55 : r, metalness: m || 0 });
+        const strapMat = M(0x3F2A14, 0.7);
+        const frontStraps = () => [-0.55, 0.55].forEach(x => {
+          const st = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.7, 0.08), strapMat);
+          st.position.set(x, 0.92, 0.7);
+          tg.add(st);
+        });
+        const diagStrap = (col) => {
+          const st = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.14, 1.38), M(col, 0.65));
+          st.rotation.z = -Math.PI / 4;
+          tg.add(st);
+        };
+        if (it.bagStyle === "roll") {
+          const g = new THREE.Group();
+          g.position.set(0, 1.12, -0.98);
+          const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.0, 18), clothMat(it.color, { id: it.id, pattern: "emb", patternAccent: it.trim !== undefined ? it.trim : 0xE0A72E }, 0.6));
+          roll.rotation.z = Math.PI / 2; roll.castShadow = true;
+          g.add(roll);
+          [-1, 1].forEach(sd => {
+            const end = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 6, 14), M(darkenColor(it.color, 0.8), 0.6));
+            end.rotation.y = Math.PI / 2; end.position.x = sd * 1.0;
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.045, 6, 16), strapMat);
+            band.rotation.y = Math.PI / 2; band.position.x = sd * 0.6;
+            const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.12, 14), M(it.trim !== undefined ? it.trim : 0xE0A72E, 0.3, 0.8));
+            fringe.rotation.z = Math.PI / 2; fringe.position.x = sd * 1.04;
+            g.add(end, band, fringe);
+          });
+          tg.add(g);
+          frontStraps();
+        } else if (it.bagStyle === "guitar") {
+          const g = new THREE.Group();
+          g.position.set(0.05, -0.1, -0.98);
+          g.rotation.z = -0.55;
+          const wood = M(it.color || 0xB45309, 0.45);
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.3, 24), wood);
+          lower.rotation.x = Math.PI / 2; lower.position.y = -0.5; lower.castShadow = true;
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 24), wood);
+          upper.rotation.x = Math.PI / 2; upper.position.y = 0.22;
+          const rimMat = M(0x3F2A14, 0.5);
+          const rimL = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.03, 6, 24), rimMat);
+          rimL.position.set(0, -0.5, -0.16);
+          const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 18), M(0x1C1917, 0.8));
+          hole.rotation.x = Math.PI / 2; hole.position.set(0, -0.05, -0.16);
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.06), rimMat);
+          bridge.position.set(0, -0.72, -0.17);
+          const neck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.5, 0.12), M(0x44260F, 0.5));
+          neck.position.set(0, 1.25, -0.06);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.38, 0.14), M(0x1C1917, 0.5));
+          head.position.set(0, 2.15, -0.06);
+          g.add(lower, upper, rimL, hole, bridge, neck, head);
+          [-0.05, 0.05].forEach(x => {
+            const str = new THREE.Mesh(new THREE.BoxGeometry(0.015, 2.4, 0.015), M(0xE5E7EB, 0.2, 0.9));
+            str.position.set(x, 0.5, -0.17);
+            g.add(str);
+          });
+          tg.add(g);
+          diagStrap(0x1F2937);
+        } else if (it.bagStyle === "tube") {
+          const g = new THREE.Group();
+          g.position.set(0, 0.1, -0.9);
+          g.rotation.z = Math.PI / 3;
+          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.3, 16), M(it.color || 0x1D4ED8, 0.45));
+          tube.castShadow = true;
+          g.add(tube);
+          [-1.18, 1.18].forEach(y => { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.24, 16), M(it.trim !== undefined ? it.trim : 0xE5E7EB, 0.4)); cap.position.y = y; g.add(cap); });
+          tg.add(g);
+          diagStrap(0x1F2937);
+        }
+      }
+
+      function buildHeldGear(it, goldMat) {
+        const g = new THREE.Group();
+        if (it.bagStyle === "lantern") {
+          g.position.set(0, -2.42, 0.18);
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 16), goldMat);
+          handle.position.y = 0.34;
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.26, 6), goldMat);
+          cap.position.y = 0.1;
+          const glow = it.glow || 0xFFD27A;
+          const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.5, 6), new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.1, roughness: 0.3, transparent: true, opacity: 0.92 }));
+          glass.position.y = -0.24;
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.1, 6), goldMat);
+          base.position.y = -0.53;
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 6), goldMat);
+          tip.position.y = -0.66; tip.rotation.x = Math.PI;
+          g.add(handle, cap, glass, base, tip);
+          for (let k = 0; k < 6; k++) {
+            const a = k / 6 * Math.PI * 2 + Math.PI / 6;
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), goldMat);
+            bar.position.set(Math.sin(a) * 0.25, -0.24, Math.cos(a) * 0.25);
+            g.add(bar);
+          }
+        } else if (it.bagStyle === "ball") {
+          g.position.set(0.05, -2.45, 0.42);
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 16), new THREE.MeshStandardMaterial({ color: it.color || 0xEA580C, roughness: 0.75 }));
+          ball.castShadow = true;
+          g.add(ball);
+          const seam = new THREE.MeshStandardMaterial({ color: 0x1C1917, roughness: 0.7 });
+          [[0, 0, 0], [Math.PI / 2, 0, 0], [0, Math.PI / 2, 0]].forEach(r => {
+            const t = new THREE.Mesh(new THREE.TorusGeometry(0.505, 0.018, 4, 32), seam);
+            t.rotation.set(r[0], r[1], r[2]);
+            g.add(t);
+          });
+        }
+        return g;
+      }
+
       function createAvatarMesh(config = {}) {
         const group = new THREE.Group();
 
@@ -9470,7 +9855,7 @@ ${errMsg}`);
               lobe.position.set(sd * 0.27, 1.0, 0.67);
               torsoGroup.add(lobe);
             });
-          } else {
+          } else if (!(itemAtasan.hood || itemAtasan.zip)) {
             // Kerah kemeja (dua segitiga) + kancing
             [-1, 1].forEach(sd => {
               const flap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.08), mat(uni.collar !== undefined ? uni.collar : 0xFFFFFF, 0.5));
@@ -9574,7 +9959,7 @@ ${errMsg}`);
         // --- OFFICIAL CHARACTER GARMENT STYLES (Raja / Pangeran / Kesatria / Putri) ---
         let capeGroup = null;
         const garmentStyle = itemAtasan && itemAtasan.style;
-        const trimMat = new THREE.MeshStandardMaterial({ color: (itemAtasan && itemAtasan.trim) || 0xE0A72E, metalness: 0.85, roughness: 0.3 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: (itemAtasan && itemAtasan.trim) || 0xE0A72E, metalness: (itemAtasan && itemAtasan.labcoat) ? 0.05 : 0.85, roughness: (itemAtasan && itemAtasan.labcoat) ? 0.6 : 0.3 });
         if (garmentStyle) {
           if (itemAtasan.inner !== undefined) {
             const innerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.38, 0.06), new THREE.MeshStandardMaterial({ color: itemAtasan.inner, roughness: 0.55 }));
@@ -9627,6 +10012,10 @@ ${errMsg}`);
           }
         }
 
+        // --- Lemari Gaya tahap 2: detail busana baru ---
+        const hijabOn = gender === "putri" && equipped.jilbab !== "hijab_none";
+        if (itemAtasan) buildTopExtras(itemAtasan, torsoGroup, colorAtasan, hijabOn, girlUni);
+
         // Lower Tunic / Abaya Skirt Drape (Soft transition from waist to legs)
         const isLongGamis = (gender === "putri" || equipped.bawahan === "bot_gamis_labuh" || equipped.bawahan === "bot_rok_syari" || equipped.atasan === "top_jubah_amir" || Boolean(itemAtasan && itemAtasan.long));
         if (isLongGamis) {
@@ -9663,7 +10052,7 @@ ${errMsg}`);
         torsoGroup.add(neckMesh);
 
         const collarGeo = new THREE.CylinderGeometry(0.62, 0.68, 0.32, 12);
-        const collarMesh = new THREE.Mesh(collarGeo, uni ? new THREE.MeshStandardMaterial({ color: uni.collar !== undefined ? uni.collar : colorAtasan, roughness: 0.55 }) : goldMat);
+        const collarMesh = new THREE.Mesh(collarGeo, (itemAtasan && itemAtasan.collarColor !== undefined) ? new THREE.MeshStandardMaterial({ color: itemAtasan.collarColor, roughness: 0.6 }) : uni ? new THREE.MeshStandardMaterial({ color: uni.collar !== undefined ? uni.collar : colorAtasan, roughness: 0.55 }) : goldMat);
         collarMesh.position.y = 1.22;
         torsoGroup.add(collarMesh);
 
@@ -9676,26 +10065,99 @@ ${errMsg}`);
         buckle.position.y = -1.05;
         buckle.visible = !girlUni;
         torsoGroup.add(beltMesh, buckle);
+        if (itemAtasan && (itemAtasan.hood && itemAtasan.uniform || itemAtasan.zip || itemAtasan.labcoat)) {
+          // Hoodie, jaket & jas lab menutupi ikat pinggang
+          beltMesh.visible = false; buckle.visible = false;
+        } else if (itemAtasan && itemAtasan.rope !== undefined) {
+          // Ikat pinggang tali (jubah musafir)
+          const ropeMat = new THREE.MeshStandardMaterial({ color: itemAtasan.rope, roughness: 0.85 });
+          beltMesh.material = ropeMat; beltMesh.scale.set(1.01, 0.5, 1.01);
+          buckle.visible = false;
+          const knot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), ropeMat);
+          knot.position.set(0.35, -1.05, 0.72);
+          torsoGroup.add(knot);
+          [0.28, 0.44].forEach((x, i) => {
+            const end = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.7 + i * 0.15, 6), ropeMat);
+            end.position.set(x, -1.45 - i * 0.07, 0.74); end.rotation.z = (i ? -0.12 : 0.1);
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), ropeMat);
+            tip.position.set(x + (i ? 0.05 : -0.04), -1.82 - i * 0.15, 0.74);
+            torsoGroup.add(end, tip);
+          });
+        }
 
-        // Aksesori on Torso
+        // Aksesori on Torso (dikelompokkan: pada putri berjilbab digeser ke bawah kain jilbab agar terlihat)
+        const accGrp = new THREE.Group();
+        torsoGroup.add(accGrp);
+        let accCentered = false;
         const accStyle = itemAcc && itemAcc.accStyle;
         if (accStyle) {
           const accMat = new THREE.MeshStandardMaterial({ color: itemAcc.color || 0xF5C542, metalness: accStyle === "medal" ? 0.85 : 0.2, roughness: 0.3 });
           if (accStyle === "pin") {
             const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 6), accMat);
             pin.rotation.x = Math.PI / 2; pin.position.set(0.6, 0.62, 0.72);
-            torsoGroup.add(pin);
+            accGrp.add(pin);
           } else if (accStyle === "nametag") {
             const tag = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.05), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 }));
             tag.position.set(0.58, 0.62, 0.7);
             const txt = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.06), accMat);
             txt.position.set(0.58, 0.62, 0.72);
-            torsoGroup.add(tag, txt);
+            accGrp.add(tag, txt);
           } else if (accStyle === "sash") {
-            const sash = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.34, 1.42), accMat);
-            sash.rotation.z = Math.PI / 4;
-            torsoGroup.add(sash);
+            const sashGrp = new THREE.Group();
+            sashGrp.rotation.z = Math.PI / 4;
+            sashGrp.add(new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.34, 1.42), accMat));
+            if (itemAcc.edge !== undefined) {
+              const edgeMat = new THREE.MeshStandardMaterial({ color: itemAcc.edge, metalness: 0.85, roughness: 0.3 });
+              [-0.17, 0.17].forEach(y => { const e = new THREE.Mesh(new THREE.BoxGeometry(2.27, 0.05, 1.44), edgeMat); e.position.y = y; sashGrp.add(e); });
+            }
+            torsoGroup.add(sashGrp);
+            if (itemAcc.charm === "book") {
+              const bk = new THREE.Group();
+              bk.position.set(0.62, -0.62, 0.78); bk.rotation.z = 0.2;
+              const cv = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.12), new THREE.MeshStandardMaterial({ color: 0x7A2E2E, roughness: 0.5 }));
+              const pg = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.13), new THREE.MeshStandardMaterial({ color: 0xFFF7E1, roughness: 0.8 }));
+              pg.position.x = 0.03;
+              const em = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10), goldMat);
+              em.rotation.x = Math.PI / 2; em.position.z = 0.075;
+              bk.add(pg, cv, em);
+              torsoGroup.add(bk);
+            }
+          } else if (accStyle === "brooch") {
+            const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 20), goldMat);
+            ring.rotation.x = Math.PI / 2; ring.position.set(0.6, 0.6, 0.71);
+            const gem = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 20), new THREE.MeshStandardMaterial({ color: itemAcc.gemColor || 0x0F766E, metalness: 0.3, roughness: 0.2 }));
+            gem.rotation.x = Math.PI / 2; gem.position.set(0.6, 0.6, 0.75);
+            const callig = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 14, Math.PI * 1.4), goldMat);
+            callig.position.set(0.6, 0.6, 0.79); callig.rotation.z = 0.6;
+            const dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), goldMat);
+            dot.position.set(0.66, 0.72, 0.79);
+            accGrp.add(ring, gem, callig, dot);
+          } else if (accStyle === "flagpin") {
+            const red = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.45 }));
+            red.position.set(0.6, 0.69, 0.71);
+            const white = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.45 }));
+            white.position.set(0.6, 0.55, 0.71);
+            const rim = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.03), goldMat);
+            rim.position.set(0.6, 0.62, 0.69);
+            accGrp.add(rim, red, white);
+          } else if (accStyle === "whistle") {
+            accCentered = true;
+            const cordMat = new THREE.MeshStandardMaterial({ color: itemAcc.cord || 0xDC2626, roughness: 0.7 });
+            [-1, 1].forEach(sd => {
+              const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6), cordMat);
+              c.position.set(sd * 0.26, 0.58, 0.69); c.rotation.z = sd * 0.5;
+              accGrp.add(c);
+            });
+            const wMat = new THREE.MeshStandardMaterial({ color: itemAcc.color || 0xCBD5E1, metalness: 0.9, roughness: 0.2 });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 14), wMat);
+            body.rotation.z = Math.PI / 2; body.position.set(0.02, 0.1, 0.8);
+            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.11, 0.18), wMat);
+            mouth.position.set(0.2, 0.18, 0.8);
+            accGrp.add(body, mouth);
+          } else if (accStyle === "watch") {
+            // digambar di pergelangan tangan kiri (lihat buildSingleArm)
           } else if (accStyle === "medal") {
+            accCentered = true;
             const ribMat = new THREE.MeshStandardMaterial({ color: itemAcc.ribbon || 0xDC2626, roughness: 0.6 });
             const ribL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.05), ribMat);
             ribL.position.set(-0.12, 0.62, 0.7); ribL.rotation.z = 0.3;
@@ -9703,7 +10165,7 @@ ${errMsg}`);
             ribR.position.set(0.12, 0.62, 0.7); ribR.rotation.z = -0.3;
             const medal = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 18), accMat);
             medal.rotation.x = Math.PI / 2; medal.position.set(0, 0.22, 0.74);
-            torsoGroup.add(ribL, ribR, medal);
+            accGrp.add(ribL, ribR, medal);
           }
         } else if (equipped.aksesori === "acc_selempang") {
           const sashGeo = new THREE.BoxGeometry(2.26, 0.36, 1.42);
@@ -9716,8 +10178,9 @@ ${errMsg}`);
           badge.position.set(0.62, 0.62, 0.72);
           const gem = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), new THREE.MeshStandardMaterial({ color: 0x247B69, metalness: 0.4, roughness: 0.2 }));
           gem.position.set(0.62, 0.62, 0.8);
-          torsoGroup.add(badge, gem);
+          accGrp.add(badge, gem);
         } else if (equipped.aksesori === "acc_medali_grand_finale") {
+          accCentered = true;
           const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x247B69, roughness: 0.6 });
           const ribL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.05), ribbonMat);
           ribL.position.set(-0.12, 0.62, 0.7); ribL.rotation.z = 0.3;
@@ -9727,13 +10190,19 @@ ${errMsg}`);
           medal.rotation.x = Math.PI / 2; medal.position.set(0, 0.22, 0.74);
           const star = createStarMesh(0.17, 0.07, 0.05, new THREE.MeshStandardMaterial({ color: 0xFFF1B8, metalness: 0.6, roughness: 0.25 }));
           star.position.set(0, 0.22, 0.8);
-          torsoGroup.add(ribL, ribR, medal, star);
+          accGrp.add(ribL, ribR, medal, star);
         } else if (equipped.aksesori === "acc_pin_bintang" || equipped.aksesori === "acc_medali") {
           const pinGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.12, 8);
           const pin = new THREE.Mesh(pinGeo, goldMat);
           pin.rotation.x = Math.PI / 2;
           pin.position.set(0.55, 0.55, 0.68);
-          torsoGroup.add(pin);
+          accGrp.add(pin);
+        }
+
+        if (hijabOn) {
+          // Kain jilbab menutupi dada atas: pindahkan pin/medali ke bawah tepi jilbab
+          accGrp.position.set(0, -0.92, 0.06);
+          if (accCentered && girlUni && uni && uni.tie !== undefined) accGrp.position.x = 0.55;
         }
 
         // Back / Side Gear: Tas / Ransel / Selempang / Tabung
@@ -9787,6 +10256,8 @@ ${errMsg}`);
           tube.rotation.z = Math.PI / 3;
           tube.position.set(0, 0.1, -0.85);
           torsoGroup.add(tube);
+        } else if (itemTas && itemTas.bagStyle) {
+          buildBackGear(itemTas, torsoGroup, goldMat);
         }
 
         group.add(torsoGroup);
@@ -9977,7 +10448,7 @@ ${errMsg}`);
 
           if (equipped.topi_peci && equipped.topi_peci !== "head_none") {
             const peciColor = itemPeci ? itemPeci.color : 0x18181b;
-            const peciMat = new THREE.MeshStandardMaterial({ color: peciColor, roughness: 0.5 });
+            const peciMat = (itemPeci && itemPeci.pattern) ? clothMat(peciColor, itemPeci, 0.6) : new THREE.MeshStandardMaterial({ color: peciColor, roughness: 0.5 });
 
             const hatStyle = itemPeci && itemPeci.hatStyle;
             if (hatStyle) {
@@ -10013,9 +10484,55 @@ ${errMsg}`);
                 const tasselEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.5, 8), embMat);
                 tasselEnd.position.set(0.62, 0.95, 0.82);
                 headGroup.add(cap, board, btn, tassel, tasselEnd);
+              } else if (hatStyle === "fez") {
+                const fez = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.86, 0.92, 22), peciMat);
+                fez.position.y = 1.0; fez.castShadow = true;
+                const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10), embMat);
+                btn.position.y = 1.48;
+                const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.66, 6), embMat);
+                cord.position.set(0.4, 1.3, -0.12); cord.rotation.z = -1.0;
+                const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.13, 0.5, 10), embMat);
+                tassel.position.set(0.74, 0.88, -0.14); tassel.rotation.z = 0.12;
+                headGroup.add(fez, btn, cord, tassel);
+              } else if (hatStyle === "turban") {
+                const wrapMat = clothMat(peciColor, itemPeci, 0.65);
+                const dome = new THREE.Mesh(new THREE.SphereGeometry(0.86, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), wrapMat);
+                dome.position.y = 1.0; dome.scale.set(1, 0.78, 0.98);
+                [[0.68, 0.96, 0.18], [0.92, 0.92, -0.16], [1.14, 0.84, 0.14]].forEach(([y, r, tilt]) => {
+                  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.2, 10, 28), wrapMat);
+                  ring.rotation.x = Math.PI / 2 + tilt * 0.4; ring.rotation.y = tilt;
+                  ring.position.y = y; ring.scale.set(1, 0.98, 1);
+                  ring.castShadow = true;
+                  headGroup.add(ring);
+                });
+                const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshStandardMaterial({ color: (itemPeci && itemPeci.gemColor) || 0x10B981, metalness: 0.3, roughness: 0.15 }));
+                jewel.position.set(0, 0.98, 1.06);
+                const setting = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 6, 16), embMat);
+                setting.position.copy(jewel.position);
+                const plume = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.5, 8), embMat);
+                plume.position.set(0, 1.32, 1.0); plume.rotation.x = 0.3;
+                headGroup.add(dome, jewel, setting, plume);
+              } else if (hatStyle === "band") {
+                if (equipped.rambut !== "hair_none") {
+                  const hairTop = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.62, 1.64), hairMat);
+                  hairTop.position.y = 0.82;
+                  headGroup.add(hairTop);
+                }
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.28, 20, 1, true), peciMat);
+                band.position.y = 0.58; band.scale.set(1, 1, 0.94);
+                const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.91, 0.91, 0.06, 20, 1, true), embMat);
+                stripe.position.y = 0.58; stripe.scale.set(1, 1, 0.94);
+                const knot = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), peciMat);
+                knot.position.set(0, 0.58, -0.88);
+                headGroup.add(band, stripe, knot);
+                [-1, 1].forEach(sd => {
+                  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.05), peciMat);
+                  tail.position.set(sd * 0.14, 0.3, -0.92); tail.rotation.z = sd * 0.35;
+                  headGroup.add(tail);
+                });
               }
               // Rambut di bawah topi tetap terlihat di samping & belakang
-              if (equipped.rambut !== "hair_none") {
+              if (equipped.rambut !== "hair_none" && hatStyle !== "band") {
                 const fringe = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 0.36), hairMat);
                 fringe.position.set(0, 0.5, 0.66);
                 headGroup.add(fringe);
@@ -10043,7 +10560,7 @@ ${errMsg}`);
               headGroup.add(peciBody);
 
               // Embroidered Gold Rim Band
-              const trimRing = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 12), goldMat);
+              const trimRing = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.14, 12), (itemPeci && itemPeci.trimColor !== undefined) ? new THREE.MeshStandardMaterial({ color: itemPeci.trimColor, roughness: 0.6 }) : goldMat);
               trimRing.position.y = 0.62;
               trimRing.scale.set(0.98, 1.0, 0.94);
               headGroup.add(trimRing);
@@ -10101,11 +10618,33 @@ ${errMsg}`);
           }
         }
 
+        const itemWajah = getItemDetails("wajah", equipped.wajah);
+        if (itemWajah && itemWajah.goggles !== undefined) {
+          // Kacamata pelindung lab: dua lensa bening + tali di sekeliling kepala
+          const gy = gender === "putri" ? -0.02 : 0.06, gx = gender === "putri" ? 0.27 : 0.33;
+          const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
+          const lensMat = new THREE.MeshStandardMaterial({ color: itemWajah.goggles, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.1 });
+          [-1, 1].forEach(sd => {
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.055, 8, 20), frameMat);
+            rim.position.set(sd * gx, gy, 0.83);
+            const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 20), lensMat);
+            lens.rotation.x = Math.PI / 2; lens.position.set(sd * gx, gy, 0.84);
+            headGroup.add(rim, lens);
+          });
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(gx * 2 - 0.46, 0.07, 0.07), frameMat);
+          bridge.position.set(0, gy + 0.04, 0.84);
+          const strapR = gender === "putri" && equipped.jilbab !== "hijab_none" ? 1.06 : 0.9;
+          const strap = new THREE.Mesh(new THREE.CylinderGeometry(strapR, strapR, 0.12, 24, 1, true, Math.PI * 0.32, Math.PI * 1.36), new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.6, side: THREE.DoubleSide }));
+          strap.position.y = gy; strap.scale.set(1, 1, 0.92);
+          headGroup.add(bridge, strap);
+        }
         group.add(headGroup);
 
         // --- 3. ARTICULATED ARMS WITH CUFFS & ROUNDED HANDS ---
         const armMat = clothMat(colorAtasan, itemAtasan, 0.6);
-        const cuffMat = uni
+        const cuffMat = (itemAtasan && itemAtasan.cuffColor !== undefined)
+          ? new THREE.MeshStandardMaterial({ color: itemAtasan.cuffColor, roughness: 0.6 })
+          : uni
           ? new THREE.MeshStandardMaterial({ color: darkenColor(colorAtasan, 0.88), roughness: 0.55 })
           : new THREE.MeshStandardMaterial({ color: 0xE0A72E, metalness: 0.85, roughness: 0.3 });
 
@@ -10129,6 +10668,33 @@ ${errMsg}`);
           hand.position.y = -2.15;
           pivot.add(hand);
 
+          if (!isRight && itemAcc && itemAcc.accStyle === "watch") {
+            const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.16, 14), new THREE.MeshStandardMaterial({ color: itemAcc.color || 0xE0A72E, metalness: 0.85, roughness: 0.28 }));
+            strap.position.y = -1.62;
+            const face = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0xFFFBEB, roughness: 0.3 }));
+            face.rotation.z = Math.PI / 2; face.position.set(-0.45, -1.62, 0);
+            const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 16), strap.material);
+            bezel.rotation.y = Math.PI / 2; bezel.position.set(-0.47, -1.62, 0);
+            pivot.add(strap, face, bezel);
+          }
+          if (!isRight && itemAtasan && itemAtasan.cross !== undefined) {
+            const band = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.6 }));
+            band.position.y = -0.55;
+            pivot.add(band);
+            const crossMat = new THREE.MeshStandardMaterial({ color: itemAtasan.cross, roughness: 0.5 });
+            [[0.24, 0.08], [0.08, 0.24]].forEach(([w, h]) => {
+              const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, w), crossMat);
+              c.position.set(-0.41, -0.55, 0);
+              pivot.add(c);
+            });
+          }
+          if (itemAtasan && itemAtasan.stripes) {
+            itemAtasan.stripes.forEach((col, i) => {
+              const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.9, 0.12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
+              st.position.set((isRight ? 1 : -1) * 0.385, -0.85, (i - 0.5) * 0.16);
+              pivot.add(st);
+            });
+          }
           if (isRight && equipped.aksesori === "acc_tasbih") {
             const tasbihGeo = new THREE.TorusGeometry(0.26, 0.07, 6, 14);
             const tasbihMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25 });
@@ -10159,6 +10725,8 @@ ${errMsg}`);
           frame.scale.set(1, 1, 1);
           bookGrp.add(cover, pages, frame, emb);
           leftArmPivot.add(bookGrp);
+        } else if (itemTas && (itemTas.bagStyle === "lantern" || itemTas.bagStyle === "ball")) {
+          leftArmPivot.add(buildHeldGear(itemTas, goldMat));
         }
 
         // --- 4. LEGS & STYLED FOOTWEAR (Root strictly at y = 0) ---
@@ -19164,6 +19732,7 @@ ${errMsg}`);
         canvas.addEventListener("pointermove", (e) => {
           if (!isDraggingPreview) return;
           previewYaw += (e.clientX - prevMouseX) * 0.012;
+          previewYawTarget = previewYaw;
           prevMouseX = e.clientX;
         });
         const endDrag = () => { isDraggingPreview = false; };
@@ -19189,6 +19758,7 @@ ${errMsg}`);
           if (now - previewLastT < 32) return;
           previewLastT = now;
           sizePreview();
+          stepCamera();
           if (previewAvatar) {
             previewAvatar.rotation.y = previewYaw;
             try { AvatarFactory.updateWalkAnimation(previewAvatar, false, now / 1000, false, 0); } catch (e) {}
@@ -19206,182 +19776,488 @@ ${errMsg}`);
         }
       }
 
+      // ---------- Lemari Gaya tahap 2 ----------
+      let tryOn = {};               // { kategori: idBarang } yang sedang dicoba (belum dibeli)
+      let filterMode = "all";       // all | own | new
+      let zoomFace = false;
+      let previewYawTarget = 0.35;
+      let camT = 0;                 // 0 = seluruh badan, 1 = wajah
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const TAB_DEF = {
+        atasan: ["Atasan", "fa-shirt"], bawahan: ["Bawahan", "fa-socks"], topi_peci: ["Peci", "fa-hat-cowboy"],
+        jilbab: ["Jilbab", "fa-user-nurse"], rambut: ["Rambut", "fa-scissors"], warna_rambut: ["Warna", "fa-palette"],
+        wajah: ["Wajah", "fa-face-smile"], aksesori: ["Aksesori", "fa-gem"], sepatu: ["Sepatu", "fa-shoe-prints"], tas: ["Tas", "fa-bag-shopping"]
+      };
+      const UNLOCK_TEXT = {
+        stars3: "Raih bintang 3 di semua gedung",
+        kitab: () => (typeof QBWorld !== "undefined" && QBWorld.isSekolah && QBWorld.isSekolah()) ? "Temukan 5 buku tersembunyi" : "Temukan 5 kitab tersembunyi",
+        level10: "Capai level 10",
+        finale: "Tuntaskan Grand Finale"
+      };
+      const unlockText = (it) => { const t = UNLOCK_TEXT[it.unlock]; return typeof t === "function" ? t() : (t || "Hadiah prestasi"); };
+      const worldId = () => { try { return QBWorld.currentId(); } catch (e) { return "qurani"; } };
+
+      function targetPlayer(data) {
+        const d = data || StorageManager.getData();
+        return d.players[wardrobeTargetPlayerIdx] || d.players[0];
+      }
+      function playerLook(p) {
+        const avDef = AVATARS_DATA.find(a => a.id === p.avatarId) || AVATARS_DATA[wardrobeTargetPlayerIdx % AVATARS_DATA.length] || AVATARS_DATA[0];
+        const gender = p.gender || avDef.gender || ((wardrobeTargetPlayerIdx === 1 || wardrobeTargetPlayerIdx === 3) ? "putri" : "putra");
+        return { avDef, gender, skin: p.skinColor || avDef.skinColor || 0xfed7aa };
+      }
+      function tabsFor(gender) {
+        return gender === "putri"
+          ? ["atasan", "bawahan", "jilbab", "wajah", "aksesori", "sepatu", "tas"]
+          : ["atasan", "bawahan", "topi_peci", "rambut", "warna_rambut", "wajah", "aksesori", "sepatu", "tas"];
+      }
+      // Barang yang boleh tampil untuk pemain ini di kota ini
+      function itemVisible(item, cat, isPutri) {
+        if (!QBWorld.itemAllowed(item)) return false;
+        if (item.genderOnly && item.genderOnly !== (isPutri ? "putri" : "putra")) return false;
+        if (isPutri) {
+          if (item.id.startsWith("bot_celana_")) return false;
+          if (item.id.startsWith("bot_sirwal_") || item.id === "bot_sarung_batik") return false;
+          if (item.id === "top_jubah_amir" || item.id === "top_rompi_kesatria" || item.id === "top_koko_emerald") return false;
+          if (cat === "jilbab" && item.id === "hijab_none") return false;
+        } else {
+          if (item.id.startsWith("hijab_") && item.id !== "hijab_none") return false;
+          if (item.id === "bot_rok_syari" || item.id === "top_tunik_ivory" || item.id === "hair_none") return false;
+        }
+        return true;
+      }
+      const isOwnedBy = (p, item) => (p.inventory || []).includes(item.id) || (!item.awardOnly && Number(item.cost) === 0);
+      const isNewFor = (p, item) => !!item.baru && !isOwnedBy(p, item) && !((p.lemariSeen || []).includes(item.id));
+
+      function previewEquipped(p) {
+        return Object.assign({}, p.equipped || {}, tryOn);
+      }
+
       function updatePreviewModel() {
         if (!previewScene) return;
-
-        const data = StorageManager.getData();
-        const p = data.players[wardrobeTargetPlayerIdx] || data.players[0];
-
+        const p = targetPlayer();
         if (previewAvatar) {
           previewScene.remove(previewAvatar);
           AvatarFactory.disposeAvatar(previewAvatar);
           previewAvatar = null;
         }
-
-        const avDef = AVATARS_DATA.find(a => a.id === p.avatarId) || AVATARS_DATA[wardrobeTargetPlayerIdx % AVATARS_DATA.length] || AVATARS_DATA[0];
-        const pGender = p.gender || avDef.gender || ((wardrobeTargetPlayerIdx === 1 || wardrobeTargetPlayerIdx === 3) ? "putri" : "putra");
-        const pSkin = p.skinColor || avDef.skinColor || 0xfed7aa;
+        const look = playerLook(p);
         previewAvatar = AvatarFactory.createAvatarMesh({
-          gender: pGender,
-          skinColor: pSkin,
-          eyeColor: avDef.eyeColor,
-          equipped: p.equipped,
+          gender: look.gender,
+          skinColor: look.skin,
+          eyeColor: look.avDef.eyeColor,
+          equipped: previewEquipped(p),
           sparkle: true
         });
-
         previewAvatar.position.set(0, 0, 0);
         previewScene.add(previewAvatar);
         renderPreviewOnce();
       }
 
+      function rotate(dir) {
+        previewYawTarget += (dir < 0 ? -1 : 1) * Math.PI / 4;
+        startPreviewLoop();
+      }
+      function toggleZoom(force) {
+        zoomFace = typeof force === "boolean" ? force : !zoomFace;
+        const b = document.getElementById("lg2Zoom");
+        if (b) b.setAttribute("aria-pressed", zoomFace ? "true" : "false");
+        startPreviewLoop();
+      }
+      function stepCamera() {
+        // Geser halus: putaran & zoom wajah
+        previewYaw += (previewYawTarget - previewYaw) * 0.22;
+        camT += ((zoomFace ? 1 : 0) - camT) * 0.2;
+        if (!previewCamera) return;
+        // Seluruh badan berada di antara tombol atas dan baris Set Gaya; zoom = wajah di sepertiga atas
+        previewCamera.position.set(0, 3.3 + camT * 1.0, 17 - camT * 8.6);
+        previewCamera.lookAt(0, 2.7 + camT * 1.25, 0);
+      }
+
       function switchCategory(cat) {
+        const p = targetPlayer();
+        const tabs = tabsFor(playerLook(p).gender);
+        if (!tabs.includes(cat)) cat = tabs[0];
         currentCategory = cat;
-        Object.keys(WARDROBE_CATALOG).forEach(c => {
-          const tb = document.getElementById(`wtab_${c}`);
-          if (tb) tb.className = (c === cat)
-            ? "px-3 py-1.5 rounded-xl bg-[#D5A94F] text-[#101D38] whitespace-nowrap shadow"
-            : "px-3 py-1.5 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white whitespace-nowrap";
-        });
-        document.querySelectorAll(".wardrobe-cat-btn").forEach(btn => {
-          const catAttr = btn.getAttribute("data-category");
-          if (catAttr === cat) {
-            btn.className = "wardrobe-cat-btn flex items-center gap-2 p-2.5 rounded-xl text-xs font-bold transition text-[#101D38] bg-gradient-to-r from-[#D5A94F] to-[#F3E5AB] shadow-md";
-          } else {
-            btn.className = "wardrobe-cat-btn flex items-center gap-2 p-2.5 rounded-xl text-xs font-bold transition text-[#EDE3D0] hover:bg-[#203858]";
-          }
-        });
+        // Tab yang dibuka: titik "baru" untuk barang di tab ini hilang
+        const data = StorageManager.getData();
+        const pp = targetPlayer(data);
+        const isPutri = playerLook(pp).gender === "putri";
+        const fresh = (WARDROBE_CATALOG[cat] || []).filter(it => itemVisible(it, cat, isPutri) && isNewFor(pp, it)).map(it => it.id);
+        renderTabs(); // tampilkan dulu dengan titik, lalu tandai terlihat
+        renderItems(fresh);
+        if (fresh.length) {
+          pp.lemariSeen = (pp.lemariSeen || []).concat(fresh).slice(-400);
+          StorageManager.setData(data);
+          setTimeout(renderTabs, 0);
+        }
+        const tb = document.querySelector(`#lg2Tabs [data-cat="${cat}"]`);
+        if (tb && tb.scrollIntoView) { try { tb.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
+      }
+
+      function renderTabs() {
+        const host = document.getElementById("lg2Tabs");
+        if (!host) return;
+        const p = targetPlayer();
+        const look = playerLook(p);
+        const isPutri = look.gender === "putri";
+        const sek = typeof QBWorld !== "undefined" && QBWorld.isSekolah && QBWorld.isSekolah();
+        host.innerHTML = tabsFor(look.gender).map(cat => {
+          const def = TAB_DEF[cat];
+          let label = def[0], icon = def[1];
+          if (cat === "topi_peci" && sek) { label = "Topi"; icon = "fa-graduation-cap"; }
+          if (cat === "bawahan" && isPutri) icon = "fa-person-dress";
+          const dot = (WARDROBE_CATALOG[cat] || []).some(it => itemVisible(it, cat, isPutri) && isNewFor(p, it));
+          return `<button type="button" role="tab" class="lg2-tab${cat === currentCategory ? " on" : ""}" data-cat="${cat}" aria-selected="${cat === currentCategory}" onclick="WardrobeEngine.switchCategory('${cat}')"><i class="fa-solid ${icon}"></i>${label}${dot ? '<span class="lg2-dot" aria-label="ada barang baru"></span>' : ""}</button>`;
+        }).join("");
+      }
+
+      function setFilter(f) {
+        filterMode = f;
+        document.querySelectorAll("#lg2Filters [data-f]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute("data-f") === f ? "true" : "false"));
         renderItems();
       }
 
-      function renderItems() {
+      function renderItems(freshIds) {
         const grid = document.getElementById("wardrobeItemsGrid");
         if (!grid) return;
-        grid.innerHTML = "";
-
-        const data = StorageManager.getData();
-        const p = data.players[wardrobeTargetPlayerIdx] || data.players[0];
+        const p = targetPlayer();
         const coins = Number(p.coins) || 0;
         const balanceEl = document.getElementById("wardrobeCoinBalance");
         if (balanceEl) balanceEl.textContent = coins;
-        const inventory = p.inventory || [];
+        const look = playerLook(p);
+        const isPutri = look.gender === "putri";
         const equipped = p.equipped || {};
-        const items = WARDROBE_CATALOG[currentCategory] || [];
-        const avDef = AVATARS_DATA.find(a => a.id === p.avatarId) || AVATARS_DATA[wardrobeTargetPlayerIdx % AVATARS_DATA.length] || AVATARS_DATA[0];
-        const isPutri = (p.gender || avDef.gender) === "putri";
-
-        items.forEach(item => {
-          // Tuntasia: hanya item yang cocok dengan dunia aktif
-          if (!QBWorld.itemAllowed(item)) return;
-          // Strict Gender appropriateness filtering
-          if (item.genderOnly && item.genderOnly !== (isPutri ? "putri" : "putra")) return;
-          if (item.awardOnly && !(p.inventory || []).includes(item.id)) return;
-          if (isPutri && item.id.startsWith("bot_celana_")) return;
-          if (isPutri) {
-            if (item.id.startsWith("head_peci_") || item.id === "head_sorban_arab" || item.id === "head_kopiah_emas") return;
-            if (item.id.startsWith("bot_sirwal_") || item.id === "bot_sarung_batik") return;
-            if (item.id === "top_jubah_amir" || item.id === "top_rompi_kesatria" || item.id === "top_koko_emerald") return;
-            if (currentCategory === "rambut" && item.id !== "hair_none") return;
-          } else {
-            if (item.id.startsWith("hijab_") && item.id !== "hijab_none") return;
-            if (item.id === "bot_rok_syari") return;
-            if (item.id === "top_tunik_ivory") return;
-            if (item.id === "hair_none") return;
-          }
-
-          const isOwned = inventory.includes(item.id) || item.cost === 0;
-          const isEquipped = equipped[currentCategory] === item.id;
-          const canAfford = coins >= item.cost;
-
-          const card = document.createElement("div");
-          card.className = `p-3 rounded-2xl border transition flex flex-col justify-between ${
-            isEquipped 
-              ? 'bg-[#247B69]/20 border-[#247B69] shadow-lg ring-2 ring-[#247B69]/50' 
-              : isOwned 
-                ? 'bg-[#101D38] border-[#203858] hover:border-[#D5A94F]/50' 
-                : 'bg-[#0b1324] border-[#203858] opacity-90'
-          }`;
-
-          let actionBtn = "";
-          if (isEquipped) {
-            actionBtn = `<button disabled class="w-full py-1.5 rounded-xl bg-[#247B69] text-white text-[11px] font-bold shadow flex items-center justify-center gap-1"><i class="fa-solid fa-check"></i> Dipakai</button>`;
-          } else if (isOwned) {
-            actionBtn = `<button onclick="WardrobeEngine.equipItem('${currentCategory}', '${item.id}')" class="w-full py-1.5 rounded-xl btn-3d btn-3d-navy text-[#6ee7b7] text-[11px] font-bold">Pakai</button>`;
-          } else {
-            actionBtn = `<button onclick="WardrobeEngine.buyItem('${currentCategory}', '${item.id}', ${item.cost})" ${canAfford ? '' : 'disabled'} class="w-full py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 ${
-              canAfford ? 'btn-3d btn-3d-gold' : 'bg-[#203858] text-[#D9BE96]/40 cursor-not-allowed'
-            }"><i class="fa-solid fa-coins text-[10px]"></i> Beli (${item.cost})</button>`;
-          }
-
-          let visualStyle = "";
-          if (item.color !== undefined) {
-            const hexColor = "#" + item.color.toString(16).padStart(6, '0');
-            visualStyle = `style="background: linear-gradient(135deg, ${hexColor} 0%, #101D38 100%);"`;
-          }
-
-          card.innerHTML = `
-            <div>
-              <div class="w-full h-16 rounded-xl flex items-center justify-center text-2xl mb-2 border border-[#203858]" ${visualStyle}>
-                <i class="fa-solid ${item.icon || 'fa-shirt'} text-white/90"></i>
-              </div>
-              <h5 class="font-bold text-white text-xs truncate mb-1" title="${item.name}">${item.name}</h5>
-              <p class="text-[10px] text-[#D9BE96] mb-2">${isOwned ? 'Milikmu' : `Harga: ${item.cost} Koin`}</p>
-            </div>
-            ${actionBtn}
-          `;
-          grid.appendChild(card);
-        });
-      }
-
-      function buyItem(category, itemId, cost) {
-        const data = StorageManager.getData();
-        const p = data.players[wardrobeTargetPlayerIdx] || data.players[0];
-        if (!p.inventory) p.inventory = [];
-
-        if (p.coins < cost) {
-          alert("Koin emas tidak mencukupi! Selesaikan kuis dan ujian untuk mendapatkan lebih banyak koin.");
+        const fresh = freshIds || [];
+        const cat = currentCategory;
+        let items = (WARDROBE_CATALOG[cat] || []).filter(it => itemVisible(it, cat, isPutri));
+        if (filterMode === "own") items = items.filter(it => isOwnedBy(p, it));
+        if (filterMode === "new") items = items.filter(it => it.baru);
+        // Urutan: dipakai, milikku, biasa/langka menurut harga, prestasi terakhir
+        const rank = it => (equipped[cat] === it.id ? 0 : isOwnedBy(p, it) ? 1 : it.awardOnly ? 3 : 2);
+        items = items.map((it, i) => [it, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || (rank(x[0]) === 2 ? (x[0].cost - y[0].cost) : 0) || x[1] - y[1]).map(x => x[0]);
+        if (!items.length) {
+          grid.innerHTML = `<div class="lg2-empty">${filterMode === "own" ? "Belum ada barang milikmu di bagian ini. Coba ketuk tab Semua." : "Belum ada barang baru di bagian ini."}</div>`;
           return;
         }
+        grid.innerHTML = items.map(it => {
+          const owned = isOwnedBy(p, it);
+          const on = equipped[cat] === it.id;
+          const trying = tryOn[cat] === it.id;
+          const rar = it.rarity || "biasa";
+          const locked = it.awardOnly && !owned;
+          let price;
+          if (on) price = `<p class="lg2-price on"><i class="fa-solid fa-check"></i> Dipakai</p>`;
+          else if (owned) price = `<p class="lg2-price own">Milikmu</p>`;
+          else if (locked) price = `<p class="lg2-price lock"><i class="fa-solid fa-lock"></i> ${esc(unlockText(it))}</p>`;
+          else if (coins < it.cost) price = `<p class="lg2-price short"><i class="fa-solid fa-coins"></i> ${it.cost} • kurang ${it.cost - coins}</p>`;
+          else price = `<p class="lg2-price"><i class="fa-solid fa-coins"></i> ${it.cost} koin</p>`;
+          const badge = rar === "langka" ? '<span class="lg2-badge langka">Langka</span>' : rar === "prestasi" ? '<span class="lg2-badge prestasi">Prestasi</span>' : "";
+          const dot = fresh.includes(it.id) ? '<span class="lg2-dot" aria-label="baru"></span>' : "";
+          const key = thumbKey(it, cat, look.gender);
+          const src = THUMBS.get(key);
+          const thumb = it.id.endsWith("_none")
+            ? `<i class="fa-solid fa-ban"></i>`
+            : src ? `<img alt="" src="${src}">` : `<i class="fa-solid ${it.icon || "fa-shirt"}" data-thumb="${key}"></i>`;
+          return `<button type="button" class="lg2-card r-${rar}${on ? " is-on" : ""}${trying ? " is-try" : ""}" data-id="${it.id}" title="${esc(it.desc || it.name)}" onclick="WardrobeEngine.tapItem('${cat}','${it.id}')">
+            <div class="lg2-thumb${locked ? " locked" : ""}">${thumb}${locked ? '<span class="lg2-lock"><i class="fa-solid fa-lock"></i></span>' : ""}</div>${badge}${dot}
+            <b class="lg2-name">${esc(it.name)}</b>${price}</button>`;
+        }).join("");
+        items.forEach(it => { if (!it.id.endsWith("_none")) queueThumb(it, cat, look.gender, look.skin); });
+        renderTry();
+        renderSets();
+      }
 
-        if (p.inventory.includes(itemId)) return;
-
-        p.coins -= cost;
-        p.inventory.push(itemId);
-        p.boughtCount = (Number(p.boughtCount) || 0) + 1;
-        if (!p.equipped) p.equipped = {};
-        p.equipped[category] = itemId;
-
-        StorageManager.setData(data);
-        GameAudio.playCoin();
-
+      // Ketuk kartu: milikmu → langsung dipakai; belum dimiliki → dicoba dulu di panggung
+      function tapItem(cat, id) {
+        const p = targetPlayer();
+        const it = (WARDROBE_CATALOG[cat] || []).find(x => x.id === id);
+        if (!it) return;
+        if (isOwnedBy(p, it)) {
+          delete tryOn[cat];
+          if ((p.equipped || {})[cat] === id) { renderItems(); return; }
+          equipItem(cat, id);
+          return;
+        }
+        if (tryOn[cat] === id) delete tryOn[cat]; else tryOn[cat] = id;
+        try { GameAudio.playClick(); } catch (e) {}
         updatePreviewModel();
         renderItems();
-        GameApp.updateHudStats();
+      }
+      function triedItems() {
+        return Object.keys(tryOn).map(cat => ({ cat, it: (WARDROBE_CATALOG[cat] || []).find(x => x.id === tryOn[cat]) })).filter(x => x.it);
+      }
+      function renderTry() {
+        const bar = document.getElementById("lg2Try");
+        if (!bar) return;
+        const list = triedItems();
+        if (!list.length) { bar.hidden = true; bar.innerHTML = ""; return; }
+        const p = targetPlayer();
+        const coins = Number(p.coins) || 0;
+        const buyable = list.filter(x => !x.it.awardOnly);
+        const locked = list.filter(x => x.it.awardOnly);
+        const total = buyable.reduce((s, x) => s + (Number(x.it.cost) || 0), 0);
+        const title = list.length === 1 ? `Mencoba <b>${esc(list[0].it.name)}</b>` : `Mencoba <b>${list.length} barang</b>`;
+        const sub = locked.length ? `<small><i class="fa-solid fa-lock"></i> ${esc(unlockText(locked[0].it))}${buyable.length ? "" : " untuk membukanya"}</small>` : "";
+        let buyBtn = "";
+        if (buyable.length) {
+          buyBtn = coins >= total
+            ? `<button type="button" class="lg2-btn gold" onclick="WardrobeEngine.buyTried()"><i class="fa-solid fa-coins"></i> Beli ${total}</button>`
+            : `<button type="button" class="lg2-btn" disabled>Kurang ${total - coins} koin</button>`;
+        }
+        bar.innerHTML = `<p>${title}${sub}</p><button type="button" class="lg2-btn ghost" onclick="WardrobeEngine.cancelTry()">Batal</button>${buyBtn}`;
+        bar.hidden = false;
+      }
+      function cancelTry() {
+        tryOn = {};
+        updatePreviewModel();
+        renderItems();
+      }
+      function buyTried() {
+        const list = triedItems().filter(x => !x.it.awardOnly);
+        if (!list.length) return;
+        const data = StorageManager.getData();
+        const p = targetPlayer(data);
+        if (!p.inventory) p.inventory = [];
+        const todo = list.filter(x => !p.inventory.includes(x.it.id));
+        const total = todo.reduce((s, x) => s + (Number(x.it.cost) || 0), 0);
+        if ((Number(p.coins) || 0) < total) { renderTry(); return; }
+        if (!p.equipped) p.equipped = {};
+        p.coins = (Number(p.coins) || 0) - total;
+        todo.forEach(x => { p.inventory.push(x.it.id); p.boughtCount = (Number(p.boughtCount) || 0) + 1; });
+        list.forEach(x => { p.equipped[x.cat] = x.it.id; });
+        StorageManager.setData(data);
+        tryOn = {};
+        try { GameAudio.playCoin(); } catch (e) {}
+        afterOutfitChange();
+        try { PlatformBoot.systemToast(`<b>${list.length === 1 ? esc(list[0].it.name) : list.length + " barang"} sudah jadi milikmu dan dipakai.</b>`, 2600); } catch (e) {}
+      }
+
+      function afterOutfitChange() {
+        updatePreviewModel();
+        renderTabs();
+        renderItems();
+        try { GameApp.updateHudStats(); } catch (e) {}
         if (typeof World3D !== "undefined" && World3D.updatePlayerAppearance) {
           World3D.updatePlayerAppearance(wardrobeTargetPlayerIdx);
         } else if (typeof World3D !== "undefined" && World3D.updatePlayerEquipped) {
           World3D.updatePlayerEquipped();
         }
-        QuestEngine.notifyWardrobeEquipped();
+        try { QuestEngine.notifyWardrobeEquipped(); } catch (e) {}
+      }
+
+      // Tetap ada untuk pemanggil lama (beli langsung tanpa coba)
+      function buyItem(category, itemId) {
+        tryOn = {};
+        tryOn[category] = itemId;
+        buyTried();
       }
 
       function equipItem(category, itemId) {
         const data = StorageManager.getData();
-        const p = data.players[wardrobeTargetPlayerIdx] || data.players[0];
+        const p = targetPlayer(data);
         if (!p.equipped) p.equipped = {};
-
         p.equipped[category] = itemId;
+        delete tryOn[category];
         StorageManager.setData(data);
-        GameAudio.playClick();
-        try { GameApp.updateHudStats(); } catch (e) {}
+        try { GameAudio.playClick(); } catch (e) {}
+        afterOutfitChange();
+      }
 
-        updatePreviewModel();
-        renderItems();
-        if (typeof World3D !== "undefined" && World3D.updatePlayerAppearance) {
-          World3D.updatePlayerAppearance(wardrobeTargetPlayerIdx);
-        } else if (typeof World3D !== "undefined" && World3D.updatePlayerEquipped) {
-          World3D.updatePlayerEquipped();
+      // ---------- Set Gaya: 3 slot per pemain per kota ----------
+      function setNames() {
+        return (typeof QBWorld !== "undefined" && QBWorld.isSekolah && QBWorld.isSekolah()) ? ["Harian", "Upacara", "Olahraga"] : ["Harian", "Mengaji", "Jalan-jalan"];
+      }
+      function setsOf(p) {
+        const w = worldId();
+        const all = (p.styleSets && typeof p.styleSets === "object") ? p.styleSets : {};
+        const arr = Array.isArray(all[w]) ? all[w] : [];
+        return [0, 1, 2].map(i => arr[i] && arr[i].equipped ? arr[i] : null);
+      }
+      const SET_KEYS = ["atasan", "bawahan", "topi_peci", "jilbab", "rambut", "warna_rambut", "wajah", "aksesori", "sepatu", "tas"];
+      function sameOutfit(a, b) { return SET_KEYS.every(k => (a[k] || "") === (b[k] || "")); }
+      function renderSets() {
+        const host = document.getElementById("lg2Sets");
+        if (!host) return;
+        const p = targetPlayer();
+        const sets = setsOf(p);
+        const names = setNames();
+        const cur = p.equipped || {};
+        host.innerHTML = `<em>Set Gaya</em>` + sets.map((st, i) => st
+          ? `<button type="button" class="lg2-set full${sameOutfit(st.equipped, cur) && !triedItems().length ? " on" : ""}" onclick="WardrobeEngine.applySet(${i})" title="Pakai gaya ${esc(names[i])}"><i class="fa-solid fa-star"></i><span>${esc(names[i])}</span><span class="re" role="button" aria-label="Simpan ulang" title="Simpan ulang dengan gaya sekarang" onclick="event.stopPropagation(); WardrobeEngine.saveSet(${i})"><i class="fa-solid fa-floppy-disk"></i></span></button>`
+          : `<button type="button" class="lg2-set" onclick="WardrobeEngine.saveSet(${i})" title="Simpan gaya sekarang sebagai ${esc(names[i])}"><i class="fa-solid fa-plus"></i><span>${esc(names[i])}</span></button>`
+        ).join("");
+      }
+      function saveSet(i) {
+        const data = StorageManager.getData();
+        const p = targetPlayer(data);
+        const w = worldId();
+        if (!p.styleSets || typeof p.styleSets !== "object") p.styleSets = {};
+        const arr = Array.isArray(p.styleSets[w]) ? p.styleSets[w] : [null, null, null];
+        const eq = {};
+        SET_KEYS.forEach(k => { if ((p.equipped || {})[k]) eq[k] = p.equipped[k]; });
+        arr[i] = { equipped: eq, at: Date.now() };
+        p.styleSets[w] = arr;
+        StorageManager.setData(data);
+        try { GameAudio.playClick(); } catch (e) {}
+        try { PlatformBoot.systemToast(`<b>Gaya "${esc(setNames()[i])}" disimpan.</b>${triedItems().length ? " Barang yang sedang dicoba tidak ikut disimpan." : ""}`, 2600); } catch (e) {}
+        renderSets();
+      }
+      function applySet(i) {
+        const data = StorageManager.getData();
+        const p = targetPlayer(data);
+        const st = setsOf(p)[i];
+        if (!st) return saveSet(i);
+        const look = playerLook(p);
+        const isPutri = look.gender === "putri";
+        if (!p.equipped) p.equipped = {};
+        Object.keys(st.equipped).forEach(cat => {
+          const it = (WARDROBE_CATALOG[cat] || []).find(x => x.id === st.equipped[cat]);
+          if (it && itemVisible(it, cat, isPutri) && isOwnedBy(p, it)) p.equipped[cat] = it.id;
+        });
+        tryOn = {};
+        StorageManager.setData(data);
+        try { GameAudio.playClick(); } catch (e) {}
+        afterOutfitChange();
+      }
+
+      // ---------- Hadiah prestasi: dibuka otomatis dengan belajar ----------
+      function awardMet(it, p) {
+        if (it.unlock === "stars3") return !!(p.badges && p.badges.stars3);
+        if (it.unlock === "kitab") return (p.booksFound || []).length >= 5;
+        if (it.unlock === "level10") return (Number(p.level) || 1) >= 10;
+        return false;
+      }
+      function grantAwards() {
+        let d; try { d = StorageManager.peekData ? StorageManager.peekData() : StorageManager.getData(); } catch (e) { return []; }
+        if (!d || !Array.isArray(d.players)) return [];
+        const n = d.gameMode === "coop" ? Math.max(2, Math.min(4, d.coopPlayerCount || 2)) : 1;
+        const idxs = d.gameMode === "coop" ? Array.from({ length: n }, (_, i) => i) : [d.activePlayerIndex || 0];
+        if (!idxs.includes(wardrobeTargetPlayerIdx) && wardrobeTargetPlayerIdx < d.players.length) idxs.push(wardrobeTargetPlayerIdx);
+        const found = [];
+        idxs.forEach(i => {
+          const p = d.players[i];
+          if (!p || !p.name) return;
+          const look = (() => { const av = AVATARS_DATA.find(a => a.id === p.avatarId) || AVATARS_DATA[i % AVATARS_DATA.length] || AVATARS_DATA[0]; return p.gender || av.gender || "putra"; })();
+          const inv = p.inventory || [];
+          Object.keys(WARDROBE_CATALOG).forEach(cat => WARDROBE_CATALOG[cat].forEach(it => {
+            if (!it.awardOnly || !it.unlock || it.unlock === "finale" || inv.includes(it.id)) return;
+            if (!QBWorld.itemAllowed(it)) return;
+            if (it.genderOnly && it.genderOnly !== look) return;
+            if ((cat === "jilbab" && look !== "putri") || (cat === "topi_peci" && look === "putri")) return;
+            if (awardMet(it, p)) found.push({ i, it });
+          }));
+        });
+        if (!found.length) return [];
+        const w = StorageManager.getData();
+        const fresh = [];
+        found.forEach(f => {
+          const p = w.players[f.i];
+          if (!p) return;
+          if (!Array.isArray(p.inventory)) p.inventory = [];
+          if (p.inventory.includes(f.it.id)) return;
+          p.inventory.push(f.it.id);
+          fresh.push(f);
+        });
+        if (!fresh.length) return [];
+        StorageManager.setData(w);
+        fresh.forEach((f, k) => setTimeout(() => {
+          try { PlatformBoot.systemToast(`🎁 <b>Hadiah prestasi terbuka: ${esc(f.it.name)}</b><br>Pakai di Lemari Gaya.${w.gameMode === "coop" && w.players[f.i] ? " (" + esc(w.players[f.i].name) + ")" : ""}`, 5000); } catch (e) {}
+          try { GameAudio.playCoin(); } catch (e) {}
+        }, k * 1200));
+        if (previewVisible()) { renderTabs(); renderItems(); }
+        return fresh.map(f => f.it.id);
+      }
+
+      // ---------- Gambar 3D di kartu (dirender sekali, disimpan di memori) ----------
+      const THUMBS = new Map();
+      let thumbQueue = [], thumbBusy = false, thumbR = null, thumbScene = null, thumbCam = null;
+      function thumbKey(it, cat, gender) { return worldId() + "|" + gender + "|" + cat + "|" + it.id; }
+      const THUMB_VIEW = {
+        head: { y: 4.62, d: 5.4 }, torso: { y: 3.05, d: 9.4 }, legs: { y: 1.5, d: 7.2 }, feet: { y: 0.55, d: 4.6, h: 1.9 }, acc: { y: 2.9, d: 8.2 }, back: { y: 2.9, d: 10.2 }
+      };
+      function viewFor(it, cat, gender) {
+        if (["topi_peci", "jilbab", "rambut", "warna_rambut", "wajah"].includes(cat)) return [THUMB_VIEW.head, 0.32];
+        if (cat === "bawahan") return [THUMB_VIEW.legs, 0.38];
+        if (cat === "sepatu") return [THUMB_VIEW.feet, 0.5];
+        if (cat === "aksesori") return [THUMB_VIEW.acc, it.accStyle === "watch" ? -0.7 : 0.3];
+        if (cat === "tas") {
+          const held = it.style === "held_book" || it.bagStyle === "lantern" || it.bagStyle === "ball" || it.style === "satchel" || it.id === "bag_slempang";
+          return [THUMB_VIEW.back, held ? -0.45 : Math.PI + 0.45];
         }
-        QuestEngine.notifyWardrobeEquipped();
+        return [THUMB_VIEW.torso, 0.35];
+      }
+      function queueThumb(it, cat, gender, skin) {
+        const key = thumbKey(it, cat, gender);
+        if (THUMBS.has(key) || thumbQueue.some(q => q.key === key)) return;
+        thumbQueue.push({ key, it, cat, gender, skin });
+        pumpThumbs();
+      }
+      function pumpThumbs() {
+        if (thumbBusy) return;
+        thumbBusy = true;
+        const step = () => {
+          const job = thumbQueue.shift();
+          if (!job || !previewVisible()) { thumbBusy = false; if (job) thumbQueue.unshift(job); return; }
+          try { THUMBS.set(job.key, renderThumb(job)); } catch (e) { THUMBS.set(job.key, ""); console.warn("thumb", e); }
+          const el = document.querySelector(`[data-thumb="${job.key}"]`);
+          if (el && THUMBS.get(job.key)) { const img = new Image(); img.alt = ""; img.src = THUMBS.get(job.key); el.replaceWith(img); }
+          setTimeout(step, 16);
+        };
+        setTimeout(step, 30);
+      }
+      function renderThumb(job) {
+        const S = 192;
+        if (!thumbR) {
+          thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+          thumbR.setPixelRatio(1);
+          thumbR.setSize(S, S, false);
+          thumbR.setClearColor(0x000000, 0);
+          if (THREE.sRGBEncoding !== undefined) thumbR.outputEncoding = THREE.sRGBEncoding;
+          thumbR.toneMapping = THREE.ACESFilmicToneMapping;
+          thumbR.toneMappingExposure = 1.08;
+          thumbScene = new THREE.Scene();
+          thumbScene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a60, 0.62));
+          const k = new THREE.DirectionalLight(0xfff1dc, 0.95); k.position.set(4, 8, 7); thumbScene.add(k);
+          const r = new THREE.DirectionalLight(0xffffff, 0.5); r.position.set(-4, 5, -6); thumbScene.add(r);
+          thumbCam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+        }
+        const { it, cat, gender, skin } = job;
+        const base = worldId() === "sekolah"
+          ? Object.assign({}, QBWorld.defaultOutfit(null, gender, "sekolah"))
+          : { atasan: "top_gamis_navy", bawahan: gender === "putri" ? "bot_rok_syari" : "bot_sirwal_dark", rambut: "hair_sisir_samping", warna_rambut: "hcol_hitam", topi_peci: "head_none", wajah: "face_ceria", jilbab: "hijab_none", aksesori: "acc_none", sepatu: "shoe_pantofel", tas: "bag_none" };
+        if (gender === "putri") { base.rambut = "hair_none"; if (!base.jilbab || base.jilbab === "hijab_none") base.jilbab = "hijab_krem"; }
+        // Barang lain dibuat netral agar barang yang dipajang terlihat jelas
+        if (cat !== "tas") base.tas = "bag_none";
+        if (cat !== "aksesori") base.aksesori = "acc_none";
+        if (cat === "wajah" || cat === "rambut" || cat === "warna_rambut") base.topi_peci = "head_none";
+        base[cat] = it.id;
+        const av = AvatarFactory.createAvatarMesh({ gender, skinColor: skin, equipped: base });
+        const [v, yaw] = viewFor(it, cat, gender);
+        av.rotation.y = yaw;
+        thumbScene.add(av);
+        thumbCam.position.set(0, v.h !== undefined ? v.h : v.y + 0.35, v.d);
+        thumbCam.lookAt(0, v.y, 0);
+        thumbR.render(thumbScene, thumbCam);
+        const url = thumbR.domElement.toDataURL("image/png");
+        thumbScene.remove(av);
+        AvatarFactory.disposeAvatar(av);
+        return url;
+      }
+
+      function onClose() {
+        // Barang yang hanya dicoba tidak ikut terpakai
+        if (Object.keys(tryOn).length) { tryOn = {}; }
+        zoomFace = false; camT = 0;
+        const b = document.getElementById("lg2Zoom");
+        if (b) b.setAttribute("aria-pressed", "false");
+        thumbQueue = [];
+      }
+      function onOpen() {
+        tryOn = {};
+        filterMode = "all";
+        document.querySelectorAll("#lg2Filters [data-f]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute("data-f") === "all" ? "true" : "false"));
+        try { grantAwards(); } catch (e) {}
       }
 
       return {
@@ -19392,7 +20268,8 @@ ${errMsg}`);
         buyItem,
         equipItem,
         setTargetPlayer,
-        getTargetPlayerIdx
+        getTargetPlayerIdx,
+        tapItem, cancelTry, buyTried, rotate, toggleZoom, setFilter, saveSet, applySet, grantAwards, onOpen, onClose
       };
     })();
 
@@ -20353,6 +21230,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
 
       function openWardrobe(targetPlayerIdx = 0) {
         WardrobeEngine.setTargetPlayer(targetPlayerIdx);
+        WardrobeEngine.onOpen();
         document.getElementById("modalWardrobe").classList.remove("hidden");
         WardrobeEngine.initPreview();
         WardrobeEngine.updatePreviewModel();
@@ -20363,6 +21241,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         openWardrobe(playerIdx);
       }
       function closeWardrobe() {
+        try { WardrobeEngine.onClose(); } catch (e) {}
         document.getElementById("modalWardrobe").classList.add("hidden");
       }
 
@@ -30963,7 +31842,9 @@ module.exports = QRCode;
         const n = d.gameMode === "coop" ? Math.max(2, Math.min(4, d.coopPlayerCount || 2)) : 1;
         const idxs = d.gameMode === "coop" ? Array.from({ length: n }, (_, i) => i) : [d.activePlayerIndex || 0];
         const sig = sigOf(d, idxs);
+        // Hadiah prestasi Lemari Gaya (bintang 3, semua kitab, level 10)
         if (!force && sig === lastSig) return [];
+        setTimeout(() => { try { WardrobeEngine.grantAwards(); } catch (e) {} }, 400);
         lastSig = sig;
         const found = [];
         idxs.forEach(i => {
