@@ -1130,6 +1130,18 @@
     .qb-bd-prog { width: 100%; height: 14px; margin-top: 4px; }
     .qb-bd-prog span { position: relative; display: block; font-size: 9.5px; font-weight: 900; line-height: 14px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
     @media (max-width: 480px) { .qb-bd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .qb-bd-card { padding: 14px; } .qb-bd-medal { width: 46px; height: 46px; font-size: 19px; } }
+    /* Bintang gedung (QBStars) */
+    .qb-stars { display: inline-flex; gap: 2px; vertical-align: middle; font-size: 12px; line-height: 1; white-space: nowrap; }
+    .qb-stars i { color: rgba(217,190,150,.28); }
+    .qb-stars i.on { color: #facc15; text-shadow: 0 0 6px rgba(250,204,21,.45); }
+    .qb-stars.lg { font-size: 22px; gap: 5px; }
+    .qb-stars.md { font-size: 15px; gap: 3px; }
+    .qb-stars-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; color: #D9BE96; }
+    .qb-stars-row b { color: #fff; }
+    .ts-reset-row { display: flex; flex-direction: column; gap: 8px; }
+    .ts-reset-row > button { justify-content: center; }
+    @media (min-width: 640px) { .ts-reset-row { flex-direction: row; align-items: flex-end; } }
+    .qb-master-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; }
     /* ===== Impor Soal Excel / Word (QImport) ===== */
     .qi-card { position: relative; width: 100%; max-width: 760px; margin: auto; border-radius: 24px; padding: 18px; color: #EDE3D0;
       background: linear-gradient(160deg, #1B2D55, #101D38); border: 2px solid rgba(213,169,79,.55); box-shadow: 0 20px 50px rgba(0,0,0,.5); }
@@ -3188,6 +3200,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <span id="sessionChapterBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#247B69]/25 text-[#6ee7b7] border border-[#247B69]/40 uppercase">BAB 1</span>
               <span id="sessionPlayerChip" class="qb-chip hidden"><i class="fa-solid fa-user-graduate"></i><span id="sessionPlayerChipText">Santri</span></span>
+              <span id="sessionStars" class="hidden"></span>
             </div>
             <h3 id="sessionBuildingTitle" class="font-display text-xl sm:text-2xl font-bold text-white mt-1 leading-tight">Alif Lam Academy</h3>
             <p id="sessionAcademyName" class="text-[11px] text-[#D9BE96] font-semibold truncate"></p>
@@ -3296,6 +3309,7 @@
           </div>
           <div>
             <span id="resultStatusBadge" class="qb-status-badge pass">LULUS</span>
+            <div id="resultStars" class="qb-stars-row hidden" aria-live="polite"></div>
             <h4 class="font-display text-2xl font-bold text-white mt-2" id="resultTitle">Selamat! Tantangan Selesai</h4>
             <p class="text-xs text-[#D9BE96] max-w-md mx-auto mt-1 whitespace-pre-line" id="resultSubtitle">Kamu telah menyelesaikan tantangan dengan baik.</p>
           </div>
@@ -6514,7 +6528,12 @@
         const bank = ((building && building.questions) || []).filter(isPlayable);
         let pool = filterPool(bank, settings);
         if (!pool.length) pool = bank.slice();
-        const ordered = settings.shuffleQuestions ? QBUtil.shuffle(pool) : pool.slice();
+        let ordered = settings.shuffleQuestions ? QBUtil.shuffle(pool) : pool.slice();
+        // Mode Master: soal tingkat Sulit didahulukan, lalu Sedang, lalu Mudah
+        if (settings.preferHard && mode !== "practice") {
+          const rank = { sulit: 0, sedang: 1, mudah: 2 };
+          ordered = ordered.map((q, i) => ({ q, i })).sort((a, b) => ((a.q.difficulty in rank ? rank[a.q.difficulty] : 1) - (b.q.difficulty in rank ? rank[b.q.difficulty] : 1)) || (a.i - b.i)).map(x => x.q);
+        }
         if (mode === "practice") {
           const n = settings.practiceCount > 0 ? Math.min(settings.practiceCount, ordered.length) : ordered.length;
           return ordered.slice(0, n);
@@ -6559,10 +6578,29 @@
         return clone;
       }
 
+      /* Mode Master (Putaran 2 dst. setelah Main Lagi) — hanya untuk Ujian Tantangan:
+         waktu 25% lebih singkat, nyawa berkurang 1 (atau 3 nyawa bila guru memakai tanpa nyawa),
+         dan soal Sulit didahulukan. KKM tetap sesuai pengaturan guru. */
+      function masterRound(playerIdx) {
+        try { return ReplayManager.masterRound(playerIdx || 0); } catch (e) { return 0; }
+      }
+      function applyMaster(settings, round) {
+        const s = Object.assign({}, settings);
+        const perQ = s.timerMode === "per_question";
+        s.duration = Math.max(perQ ? 10 : 30, Math.round((Number(s.duration) || 45) * 0.75));
+        s.lives = (Number(s.lives) || 0) > 0 ? Math.max(1, Number(s.lives) - 1) : 3;
+        s.preferHard = true;
+        s.master = true;
+        s.round = round;
+        return s;
+      }
+
       function createSession(opts) {
         const building = opts.building;
         const mode = opts.mode === "challenge" ? "challenge" : "practice";
-        const settings = getSettings(building);
+        let settings = getSettings(building);
+        const mRound = mode === "challenge" ? masterRound(opts.playerIdx) : 0;
+        if (mRound) settings = applyMaster(settings, mRound);
         const selected = selectQuestions(building, mode, settings);
         const questions = selected.map(q => prepareQuestion(q, settings.shuffleOptions));
         return {
@@ -6593,7 +6631,7 @@
         return { passed, coins: Math.round(score * 0.5 * (settings.coinMultiplier || 1)), xp: score };
       }
 
-      return { getSettings, availability, selectQuestions, prepareQuestion, createSession, computeRewards, isPlayable };
+      return { getSettings, availability, selectQuestions, prepareQuestion, createSession, computeRewards, isPlayable, masterRound, applyMaster };
     })();
     if (typeof window !== "undefined") window.QuizEngine = QuizEngine;
 
@@ -7768,6 +7806,74 @@
     const StorageManager = (() => {
       const STORAGE_KEY = "qurablox_city_v3_data";
 
+      /* Tuntasia: progres belajar dipisah per kota (tiap kota = mapel berbeda).
+         - Per kota : XP & level, misi, kitab/buku tersembunyi, kuis warga, hadiah ujian per gedung,
+                      lencana belajar (p.worldProgress[kota]) dan ornamen kota (data.worldOrnaments[kota]).
+         - Bersama  : koin (satu dompet), lemari gaya, streak & misi harian, rekor mini-game.
+         Saat halaman dibuka, isi kota aktif disalin ke kolom biasa (p.xp, p.questProgress, ...)
+         sehingga seluruh kode lain tetap bekerja tanpa perubahan; saat disimpan, kolom biasa
+         ditulis kembali ke catatan kota aktif. Data lama (sebelum dipisah) menjadi milik kota
+         yang sedang dibuka, yaitu kota terakhir yang dimainkan. */
+      const GLOBAL_BADGES = ["streak3", "streak7", "daily", "style", "coins500", "lari", "lari10", "memori", "memori3", "balon", "balon10"];
+      function splitBadges(b) {
+        const g = {}, w = {};
+        if (b && typeof b === "object") Object.keys(b).forEach(k => { (GLOBAL_BADGES.includes(k) ? g : w)[k] = b[k]; });
+        return { g, w };
+      }
+      function worldSnapshot(p) {
+        return {
+          xp: Math.max(0, Number(p.xp) || 0),
+          questProgress: (p.questProgress && typeof p.questProgress === "object") ? p.questProgress : {},
+          booksFound: Array.isArray(p.booksFound) ? p.booksFound : [],
+          npcTriviaRewarded: Array.isArray(p.npcTriviaRewarded) ? p.npcTriviaRewarded : [],
+          challengeRewardedBuildings: Array.isArray(p.challengeRewardedBuildings) ? p.challengeRewardedBuildings : [],
+          badges: splitBadges(p.badges).w
+        };
+      }
+      function applyWorldProgress(p, wid) {
+        if (!p.worldProgress || typeof p.worldProgress !== "object" || Array.isArray(p.worldProgress)) {
+          p.worldProgress = {};
+          p.worldProgress[wid] = worldSnapshot(p);
+          p.badgesGlobal = splitBadges(p.badges).g;
+        }
+        if (!p.badgesGlobal || typeof p.badgesGlobal !== "object") p.badgesGlobal = {};
+        const wp = (p.worldProgress[wid] && typeof p.worldProgress[wid] === "object") ? p.worldProgress[wid] : {};
+        p.xp = Math.max(0, Number(wp.xp) || 0);
+        p.questProgress = (wp.questProgress && typeof wp.questProgress === "object") ? wp.questProgress : {};
+        p.booksFound = Array.isArray(wp.booksFound) ? wp.booksFound : [];
+        p.npcTriviaRewarded = Array.isArray(wp.npcTriviaRewarded) ? wp.npcTriviaRewarded : [];
+        p.challengeRewardedBuildings = Array.isArray(wp.challengeRewardedBuildings) ? wp.challengeRewardedBuildings : [];
+        p.badges = Object.assign({}, p.badgesGlobal, (wp.badges && typeof wp.badges === "object") ? wp.badges : {});
+        p.worldLoaded = wid;
+      }
+      function storeWorldProgress(p, wid) {
+        // Hanya tulis balik bila kolom biasa memang dimuat untuk kota ini (mis. bukan hasil impor dari kota lain)
+        const hasWp = p.worldProgress && typeof p.worldProgress === "object" && !Array.isArray(p.worldProgress);
+        if (hasWp && p.worldLoaded && p.worldLoaded !== wid) return;
+        if (!hasWp) p.worldProgress = {};
+        p.worldProgress[wid] = worldSnapshot(p);
+        p.badgesGlobal = splitBadges(p.badges).g;
+        p.worldLoaded = wid;
+      }
+      function applyWorldOrnaments(d, wid) {
+        if (!d.worldOrnaments || typeof d.worldOrnaments !== "object" || Array.isArray(d.worldOrnaments)) {
+          d.worldOrnaments = {};
+          d.worldOrnaments[wid] = { purchased: Array.isArray(d.purchasedOrnaments) ? d.purchasedOrnaments : ["lamp1"], placed: Array.isArray(d.placedOrnaments) ? d.placedOrnaments : [] };
+        }
+        const wo = d.worldOrnaments[wid];
+        // Kota yang belum pernah dihias mulai dengan lampu bawaan (dipasang otomatis oleh World3D)
+        d.purchasedOrnaments = (wo && Array.isArray(wo.purchased)) ? wo.purchased : ["lamp1"];
+        d.placedOrnaments = (wo && Array.isArray(wo.placed)) ? wo.placed : [];
+        d.ornamentsWorld = wid;
+      }
+      function storeWorldOrnaments(d, wid) {
+        const has = d.worldOrnaments && typeof d.worldOrnaments === "object" && !Array.isArray(d.worldOrnaments);
+        if (has && d.ornamentsWorld && d.ornamentsWorld !== wid) return;
+        if (!has) d.worldOrnaments = {};
+        d.worldOrnaments[wid] = { purchased: Array.isArray(d.purchasedOrnaments) ? d.purchasedOrnaments : [], placed: Array.isArray(d.placedOrnaments) ? d.placedOrnaments : [] };
+        d.ornamentsWorld = wid;
+      }
+
       function getInitialData() {
         return {
           players: [
@@ -7887,7 +7993,8 @@
             const avDef = AVATARS_DATA.find(a => a.id === p.avatarId) || AVATARS_DATA[idx % AVATARS_DATA.length] || AVATARS_DATA[0];
             p.gender = p.gender || avDef.gender || ((idx === 1 || idx === 3) ? "putri" : "putra");
             p.skinColor = p.skinColor || avDef.skinColor || 0xfed7aa;
-            p.coins = (typeof p.coins === 'number' && !isNaN(p.coins)) ? Math.max(0, p.coins) : 0;
+            applyWorldProgress(p, QBWorld.currentId());
+            p.coins =(typeof p.coins === 'number' && !isNaN(p.coins)) ? Math.max(0, p.coins) : 0;
             p.xp = (typeof p.xp === 'number' && !isNaN(p.xp)) ? Math.max(0, p.xp) : 0;
             p.level = 1 + Math.floor(p.xp / 200);
             p.inventory = Array.isArray(p.inventory) ? p.inventory : ["top_gamis_navy", "bot_sirwal_dark", "hair_sisir_samping", "hcol_hitam", "head_peci_hitam", "face_ceria", "hijab_none", "acc_none", "shoe_pantofel", "bag_none"];
@@ -7958,6 +8065,7 @@
           parsed.history = Array.isArray(parsed.history) ? parsed.history : [];
           parsed.purchasedOrnaments = Array.isArray(parsed.purchasedOrnaments) ? parsed.purchasedOrnaments : ["lamp1"];
           parsed.placedOrnaments = Array.isArray(parsed.placedOrnaments) ? parsed.placedOrnaments : [];
+          applyWorldOrnaments(parsed, QBWorld.currentId());
 
           parsed.customMateri = (parsed.customMateri && typeof parsed.customMateri === 'object') ? parsed.customMateri : {};
           parsed.customQuestions = (parsed.customQuestions && typeof parsed.customQuestions === 'object') ? parsed.customQuestions : {};
@@ -8062,7 +8170,9 @@
               if (!data.platform.worldPacks || typeof data.platform.worldPacks !== "object") data.platform.worldPacks = {};
               data.platform.worldPacks[wid] = data.platform.activePackId;
             }
+            if (data && typeof data === "object") storeWorldOrnaments(data, wid);
             (data && Array.isArray(data.players) ? data.players : []).forEach(pl => {
+              if (pl && typeof pl === "object") storeWorldProgress(pl, wid);
               if (!pl || !pl.equipped) return;
               if (!pl.equippedByWorld || typeof pl.equippedByWorld !== "object") pl.equippedByWorld = {};
               pl.equippedByWorld[wid] = Object.assign({}, pl.equipped);
@@ -8123,6 +8233,7 @@ ${errMsg}`);
 
       return {
         STORAGE_KEY,
+        freshPlayers() { return getInitialData().players; },
         getData: loadData,
         peekData,
         runMigrations,
@@ -17091,6 +17202,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
             if (pl && pl.name) { chip.classList.remove("hidden"); chipText.textContent = `${pl.name}${pl.class ? " • " + pl.class : ""}`; }
             else chip.classList.add("hidden");
           }
+          refreshSessionStars(pIdx);
           document.getElementById("sessionMateriBody").innerHTML = ContentManager.renderMateriHtml(building);
           switchSessionTab('materi');
         } else {
@@ -17228,6 +17340,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
                 </div>
                 <span class="qb-status-badge ${!isChallenge ? 'practice' : (r.passed ? 'pass' : 'fail')}">${!isChallenge ? 'LATIHAN' : (r.passed ? 'LULUS KKM' : 'REMEDIAL')}</span>
                 <h4 class="font-display text-base sm:text-lg font-bold text-white">${!isChallenge ? "Latihan Terbimbing Selesai!" : (r.passed ? "Selamat! Tantangan Selesai" : "Belum Mencapai KKM")}</h4>
+                ${isChallenge && r.stars !== null && r.stars !== undefined ? `<div class="qb-stars-row">${QBStars.html(r.stars, { size: "md" })}<span>Rekor: ${QBStars.html(r.bestStars, {})}</span>${r.master ? `<span class="qb-master-chip"><i class="fa-solid fa-crown"></i> MASTER</span>` : ""}</div>` : ""}
                 <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                   <div class="qb-stat"><b class="${ok ? 'text-[#6ee7b7]' : 'text-rose-400'}">${r.score}</b><span>Skor</span></div>
                   <div class="qb-stat"><b class="text-[#6ee7b7]">${r.correct}</b><span>Benar</span></div>
@@ -17502,7 +17615,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
             playerClass: p.class,
             studentClass: p.class,
             gameMode: "coop",
-            packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "",
+            packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", world: QBWorld.currentId(),
             packVersion: GAME_DATA.activePack ? (GAME_DATA.activePack.version || 1) : 1,
             subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
             chapter: sess.building.chapter,
@@ -17523,11 +17636,14 @@ Silakan berikan perangkat kepada ${p.name}.`);
             endedByLives: !!sess.outOfLives,
             durationSec: Math.round((Date.now() - (sess.startedAt || Date.now())) / 1000),
             timerMode: settings.timerMode,
+            master: !!settings.master,
+            round: settings.round || ReplayManager.currentRound(playerIdx),
             mode: isChallenge ? "Ujian Tantangan" : "Latihan Terbimbing",
             questionIds: sess.questions.map(q => q.srcId || q.id),
             snapshots: sess.snapshots.slice()
           };
           if (!Array.isArray(data.history)) data.history = [];
+          if (isChallenge) { sess._prevBestStars = QBStars.best(data, p, sess.building.id); sess._stars = QBStars.fromRecord(rec); }
           if (!data.history.some(h => h && h.id === rec.id)) data.history.unshift(rec);
           StorageManager.setData(data);
           sess._historySaved = true;
@@ -17551,7 +17667,10 @@ Silakan berikan perangkat kepada ${p.name}.`);
           earnedXp,
           alreadyRewarded,
           comboBonus: (earnedCoins > 0) ? QuizFX.bonus(sess.maxCombo) : 0,
-          fxSummary: QuizFX.summary(sess)
+          fxSummary: QuizFX.summary(sess),
+          stars: isChallenge && p ? (sess._stars || 0) : null,
+          bestStars: isChallenge && p ? Math.max(sess._stars || 0, sess._prevBestStars || 0) : 0,
+          master: !!settings.master
         };
         sess.activeTab = isChallenge ? 'challenge_result' : 'practice_result';
         renderViewportBuildingSession(playerIdx);
@@ -18264,7 +18383,8 @@ Silakan berikan perangkat kepada ${p.name}.`);
         quizSessionPlayerId = ctx.player ? ctx.player.id : null;
 
         const modeLbl = document.getElementById("quizModeLabel");
-        if (modeLbl) modeLbl.innerHTML = isChallenge ? '<i class="fa-solid fa-trophy"></i> Ujian Tantangan' : '<i class="fa-solid fa-pencil"></i> Latihan Terbimbing';
+        if (modeLbl) modeLbl.innerHTML = isChallenge ? (quizSession.settings.master ? '<i class="fa-solid fa-crown"></i> Ujian Mode Master' : '<i class="fa-solid fa-trophy"></i> Ujian Tantangan') : '<i class="fa-solid fa-pencil"></i> Latihan Terbimbing';
+        if (modeLbl) modeLbl.title = (isChallenge && quizSession.settings.master) ? `Putaran ${quizSession.settings.round}: waktu lebih singkat, nyawa lebih sedikit, soal sulit didahulukan` : "";
         const wrap = document.getElementById("quizTimerWrapper");
         if (wrap) {
           wrap.style.display = isChallenge ? "inline-flex" : "none";
@@ -18545,7 +18665,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
           playerClass: p.class,
           studentClass: p.class,
           gameMode: data.gameMode || "solo",
-          packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "",
+          packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", world: QBWorld.currentId(),
           packVersion: GAME_DATA.activePack ? (GAME_DATA.activePack.version || 1) : 1,
           subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
           buildingId: activeSession.id,
@@ -18569,10 +18689,13 @@ Silakan berikan perangkat kepada ${p.name}.`);
           livesLeft: qs.livesMax ? qs.lives : null,
           endedByLives: !!qs.outOfLives,
           timerMode: s.timerMode,
+          master: !!s.master,
+          round: s.round || ReplayManager.currentRound(pIdx),
           questionIds: qs.questions.map(q => q.srcId || q.id),
           snapshots: qs.snapshots.slice()
         };
         if (!Array.isArray(data.history)) data.history = [];
+        const prevBestStars = isChallenge ? QBStars.best(data, p, activeSession.id) : 0;
         if (!data.history.some(h => h && h.id === histRecord.id)) data.history.unshift(histRecord);
         const saveRes = StorageManager.setData(data);
         qs.saved = !(saveRes && saveRes.success === false);
@@ -18581,10 +18704,29 @@ Silakan berikan perangkat kepada ${p.name}.`);
 
         renderSoloResult({
           isChallenge, isPassed, finalScore, correctCount, wrongCount, totalQuestions,
-          kkm: s.kkm, earnedCoins, earnedXp, note: rewardStatusNote + (QuizFX.summary(qs) ? `\n${QuizFX.summary(qs)}` : ""), isCoop: data.gameMode === "coop"
+          kkm: s.kkm, earnedCoins, earnedXp, note: rewardStatusNote + (QuizFX.summary(qs) ? `\n${QuizFX.summary(qs)}` : ""), isCoop: data.gameMode === "coop",
+          stars: isChallenge ? QBStars.fromRecord(histRecord) : null, prevBestStars, master: !!s.master
         });
+        refreshSessionStars(pIdx);
         updateHudStats();
         QuestEngine.updateHudActiveMission();
+      }
+
+      // Bintang terbaik gedung yang sedang dibuka (judul sesi gedung)
+      function refreshSessionStars(pIdxArg) {
+        const el = document.getElementById("sessionStars");
+        if (!el) return;
+        try {
+          const d = StorageManager.getData();
+          const idx = Number.isInteger(pIdxArg) ? pIdxArg : getSoloPlayerContext().idx;
+          const p = d.players[idx] || d.players[0];
+          if (!activeSession || !p || !p.name) { el.classList.add("hidden"); return; }
+          const n = QBStars.best(d, p, activeSession.id);
+          const master = QuizEngine.masterRound(idx) > 0;
+          el.innerHTML = `${QBStars.html(n, { size: "md" })}${master ? ` <span class="qb-master-chip"><i class="fa-solid fa-crown"></i> MASTER</span>` : ""}`;
+          el.title = QBStars.hint(n);
+          el.className = "inline-flex items-center gap-1.5";
+        } catch (e) { el.classList.add("hidden"); }
       }
 
       function renderSoloResult(r) {
@@ -18634,6 +18776,21 @@ Silakan berikan perangkat kepada ${p.name}.`);
         }
         const btnCoopResult = document.getElementById("btnCoopTurnResult");
         if (btnCoopResult) btnCoopResult.classList.toggle("hidden", !r.isCoop);
+        // Bintang gedung (hanya Ujian Tantangan)
+        const starsEl = document.getElementById("resultStars");
+        if (starsEl) {
+          if (r.isChallenge && r.stars !== null && r.stars !== undefined) {
+            const bestNow = Math.max(r.stars, r.prevBestStars || 0);
+            const isRecord = r.stars > (r.prevBestStars || 0);
+            starsEl.innerHTML = `${QBStars.html(r.stars, { size: "lg" })}
+              <span>${isRecord ? `<b>🎉 Rekor bintang baru!</b> ` : `Rekor gedung ini: ${QBStars.html(bestNow, { size: "md" })} `}${r.master ? `<span class="qb-master-chip"><i class="fa-solid fa-crown"></i> MODE MASTER</span>` : ""}</span>
+              <span class="w-full text-center">${QBUtil.escapeHtml(QBStars.hint(bestNow))}</span>`;
+            starsEl.classList.remove("hidden");
+          } else {
+            starsEl.innerHTML = "";
+            starsEl.classList.add("hidden");
+          }
+        }
       }
 
       function continueToChallenge() {
@@ -18797,7 +18954,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         if (tabId === 'buildings') TeacherStudioPro.renderMateriTab();
         if (tabId === 'qbank') TeacherStudioPro.renderQbankTab();
         if (tabId === 'quizcfg') TeacherStudioPro.renderQuizCfgTab();
-        if (tabId === 'backup') TeacherStudioPro.renderBackupTab();
+        if (tabId === 'backup') { TeacherStudioPro.renderBackupTab(); TeacherStudioPro.onResetScope(); }
         if (tabId === 'npcquiz') { try { loadNpcQuizEditor(document.getElementById("npcQuizSelectNpc").value); } catch (e) {} if (typeof CitizenManager !== 'undefined') CitizenManager.renderTeacher(); }
       }
 
@@ -20580,6 +20737,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
               <div class="ts-row"><button type="button" class="ts-btn" onclick="TeacherAndSync.exportHistoryCsv()"><i class="fa-solid fa-file-excel"></i> Ekspor CSV</button></div>
             </div>
           </div>
+          ${renderResetCard(data)}
           <details class="ts-card text-[11px] text-[#D9BE96]">
             <summary class="font-bold text-white text-xs cursor-pointer"><i class="fa-solid fa-diagram-project text-[#D5A94F] mr-1"></i> Rancangan integrasi database (untuk penggunaan banyak perangkat — belum aktif)</summary>
             <div class="mt-2 space-y-1.5 leading-relaxed">
@@ -20590,6 +20748,138 @@ Silakan berikan perangkat kepada ${p.name}.`);
             </div>
           </details>
         `;
+      }
+
+      // ---------- Reset progres murid (khusus guru, wajib PIN, backup otomatis) ----------
+      function renderResetCard(data) {
+        const w = QBWorld.current();
+        const other = QBWorld.list().find(x => x.id !== w.id);
+        const opts = data.players.map((pl, i) => `<option value="${i}">P${i + 1}${pl && pl.name ? " — " + esc(pl.name) : " (kosong)"}</option>`).join("");
+        return `
+          <div class="ts-card space-y-2" id="tsResetCard" style="border-color:rgba(251,113,133,.45)">
+            <h5 class="font-bold text-white text-xs"><i class="fa-solid fa-arrows-rotate text-[#fb7185] mr-1"></i> Reset Progres Murid</h5>
+            <p class="text-[11px] text-[#D9BE96]">Untuk memulai dari awal, misalnya perangkat akan dipakai kelas lain. Paket mapel, materi, bank soal, dan pengaturan guru <b class="text-white">tidak</b> ikut terhapus. Sebelum reset, backup lengkap otomatis diunduh.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div><label class="ts-label" for="tsResetScope">Cakupan</label>
+                <select id="tsResetScope" class="ts-input" onchange="TeacherStudioPro.onResetScope()">
+                  <option value="world">${esc(w.emoji)} ${esc(w.name)} saja</option>
+                  <option value="all">Semua kota (reset total profil)</option>
+                </select></div>
+              <div><label class="ts-label" for="tsResetWho">Profil</label>
+                <select id="tsResetWho" class="ts-input"><option value="all">Semua profil (P1–P${data.players.length})</option>${opts}</select></div>
+            </div>
+            <p id="tsResetDesc" class="text-[11px] text-[#EDE3D0] bg-[#0b1324] border border-[#203858] rounded-xl p-2.5 leading-relaxed"></p>
+            <label id="tsResetHistWrap" class="flex items-start gap-2 text-[11px] text-[#EDE3D0] cursor-pointer"><input type="checkbox" id="tsResetHist" class="mt-0.5"> <span>Hapus juga riwayat nilai &amp; sertifikat di ${esc(w.name)} untuk profil ini (bintang gedung ikut hilang).</span></label>
+            <div class="ts-reset-row">
+              <div class="flex-1 min-w-0"><label class="ts-label" for="tsResetPin">PIN Guru (konfirmasi)</label><input type="password" id="tsResetPin" class="ts-input" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN guru"></div>
+              <button type="button" class="ts-btn" style="background:linear-gradient(135deg,#e11d48,#9f1239);color:#fff;border-color:#fb7185" onclick="TeacherStudioPro.resetProgress()"><i class="fa-solid fa-arrows-rotate"></i> Reset Sekarang</button>
+            </div>
+            <p class="text-[10px] text-[#D9BE96]">${other ? `Progres ${esc(other.name)} hanya bisa di-reset dari ${esc(other.name)} (pilih "Semua kota" untuk reset total).` : ""} Murid juga bisa mengulang sendiri lewat <b>Menu Jeda → Main Lagi (Mode Master)</b> tanpa PIN; cara itu tidak menghapus koin, XP, maupun nilai.</p>
+          </div>`;
+      }
+      function onResetScope() {
+        const sc = document.getElementById("tsResetScope");
+        const desc = document.getElementById("tsResetDesc");
+        const hw = document.getElementById("tsResetHistWrap");
+        if (!sc || !desc) return;
+        const w = QBWorld.current();
+        if (sc.value === "all") {
+          desc.innerHTML = `<b class="text-[#fb7185]">Reset total:</b> nama, kelas, koin, lemari gaya, XP, misi, lencana, streak, ornamen, riwayat nilai, dan sertifikat profil terpilih di <b>semua kota</b> dihapus. Profil kembali kosong seperti baru.`;
+          if (hw) hw.classList.add("hidden");
+        } else {
+          desc.innerHTML = `<b class="text-[#F5C542]">${esc(w.name)}:</b> XP &amp; level, misi, ${QBWorld.isSekolah() ? "buku" : "kitab"} tersembunyi, kuis warga, status gedung, lencana belajar, dan syarat Grand Finale kembali ke awal. <b class="text-[#6ee7b7]">Tetap:</b> nama, koin, lemari gaya, streak, dan progres kota lain.`;
+          if (hw) hw.classList.remove("hidden");
+        }
+      }
+
+      // Inti reset (dipanggil setelah PIN benar). Mengembalikan ringkasan.
+      function applyReset(opts) {
+        const d = StorageManager.getData();
+        const wid = QBWorld.currentId();
+        const scope = opts && opts.scope === "all" ? "all" : "world";
+        const idxs = (opts && Array.isArray(opts.players) && opts.players.length) ? opts.players.filter(i => d.players[i]) : d.players.map((_, i) => i);
+        const ids = new Set(idxs.map(i => d.players[i].id));
+        const pid = d.platform && d.platform.activePackId;
+        const clearHist = scope === "all" || !!(opts && opts.clearHistory);
+        const now = new Date().toISOString();
+        let removedHist = 0, removedAch = 0;
+        if (clearHist) {
+          const before = (d.history || []).length;
+          d.history = (d.history || []).filter(h => !(h && ids.has(h.playerId) && (scope === "all" || QBStars.inCurrentWorld(d, h))));
+          removedHist = before - d.history.length;
+          const keepAch = (a) => !(a && ids.has(a.playerId) && (scope === "all" || a.packId === pid));
+          const aBefore = (d.achievements || []).length;
+          if (Array.isArray(d.achievements)) d.achievements = d.achievements.filter(keepAch);
+          removedAch = aBefore - (d.achievements || []).length;
+        }
+        if (scope === "all") {
+          const fresh = StorageManager.freshPlayers();
+          idxs.forEach(i => {
+            const old = d.players[i];
+            const f = QBUtil.deepClone(fresh[i % fresh.length]);
+            f.id = old.id || f.id;
+            d.players[i] = f;
+          });
+          if (idxs.length === d.players.length) {
+            delete d.worldOrnaments;
+            d.purchasedOrnaments = ["lamp1"];
+            d.placedOrnaments = [];
+            d.ornamentsWorld = wid;
+          }
+        } else {
+          idxs.forEach(i => {
+            const p = d.players[i];
+            p.xp = 0; p.level = 1;
+            p.questProgress = {}; p.booksFound = []; p.npcTriviaRewarded = []; p.challengeRewardedBuildings = [];
+            p.badges = Object.assign({}, p.badgesGlobal || {});
+            if (!p.packProgress || typeof p.packProgress !== "object") p.packProgress = {};
+            if (clearHist) delete p.packProgress[pid];
+            else {
+              // Riwayat dipertahankan: mulai putaran baru (normal, bukan Mode Master) agar status gedung kembali kosong
+              const owner = String(p.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+              let pp = p.packProgress[pid];
+              if (!pp || pp.owner !== owner) pp = { materiRead: {}, owner, round: 1, roundStartedAt: null };
+              const prev = Math.max(1, Number(pp.round) || 1);
+              if (!Array.isArray(pp.rounds)) pp.rounds = [];
+              pp.rounds.push({ round: prev, startedAt: pp.roundStartedAt || null, endedAt: now, resetByTeacher: true });
+              pp.rounds = pp.rounds.slice(-30);
+              pp.round = prev + 1;
+              pp.baseRound = pp.round;
+              pp.roundStartedAt = now;
+              pp.materiRead = {};
+              p.packProgress[pid] = pp;
+            }
+          });
+          if (idxs.length === d.players.length) { d.purchasedOrnaments = ["lamp1"]; d.placedOrnaments = []; }
+        }
+        if (!Array.isArray(d.resetLog)) d.resetLog = [];
+        d.resetLog.unshift({ at: now, scope, world: wid, players: idxs.map(i => d.players[i].id), clearHistory: clearHist, removedHist, removedAch });
+        d.resetLog = d.resetLog.slice(0, 20);
+        const res = StorageManager.setData(d);
+        return { ok: !(res && res.success === false), scope, count: idxs.length, removedHist, removedAch };
+      }
+
+      async function resetProgress() {
+        const sc = (document.getElementById("tsResetScope") || {}).value || "world";
+        const who = (document.getElementById("tsResetWho") || {}).value || "all";
+        const pinEl = document.getElementById("tsResetPin");
+        const pin = pinEl ? pinEl.value : "";
+        const clearHistory = !!(document.getElementById("tsResetHist") || {}).checked;
+        if (!pin) { toast("Masukkan PIN guru untuk konfirmasi reset.", "error"); if (pinEl) pinEl.focus(); return; }
+        const v = await GameSecurity.verifyPin(pin);
+        if (pinEl) pinEl.value = "";
+        if (!v || !v.success) { toast(v && v.locked ? `Terlalu banyak percobaan. Tunggu ${v.remainingSeconds} detik.` : "PIN salah. Reset dibatalkan.", "error"); return; }
+        const d = StorageManager.getData();
+        const players = who === "all" ? null : [Number(who)];
+        const whoTxt = who === "all" ? `semua profil (${d.players.length})` : `P${Number(who) + 1}${d.players[Number(who)] && d.players[Number(who)].name ? " — " + d.players[Number(who)].name : ""}`;
+        const scopeTxt = sc === "all" ? "RESET TOTAL semua kota" : `reset ${QBWorld.current().name}`;
+        if (!confirm(`Yakin ${scopeTxt} untuk ${whoTxt}?\n\nBackup lengkap akan diunduh lebih dulu. Tindakan ini tidak bisa dibatalkan kecuali dengan mengimpor backup tersebut.`)) return;
+        try { exportFull(); } catch (e) { console.warn("Backup sebelum reset gagal diunduh", e); }
+        try { localStorage.setItem(`${StorageManager.STORAGE_KEY}__pre_reset`, localStorage.getItem(StorageManager.STORAGE_KEY) || ""); } catch (qErr) { console.warn("Salinan sebelum reset gagal (memori penuh)", qErr); }
+        const r = applyReset({ scope: sc, players, clearHistory });
+        if (!r.ok) { toast("Reset gagal disimpan (memori penuh).", "error"); return; }
+        toast(`Reset selesai untuk ${whoTxt}. Memuat ulang game...`);
+        setTimeout(() => { try { location.reload(); } catch (e) {} }, 1200);
       }
 
       function exportFull() {
@@ -20631,7 +20921,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         renderQbankTab, setQbFilter, openQuestionForm, saveQuestionFromForm, deleteQuestionAt, duplicateQuestion,
         previewQuestion, previewQuestionForm, previewAnswer, reshufflePreview, syncDefaults, exportQbank, importQbankFile,
         renderQuizCfgTab, setCfgScope, refreshAvailability, saveCfg, clearBuildingOverride,
-        renderBackupTab, exportFull, importFullFile,
+        renderBackupTab, exportFull, importFullFile, onResetScope, resetProgress, applyReset,
         getState() { return Object.assign({}, st); },
         setQbBab(id) { st.qbBab = id; }
       };
@@ -24087,6 +24377,19 @@ module.exports = QRCode;
                 </div>
               </li>`).join("")}
           </ul>
+          ${(() => {
+            try {
+              const sm = QBStars.summary(d, p);
+              const list = ContentManager.listBuildings();
+              if (!list.length) return "";
+              const round = ReplayManager.masterRound(idx);
+              return `<div class="mt-3 p-2.5 rounded-xl border border-[#D5A94F]/40 bg-[#0b1324]/60" data-stars-total="${sm.total}">
+                <p class="text-xs font-bold text-white flex items-center gap-2 flex-wrap"><i class="fa-solid fa-star text-[#facc15]"></i> Bintang Gedung <span class="text-[10px] text-[#D9BE96] font-normal">${sm.total}/${sm.max} bintang</span>${round >= 2 ? `<span class="qb-master-chip"><i class="fa-solid fa-crown"></i> MODE MASTER • PUTARAN ${round}</span>` : ""}</p>
+                <ul class="mt-1.5 space-y-1">${list.map(b => `<li class="flex items-center justify-between gap-2 text-[11px]"><span class="truncate min-w-0">${esc(b.displayName || b.name || b.id)}</span>${QBStars.html(sm.per[b.id] || 0, { size: "md" })}</li>`).join("")}</ul>
+                <p class="text-[10px] text-[#D9BE96] mt-1.5">★ lulus KKM • ★★ nilai ≥ 90 • ★★★ nilai 100. Ulangi Ujian Tantangan kapan saja untuk menambah bintang.</p>
+              </div>`;
+            } catch (e) { return ""; }
+          })()}
           ${ach ? `<div class="ts-ok mt-3">Grand Finale sudah diraih pada ${esc(CertificateGenerator.formatDateId(ach.completedAt))}. Kamu bisa memutarnya ulang (tanpa hadiah tambahan), membuka sertifikat, atau tekan <b>Main Lagi</b> untuk memulai putaran baru.</div>` : ""}
         `;
         const btnStart = document.getElementById("btnFinaleStart");
@@ -25470,6 +25773,18 @@ module.exports = QRCode;
         const pp = p && p.packProgress && p.packProgress[packId];
         return pp && pp.owner === String(p.name || "").trim().toLowerCase().replace(/\s+/g, " ") ? (Number(pp.round) || 1) : 1;
       }
+      // Nomor putaran bila Mode Master aktif (putaran hasil Main Lagi), selain itu 0.
+      // `baseRound` dipasang saat guru me-reset kota: putaran baru itu dimulai normal (bukan Master).
+      function masterRound(playerIdx) {
+        const d = StorageManager.getData();
+        const p = d.players[playerIdx];
+        const packId = d.platform && d.platform.activePackId;
+        const pp = p && p.packProgress && p.packProgress[packId];
+        if (!pp || pp.owner !== String(p.name || "").trim().toLowerCase().replace(/\s+/g, " ")) return 0;
+        const r = Math.max(1, Number(pp.round) || 1);
+        const base = Math.max(1, Number(pp.baseRound) || 1);
+        return r > base ? r : 0;
+      }
 
       function openConfirm() {
         const d = StorageManager.getData();
@@ -25477,7 +25792,11 @@ module.exports = QRCode;
         const names = idxs.map(i => d.players[i] && d.players[i].name ? d.players[i].name : `P${i + 1}`);
         const next = Math.max(...idxs.map(currentRound)) + 1;
         const m = document.getElementById("modalReplayConfirm");
-        document.getElementById("replayWho").textContent = `${names.join(", ")} • akan memulai Putaran ${next}`;
+        document.getElementById("replayWho").textContent = `${names.join(", ")} • akan memulai Putaran ${next} (Mode Master)`;
+        try {
+          const wEl = document.getElementById("replayWorldName"); if (wEl) wEl.textContent = `• ${QBWorld.current().name}`;
+          const bEl = document.getElementById("replayBooksItem"); if (bEl) bEl.textContent = QBWorld.isSekolah() ? "5 buku tersembunyi" : "5 kitab tersembunyi";
+        } catch (e) {}
         m.classList.remove("hidden");
       }
       function closeConfirm() { document.getElementById("modalReplayConfirm").classList.add("hidden"); }
@@ -25528,7 +25847,7 @@ module.exports = QRCode;
         try { if (typeof GrandFinale !== "undefined" && GrandFinale.getState().open) GrandFinale.close(); } catch (e) {}
         const pm = document.getElementById("modalFinaleProgress"); if (pm) pm.classList.add("hidden");
         const round = r.rounds.length ? r.rounds[0].round : 2;
-        if (typeof PlatformBoot !== "undefined") PlatformBoot.systemToast(`<b>Putaran ${round} dimulai!</b><span>Misi, kitab tersembunyi, dan kuis warga muncul lagi. Koin, XP, pakaian, nilai, dan sertifikatmu tetap tersimpan.</span>`, 8000);
+        if (typeof PlatformBoot !== "undefined") PlatformBoot.systemToast(`<b>👑 Putaran ${round} • Mode Master!</b><span>Misi, ${QBWorld.isSekolah() ? "buku" : "kitab"} &amp; kuis warga muncul lagi. Koin, XP, dan nilaimu tetap aman.</span>`, 8000);
         try { GameAudio.playLevelUp(); } catch (e) {}
         return r;
       }
@@ -25541,7 +25860,7 @@ module.exports = QRCode;
         setTimeout(() => GameApp.openPlayerSetup(), 120);
       }
 
-      return { openConfirm, closeConfirm, startNewRound, confirmNewRound, switchPlayer, currentRound, sessionPlayerIdxs };
+      return { openConfirm, closeConfirm, startNewRound, confirmNewRound, switchPlayer, currentRound, masterRound, sessionPlayerIdxs };
     })();
 
     const PauseMenu = (() => {
@@ -26056,7 +26375,7 @@ module.exports = QRCode;
           d.history = Array.isArray(d.history) ? d.history : [];
           d.history.unshift({
             id, sessionId: id, playerId: p.id, playerName: p.name, studentName: p.name, playerClass: p.class, studentClass: p.class,
-            gameMode: d.gameMode || "solo", packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
+            gameMode: d.gameMode || "solo", world: QBWorld.currentId(), packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
             buildingId: "", buildingName: "Arena Lari Kilat", chapter: "Mini-Game", mode: "Mini-Game Lari Kilat",
             timestamp: new Date().toLocaleString("id-ID"), isoTime: new Date().toISOString(), durationSec: Math.round(st.dist / Math.max(1, st.speed)),
             score, kkm: 0, status: "MINI-GAME", totalQuestions: total, correctCount: st.correct, wrongCount: answered - st.correct, unansweredCount: total - answered,
@@ -26262,6 +26581,69 @@ module.exports = QRCode;
     if (typeof window !== "undefined") window.QBCoach = QBCoach;
 
     /* =======================================================================
+       MODULE 33B: BINTANG GEDUNG (QBStars)
+       Bintang terbaik Ujian Tantangan per gedung (tetap tersimpan walau Main Lagi):
+       ★ lulus KKM • ★★ nilai ≥ 90 • ★★★ nilai 100 (semua benar, tanpa kehilangan nyawa).
+       Dihitung dari riwayat nilai, jadi tidak ada data baru yang perlu disimpan.
+       ======================================================================= */
+    const QBStars = (() => {
+      const EXAM = "Ujian Tantangan";
+      const norm = (v) => String(v || "").trim().toLowerCase().replace(/\s+/g, " ");
+      function fromRecord(h) {
+        if (!h) return 0;
+        const score = Number(h.score) || 0;
+        const passed = h.status ? h.status === "LULUS" : score >= Number(h.kkm || 75);
+        if (!passed) return 0;
+        return score >= 100 ? 3 : score >= 90 ? 2 : 1;
+      }
+      // Kota pemilik sebuah catatan riwayat (catatan lama belum punya kolom `world`)
+      function worldOfRecord(d, h) {
+        if (h && h.world) return h.world;
+        const wp = (d && d.platform && d.platform.worldPacks) || {};
+        const pid = (h && h.packId) || ContentManager.DEFAULT_PACK_ID;
+        const inQ = wp.qurani === pid, inS = wp.sekolah === pid;
+        if (inQ && inS) return null; // paket dipakai kedua kota
+        if (inS || pid === ContentManager.SEKOLAH_PACK_ID) return "sekolah";
+        return "qurani";
+      }
+      function inCurrentWorld(d, h) {
+        const w = worldOfRecord(d, h);
+        return w === null || w === QBWorld.currentId();
+      }
+      function examsOf(d, p, packId) {
+        if (!d || !p) return [];
+        const pid = packId || (d.platform && d.platform.activePackId);
+        const isDefault = pid === ContentManager.DEFAULT_PACK_ID;
+        const nm = norm(p.name);
+        return (d.history || []).filter(h => h && h.mode === EXAM && h.playerId === p.id && norm(h.playerName || h.studentName) === nm && (h.packId ? h.packId === pid : isDefault));
+      }
+      function best(d, p, buildingId, packId) {
+        return examsOf(d, p, packId).filter(h => h.buildingId === buildingId).reduce((m, h) => Math.max(m, fromRecord(h)), 0);
+      }
+      // Ringkasan bintang semua gedung paket aktif
+      function summary(d, p, packId) {
+        let ids = [];
+        try { ids = ContentManager.listBuildings().map(b => b.id); } catch (e) {}
+        const ex = examsOf(d, p, packId);
+        const per = {};
+        ids.forEach(id => { per[id] = 0; });
+        ex.forEach(h => { if (h.buildingId in per) per[h.buildingId] = Math.max(per[h.buildingId], fromRecord(h)); });
+        const vals = Object.values(per);
+        return { per, total: vals.reduce((a, b) => a + b, 0), max: ids.length * 3, full: vals.filter(v => v >= 3).length, count: ids.length };
+      }
+      function html(n, opts) {
+        const k = Math.max(0, Math.min(3, Number(n) || 0));
+        const size = (opts && opts.size) || "";
+        return `<span class="qb-stars${size ? " " + size : ""}" role="img" aria-label="${k} dari 3 bintang" title="${k} dari 3 bintang">${[0, 1, 2].map(i => `<i class="fa-solid fa-star${i < k ? " on" : ""}"></i>`).join("")}</span>`;
+      }
+      function hint(n) {
+        return n >= 3 ? "Sempurna! Semua bintang sudah kamu raih." : n === 2 ? "Raih nilai 100 untuk ★★★." : n === 1 ? "Raih nilai ≥ 90 untuk ★★, nilai 100 untuk ★★★." : "Lulus KKM untuk ★, nilai ≥ 90 untuk ★★, nilai 100 untuk ★★★.";
+      }
+      return { fromRecord, best, summary, html, hint, worldOfRecord, inCurrentWorld };
+    })();
+    if (typeof window !== "undefined") window.QBStars = QBStars;
+
+    /* =======================================================================
        MODULE 34: LENCANA PRESTASI (QBBadges)
        Dihitung otomatis dari data pemain (riwayat, combo, streak, koin, dll).
        Lencana baru: simpan di p.badges {id: waktu}, +10 koin, tampilkan popup.
@@ -26276,15 +26658,21 @@ module.exports = QRCode;
         return (d.history || []).filter(h => h && h.playerId === p.id && (h.playerName || h.studentName) === p.name);
       }
       function ctxOf(d, p) {
-        const H = histOf(d, p);
-        const quizH = H.filter(h => h.mode !== LARI && h.status !== "MINI-GAME");
+        // Lencana belajar dihitung dari riwayat kota ini saja; lencana mini-game dari semua riwayat
+        const Hall = histOf(d, p);
+        const H = Hall.filter(h => QBStars.inCurrentWorld(d, h));
+        const quizH = H.filter(h => h.mode !== LARI && h.status !== "MINI-GAME" && !/^Mini-Game/i.test(h.mode || ""));
         let nB = 5; try { nB = ContentManager.listBuildings().length || 5; } catch (e) {}
         let nNpc = 7; try { nNpc = NPC_DATA.length || 7; } catch (e) {}
         const passed = Array.isArray(p.challengeRewardedBuildings) ? new Set(p.challengeRewardedBuildings).size : 0;
         const maxC = H.reduce((m, h) => Math.max(m, Number(h.maxCombo) || 0), 0);
         const correct = H.reduce((s, h) => s + (Number(h.correctCount) || 0), 0);
         const best = Math.max((p.streak && p.streak.best) || 0, (p.streak && p.streak.count) || 0);
-        return { p, H, quizH, nB, nNpc, passed, maxC, correct, best };
+        let round = 1;
+        try { const pid = d.platform && d.platform.activePackId; const pp = p.packProgress && p.packProgress[pid]; if (pp && pp.owner === String(p.name || "").trim().toLowerCase().replace(/\s+/g, " ")) { const r = Math.max(1, Number(pp.round) || 1); round = r > Math.max(1, Number(pp.baseRound) || 1) ? r : 1; } } catch (e) {}
+        let stars = { full: 0, count: nB };
+        try { stars = QBStars.summary(d, p); } catch (e) {}
+        return { p, H, Hall, quizH, nB, nNpc, passed, maxC, correct, best, round, stars };
       }
       const DEFS = [
         { id: "first", icon: "fa-shoe-prints", color: "#34d399", name: "Langkah Pertama", how: () => "Jawab benar 1 soal di gedung mana saja.", prog: c => [Math.min(1, c.correct), 1] },
@@ -26293,14 +26681,16 @@ module.exports = QRCode;
         { id: "perfect", icon: "fa-star", color: "#facc15", name: "Nilai Sempurna", how: () => "Dapat nilai 100 di latihan atau ujian (minimal 5 soal).", prog: c => [c.quizH.some(h => Number(h.score) >= 100 && (Number(h.totalQuestions) || 0) >= 5) ? 1 : 0, 1] },
         { id: "pass1", icon: "fa-award", color: "#38bdf8", name: "Tuntas Pertama", how: () => "Lulus ujian di satu gedung.", prog: c => [Math.min(1, c.passed), 1] },
         { id: "passAll", icon: "fa-crown", color: "#D5A94F", name: "Penakluk Kota", how: c => `Lulus ujian di semua ${c.nB} gedung.`, prog: c => [c.passed, c.nB] },
+        { id: "stars3", icon: "fa-star", color: "#fbbf24", name: "Bintang Sempurna", how: c => `Raih ★★★ (nilai 100) di semua ${c.nB} gedung.`, prog: c => [c.stars.full, Math.max(1, c.stars.count || c.nB)] },
+        { id: "replay", icon: "fa-rotate", color: "#f472b6", name: "Penakluk Ulang", how: c => `Main Lagi, lalu lulus lagi semua ${c.nB} gedung di Mode Master.`, prog: c => [c.round >= 2 ? c.passed : 0, c.nB] },
         { id: "quiz10", icon: "fa-book-open-reader", color: "#a78bfa", name: "Rajin Berlatih", how: () => "Selesaikan 10 latihan atau ujian.", prog: c => [c.quizH.length, 10] },
         { id: "streak3", icon: "fa-calendar-check", color: "#f97316", name: "Api Semangat", how: () => "Selesaikan misi harian 3 hari berturut-turut.", prog: c => [c.best, 3] },
         { id: "streak7", icon: "fa-calendar-days", color: "#dc2626", name: "Pantang Menyerah", how: () => "Selesaikan misi harian 7 hari berturut-turut.", prog: c => [c.best, 7] },
         { id: "daily", icon: "fa-bullseye", color: "#22c55e", name: "Misi Tuntas", how: () => "Klaim semua misi harian dalam satu hari.", prog: c => [c.p.daily && c.p.daily.bonusClaimed ? 1 : 0, 1] },
-        { id: "lari", icon: "fa-person-running", color: "#fb923c", name: "Pelari Pemula", how: () => "Selesaikan satu putaran Lari Kilat di Arena.", prog: c => [c.H.some(h => h.mode === LARI) ? 1 : 0, 1] },
-        { id: "memori", icon: "fa-clone", color: "#8b5cf6", name: "Pengingat Cerdas", how: () => "Selesaikan satu permainan Kartu Memori.", prog: c => [c.H.some(h => h.mode === "Mini-Game Kartu Memori") ? 1 : 0, 1] },
+        { id: "lari", icon: "fa-person-running", color: "#fb923c", name: "Pelari Pemula", how: () => "Selesaikan satu putaran Lari Kilat di Arena.", prog: c => [c.Hall.some(h => h.mode === LARI) ? 1 : 0, 1] },
+        { id: "memori", icon: "fa-clone", color: "#8b5cf6", name: "Pengingat Cerdas", how: () => "Selesaikan satu permainan Kartu Memori.", prog: c => [c.Hall.some(h => h.mode === "Mini-Game Kartu Memori") ? 1 : 0, 1] },
         { id: "memori3", icon: "fa-brain", color: "#d946ef", name: "Memori Super", how: () => "Raih ★★★ di Kartu Memori tingkat Sulit.", prog: c => [c.p.memori && c.p.memori.sulit3 ? 1 : 0, 1] },
-        { id: "balon", icon: "fa-crosshairs", color: "#ec4899", name: "Penembak Jitu", how: () => "Selesaikan satu permainan Tembak Balon.", prog: c => [c.H.some(h => h.mode === "Mini-Game Tembak Balon") ? 1 : 0, 1] },
+        { id: "balon", icon: "fa-crosshairs", color: "#ec4899", name: "Penembak Jitu", how: () => "Selesaikan satu permainan Tembak Balon.", prog: c => [c.Hall.some(h => h.mode === "Mini-Game Tembak Balon") ? 1 : 0, 1] },
         { id: "balon10", icon: "fa-bullseye", color: "#f43f5e", name: "Tanpa Meleset", how: () => "Tembak Balon 10/10 benar tanpa kehilangan nyawa.", prog: c => [c.p.balon && c.p.balon.perfect ? 1 : 0, 1] },
         { id: "lari10", icon: "fa-bolt", color: "#eab308", name: "Kilat Sempurna", how: () => "Jawab 10 dari 10 soal benar di Lari Kilat.", prog: c => [(c.p.minigame && c.p.minigame.best) || 0, 10] },
         { id: "books", icon: "fa-book", color: "#14b8a6", name: () => sk() ? "Pemburu Buku" : "Pemburu Kitab", how: () => `Temukan 5 ${sk() ? "buku" : "kitab"} tersembunyi di kota.`, prog: c => [(c.p.booksFound || []).length, 5] },
@@ -27197,7 +27587,7 @@ module.exports = QRCode;
         d.history = Array.isArray(d.history) ? d.history : [];
         d.history.unshift({
           id, sessionId: id, playerId: p.id, playerName: p.name, studentName: p.name, playerClass: p.class, studentClass: p.class,
-          gameMode: d.gameMode || "solo", packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
+          gameMode: d.gameMode || "solo", world: QBWorld.currentId(), packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
           buildingId: srcB || "", buildingName: "Paviliun Kartu Memori", chapter: "Mini-Game", mode: MODE,
           timestamp: new Date().toLocaleString("id-ID"), isoTime: new Date().toISOString(), durationSec: dur,
           score, kkm: 0, status: "MINI-GAME", totalQuestions: n, correctCount: n, wrongCount: st.mistakes, unansweredCount: 0,
@@ -27464,7 +27854,9 @@ module.exports = QRCode;
       };
       function board() {
         const S = {};
-        history().forEach(h => {
+        // Papan peringkat perangkat dipisah per kota (tiap kota = mapel berbeda)
+        let dW = null; try { dW = StorageManager.getData(); } catch (e) {}
+        history().filter(h => { try { return !dW || QBStars.inCurrentWorld(dW, h); } catch (e) { return true; } }).forEach(h => {
           const k = keyOf(who(h), cls(h));
           const s = S[k] = S[k] || { name: who(h), kelas: cls(h), benar: 0, passed: new Set(), examSum: 0, exams: 0, combo: 0, lari: 0, memori: 0, sesi: 0, last: 0, lencana: null, xp: null, streak: null };
           s.sesi++; s.last = Math.max(s.last, when(h));
@@ -28178,7 +28570,7 @@ module.exports = QRCode;
           d.history = Array.isArray(d.history) ? d.history : [];
           d.history.unshift({
             id, sessionId: id, playerId: p.id, playerName: p.name, studentName: p.name, playerClass: p.class, studentClass: p.class,
-            gameMode: d.gameMode || "solo", packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
+            gameMode: d.gameMode || "solo", world: QBWorld.currentId(), packId: GAME_DATA.activePack ? GAME_DATA.activePack.id : "", subjectName: GAME_DATA.activePack ? GAME_DATA.activePack.subjectName : "",
             buildingId: "", buildingName: "Taman Tembak Balon", chapter: "Mini-Game", mode: MODE,
             timestamp: new Date().toLocaleString("id-ID"), isoTime: new Date().toISOString(), durationSec: Math.round((Date.now() - st.t0) / 1000),
             score: Math.round(st.correct / total * 100), kkm: 0, status: "MINI-GAME", totalQuestions: total, correctCount: st.correct, wrongCount: answered - st.correct, unansweredCount: total - answered,
@@ -30837,7 +31229,7 @@ module.exports = QRCode;
         <button type="button" class="qb-pause-btn" data-solo-only onclick="PauseMenu.close(); QBCoach.restart()"><i class="fa-solid fa-shoe-prints"></i><span>Panduan Langkah</span></button>
         <button type="button" class="qb-pause-btn" onclick="PwaManager.openHelp()"><i class="fa-solid fa-mobile-screen-button"></i><span>Pasang Aplikasi</span></button>
       </div>
-      <button type="button" id="pauseBtnPlayAgain" class="qb-pause-btn again wide" onclick="PauseMenu.action('replay')"><i class="fa-solid fa-rotate-right"></i><span>Main Lagi (Putaran Baru)</span></button>
+      <button type="button" id="pauseBtnPlayAgain" class="qb-pause-btn again wide" onclick="PauseMenu.action('replay')"><i class="fa-solid fa-rotate-right"></i><span>Main Lagi (Mode Master)</span></button>
       <button type="button" id="pauseBtnExit" class="qb-pause-btn exit wide" onclick="PauseMenu.action('exit')"><i class="fa-solid fa-house"></i><span>Keluar ke Beranda</span></button>
       <p class="qb-pause-note">Progres, koin, nilai, dan item tersimpan otomatis di perangkat ini.</p>
     </div>
@@ -30847,17 +31239,21 @@ module.exports = QRCode;
   <div id="modalReplayConfirm" class="fixed inset-0 z-[72] bg-[#0b1324]/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto hidden" role="dialog" aria-modal="true" aria-labelledby="replayTitle">
     <div class="glass-navy max-w-md w-full rounded-3xl p-5 sm:p-6 border border-[#D5A94F]/50 shadow-2xl relative">
       <button type="button" onclick="ReplayManager.closeConfirm()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#203858] text-[#D9BE96] hover:text-white flex items-center justify-center" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
-      <h3 id="replayTitle" class="font-display text-lg font-bold text-white"><i class="fa-solid fa-rotate-right text-[#F5C542]"></i> Main Lagi</h3>
+      <h3 id="replayTitle" class="font-display text-lg font-bold text-white"><i class="fa-solid fa-rotate-right text-[#F5C542]"></i> Main Lagi <span id="replayWorldName" class="text-[#F5C542]"></span></h3>
       <p id="replayWho" class="text-[11px] text-[#6ee7b7] mt-0.5"></p>
       <div class="grid sm:grid-cols-2 gap-2 mt-3 text-[11px]">
         <div class="p-3 rounded-2xl bg-[#0b1324] border border-[#203858]">
-          <p class="font-bold text-[#F5C542] mb-1">Diulang dari awal</p>
-          <ul class="space-y-0.5 text-[#EDE3D0] list-disc pl-4"><li>Misi &amp; hadiah misi</li><li>5 kitab tajwid tersembunyi</li><li>Kuis 7 warga (NPC)</li><li>Status materi, latihan, ujian untuk Grand Finale</li></ul>
+          <p class="font-bold text-[#F5C542] mb-1">Diulang dari awal <span class="font-normal text-[#D9BE96]">(kota ini saja)</span></p>
+          <ul class="space-y-0.5 text-[#EDE3D0] list-disc pl-4"><li>Misi &amp; hadiah misi</li><li id="replayBooksItem">5 kitab tersembunyi</li><li>Kuis warga (NPC)</li><li>Status gedung &amp; hadiah ujian</li><li>Syarat Grand Finale</li></ul>
         </div>
         <div class="p-3 rounded-2xl bg-[#0b1324] border border-[#247B69]/60">
           <p class="font-bold text-[#6ee7b7] mb-1">Tetap tersimpan</p>
-          <ul class="space-y-0.5 text-[#EDE3D0] list-disc pl-4"><li>Koin, XP, level</li><li>Pakaian, medali, ornamen</li><li>Riwayat nilai (untuk guru)</li><li>Sertifikat yang sudah diraih</li></ul>
+          <ul class="space-y-0.5 text-[#EDE3D0] list-disc pl-4"><li>Koin, XP, level</li><li>Pakaian, lencana, ornamen</li><li>Bintang gedung terbaik</li><li>Riwayat nilai (untuk guru)</li><li>Sertifikat yang sudah diraih</li><li>Progres kota lain</li></ul>
         </div>
+      </div>
+      <div class="mt-2 p-3 rounded-2xl border border-[#db2777]/50 text-[11px] text-[#EDE3D0]" style="background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(219,39,119,.14))">
+        <p class="font-bold text-white mb-1 flex items-center gap-2 flex-wrap"><span class="qb-master-chip"><i class="fa-solid fa-crown"></i> MODE MASTER</span> Ujian lebih menantang</p>
+        <ul class="space-y-0.5 list-disc pl-4"><li>Waktu ujian 25% lebih singkat</li><li>Nyawa berkurang 1 (atau 3 nyawa bila tanpa nyawa)</li><li>Soal tingkat Sulit didahulukan</li><li>Lulus lagi semua gedung → lencana <b>Penakluk Ulang</b></li></ul>
       </div>
       <div class="flex flex-col gap-2 mt-4">
         <button type="button" id="btnReplayStart" class="btn-3d btn-3d-gold w-full py-3 rounded-xl text-sm font-bold" onclick="ReplayManager.confirmNewRound()"><i class="fa-solid fa-play"></i> Mulai Putaran Baru</button>
