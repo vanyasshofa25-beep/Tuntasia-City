@@ -13551,8 +13551,10 @@ ${errMsg}`);
           p.yaw = yaw;
           if (p.cameraState) {
             p.cameraState.yaw = yaw;
-            const cs = p.cameraState, d = cs.distance || 16;
-            cs.camera.position.set(pt[0] - Math.sin(yaw) * d * Math.cos(cs.pitch || 0.3), Math.sin(cs.pitch || 0.3) * d + 2.2, pt[1] - Math.cos(yaw) * d * Math.cos(cs.pitch || 0.3));
+            const cs = p.cameraState, d = cs.distance || 16, pc = cs.pitch || 0.3;
+            const h = cameraClearance(pt[0], pt[1], -Math.sin(yaw), -Math.cos(yaw), d * Math.cos(pc));
+            cs.occH = h;
+            cs.camera.position.set(pt[0] - Math.sin(yaw) * h, Math.sin(pc) * d + 2.2, pt[1] - Math.cos(yaw) * h);
           }
         });
         if (playersRuntime[0]) playerPos.copy(playersRuntime[0].position);
@@ -15673,6 +15675,45 @@ ${errMsg}`);
         books3DList.forEach(bg => { bg.visible = true; });
       }
 
+      // --- PENGHALANG KAMERA: hanya bangunan tinggi (tembok, rumah, gedung, menara) ---
+      let camBlockers = [], camBlockersN = -1;
+      function refreshCamBlockers() {
+        camBlockersN = worldColliders.length;
+        camBlockers = worldColliders.filter(c => {
+          if (!c || c.vehicle || !c.name) return false;
+          if (/Ornamen|Bangku|Meja|Halte|Kolam|Air Mancur|Pagar|Bunga|Tribun|Pohon|Tiang|Lentera|Lampu|NPC|Kendaraan|Bendera/i.test(c.name)) return false;
+          if (c.type === "circle") return /Menara/i.test(c.name) && c.radius >= 2.5;
+          if (c.type === "obox") return Math.min(c.hw, c.hd) * 2 >= 3.5;
+          return Math.min(c.maxX - c.minX, c.maxZ - c.minZ) >= 3.5;
+        });
+      }
+      function camBlockedAt(c, x, z, m) {
+        if (c.disabled) return false;
+        if (c.type === "obox") return oboxInside(c, x, z, m);
+        if (c.type === "circle") return Math.hypot(x - c.x, z - c.z) < c.radius + m;
+        return x > c.minX - m && x < c.maxX + m && z > c.minZ - m && z < c.maxZ + m;
+      }
+      // Jarak mendatar terjauh yang bebas dari (x,z) ke arah (dx,dz), maksimal maxH
+      function cameraClearance(x, z, dx, dz, maxH) {
+        if (camBlockersN !== worldColliders.length) refreshCamBlockers();
+        const ex = x + dx * maxH, ez = z + dz * maxH, M = 0.9;
+        const loX = Math.min(x, ex) - M, hiX = Math.max(x, ex) + M, loZ = Math.min(z, ez) - M, hiZ = Math.max(z, ez) + M;
+        const near = [];
+        for (const c of camBlockers) {
+          const cx0 = c.type === "circle" ? c.x - c.radius : c.minX, cx1 = c.type === "circle" ? c.x + c.radius : c.maxX;
+          const cz0 = c.type === "circle" ? c.z - c.radius : c.minZ, cz1 = c.type === "circle" ? c.z + c.radius : c.maxZ;
+          if (cx1 < loX || cx0 > hiX || cz1 < loZ || cz0 > hiZ) continue;
+          if (camBlockedAt(c, x, z, 0)) continue; // pemain di dalam/menempel penghalang: abaikan
+          near.push(c);
+        }
+        if (!near.length) return maxH;
+        for (let t = 1.2; t <= maxH; t += 0.6) {
+          const px = x + dx * t, pz = z + dz * t;
+          for (const c of near) if (camBlockedAt(c, px, pz, M)) return Math.max(2.6, t - 0.6);
+        }
+        return maxH;
+      }
+
       // --- INDEPENDENT PLAYER CAMERA CONTROLLERS ---
       function updateAllPlayerCameras() {
         const isPortrait = window.innerWidth < window.innerHeight;
@@ -15688,9 +15729,17 @@ ${errMsg}`);
           const camTarget = new THREE.Vector3(p.position.x, p.position.y + 2.8, p.position.z);
           p.cameraState.targetPosition.copy(camTarget);
 
-          const camX = p.position.x - Math.sin(p.cameraState.yaw) * effDistance * Math.cos(p.cameraState.pitch);
-          const camZ = p.position.z - Math.cos(p.cameraState.yaw) * effDistance * Math.cos(p.cameraState.pitch);
-          const camY = p.position.y + Math.sin(p.cameraState.pitch) * effDistance + 2.2;
+          // Kamera tidak boleh menembus tembok kota / rumah / gedung: maju mendekati pemain bila terhalang
+          const cs = p.cameraState, cosP = Math.cos(cs.pitch);
+          const wantH = effDistance * cosP;
+          const freeH = cameraClearance(p.position.x, p.position.z, -Math.sin(cs.yaw), -Math.cos(cs.yaw), wantH);
+          if (cs.occH === undefined || cs.occH > freeH) cs.occH = freeH;         // terhalang: langsung maju
+          else cs.occH = Math.min(freeH, cs.occH + Math.max(0.15, (freeH - cs.occH) * 0.06)); // lega: mundur perlahan
+          const horiz = Math.min(wantH, cs.occH);
+          const lift = horiz < wantH - 0.5 ? Math.min(6, (wantH - horiz) * 0.35) : 0; // makin dekat → sedikit lebih tinggi
+          const camX = p.position.x - Math.sin(cs.yaw) * horiz;
+          const camZ = p.position.z - Math.cos(cs.yaw) * horiz;
+          const camY = p.position.y + Math.sin(cs.pitch) * effDistance + 2.2 + lift;
 
           p.cameraState.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.25);
           p.cameraState.camera.lookAt(camTarget);
