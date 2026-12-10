@@ -3489,6 +3489,23 @@
   </div>
 
   <!-- MODAL 7: CITY RADAR MAP (PETA KOTA) -->
+  <!-- Menu Halte: duduk atau pindah cepat (kota melingkar) -->
+  <div id="modalHalte" class="fixed inset-0 z-50 bg-[#0b1324]/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto hidden" onclick="if (event.target === this) World3D.closeHalteMenu()">
+    <div class="glass-navy rounded-3xl border border-[#D5A94F]/50 w-full max-w-sm p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl bg-[#155E63] text-white flex items-center justify-center text-lg flex-shrink-0"><i class="fa-solid fa-bus"></i></div>
+        <div class="min-w-0">
+          <h3 id="halteMenuTitle" class="text-white font-black text-lg leading-tight">Halte</h3>
+          <p class="text-[11px] text-[#D9BE96]">Duduk sebentar, atau naik bus kota ke halte lain.</p>
+        </div>
+        <button type="button" onclick="World3D.closeHalteMenu()" class="ml-auto w-9 h-9 rounded-full bg-[#203858] text-white flex-shrink-0" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <button type="button" id="halteSitBtn" onclick="World3D.sitAtHalte()" class="btn-3d btn-3d-gold w-full py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2"><span>🪑</span> Duduk di bangku halte</button>
+      <p class="text-[11px] font-bold text-[#D5A94F] mt-4 mb-2 uppercase tracking-wide">🚌 Pindah cepat ke</p>
+      <div id="halteDestList" class="grid gap-2"></div>
+    </div>
+  </div>
+
   <div id="modalCityMap" class="fixed inset-0 z-50 bg-[#0b1324]/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto hidden">
     <div class="glass-navy max-w-2xl w-full rounded-3xl p-6 border-[#D5A94F]/40 shadow-2xl relative my-6">
       
@@ -4725,15 +4742,19 @@
         const p = pol(r, deg);
         return { posX: r2(p[0]), posZ: r2(p[1]), rot: -deg * D2R, label };
       }
+      // urutan selang-seling 1,5,2,6,3,7,4,8 searah jarum jam dari gerbang: gedung 1–4 saling berjauhan (90°)
+      // sehingga murid tetap menjelajah seluruh kota walau guru hanya memakai sedikit gedung
+      // Urutan keliling searah jarum jam dari gerbang: 1,5,2,6,3,7,4,8 → gedung 1–4 saling berjauhan (90°),
+      // jadi murid tetap menjelajah seluruh kota walau guru hanya mengisi 4 gedung.
       const RING_SLOTS = {
         s1: ringSlot(202.5, 112, "Lingkar Barat Daya (dekat gerbang)"),
-        s2: ringSlot(157.5, 112, "Lingkar Tenggara (dekat gerbang)"),
-        s3: ringSlot(247.5, 112, "Lingkar Barat"),
-        s4: ringSlot(112.5, 112, "Lingkar Timur"),
-        s5: ringSlot(337.5, 112, "Lingkar Barat Laut"),
-        s6: ringSlot(22.5, 112, "Lingkar Timur Laut"),
-        s7: ringSlot(292.5, 112, "Lingkar Barat Jauh"),
-        s8: ringSlot(67.5, 112, "Lingkar Timur Jauh"),
+        s2: ringSlot(292.5, 112, "Lingkar Barat Laut"),
+        s3: ringSlot(22.5, 112, "Lingkar Timur Laut"),
+        s4: ringSlot(112.5, 112, "Lingkar Tenggara"),
+        s5: ringSlot(247.5, 112, "Lingkar Barat"),
+        s6: ringSlot(337.5, 112, "Lingkar Utara"),
+        s7: ringSlot(67.5, 112, "Lingkar Timur"),
+        s8: ringSlot(157.5, 112, "Lingkar Selatan (dekat gerbang)"),
         s9: { posX: -40, posZ: -181, rot: 0, label: "Utara (dekat tembok kota)" }
       };
       const faceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
@@ -9777,9 +9798,28 @@ ${errMsg}`);
         } catch (e) {}
       }
 
+      // pose duduk di bangku: paha lurus ke depan, tangan di pangkuan, kepala sesekali menoleh
+      function updateSitPose(avatarGroup, t) {
+        const u = avatarGroup && avatarGroup.userData;
+        if (!u || !u.leftArm || !u.rightArm) return;
+        const k = 0.25;
+        approach(u.leftArm.rotation, "x", -0.6, k); approach(u.rightArm.rotation, "x", -0.6, k);
+        approach(u.leftArm.rotation, "z", -0.1, k); approach(u.rightArm.rotation, "z", 0.1, k);
+        if (u.leftLeg) approach(u.leftLeg.rotation, "x", -1.5, k);
+        if (u.rightLeg) approach(u.rightLeg.rotation, "x", -1.5, k);
+        if (u.torso) { u.torso.position.y = u.baseTorsoY + Math.sin(t * 2.4) * 0.03; approach(u.torso.rotation, "y", 0, k); }
+        if (u.head) {
+          u.head.position.y = (u.baseHeadY || 4.45);
+          approach(u.head.rotation, "y", Math.sin(t * 0.6) * 0.4, 0.05);
+          approach(u.head.rotation, "z", 0, k);
+        }
+        if (u.cape) approach(u.cape.rotation, "x", 0.15, 0.15);
+      }
+
       return {
         createAvatarMesh,
         disposeAvatar,
+        updateSitPose,
         updateWalkAnimation
       };
     })();
@@ -10161,7 +10201,7 @@ ${errMsg}`);
       const perfGov = { t0: 0, frames: 0, low: 0, high: 0 };
       let sceneCovered = false, coverTick = 0;
       const COVER_IDS = ["modalBuildingSession", "modalWardrobe", "modalQuestBoard", "modalCityMap", "modalOrnamentShop", "modalSettings",
-        "modalPauseMenu", "modalTeacherDashboard", "modalTeacherPin", "modalMyHistory", "modalTeacherGuidance", "modalSwitchPlayer", "modalSyncQueue", "modalLariKilat", "modalPwaInstall", "modalBadges", "modalMemori", "modalRank", "modalTembakBalon"];
+        "modalPauseMenu", "modalTeacherDashboard", "modalTeacherPin", "modalMyHistory", "modalTeacherGuidance", "modalSwitchPlayer", "modalSyncQueue", "modalLariKilat", "modalPwaInstall", "modalBadges", "modalMemori", "modalRank", "modalTembakBalon", "modalHalte"];
       function applyPixelRatio(target) {
         if (!renderer) return;
         if (Number.isFinite(target) && target > 0) basePixelRatio = target;
@@ -10387,6 +10427,7 @@ ${errMsg}`);
         buildInteractiveNpcs();
         try { buildTraffic(); if (IS_SEKOLAH) traffic.vehicles.forEach(v => gradeSekolahColors(v.mesh)); } catch (trafficErr) { console.warn("Lalu lintas notice", trafficErr); }
         buildScatteredTajwidBooks();
+        try { buildCritters(); } catch (critErr) { console.warn("Hewan kota notice", critErr); }
         migrateLegacyOrnaments();
         buildPurchasedOrnaments();
 
@@ -11380,6 +11421,7 @@ ${errMsg}`);
           const b = l2w(f, 0, -1.6);
           registerOBoxCollider(h.name, b[0], b[1], 12.4, 2.6, f.yaw);
           [[-6, 2.2], [6, 2.2]].forEach(([x, z]) => { const q = l2w(f, x, z); registerCircleCollider(h.name + " tiang", q[0], q[1], 0.4); });
+          [-2.8, 0, 2.8].forEach(lx => addSeat(f, lx, -1.0, 2.45, "halte", h.id));
         });
       }
 
@@ -11413,6 +11455,7 @@ ${errMsg}`);
           B.addL(f, new THREE.BoxGeometry(7, 2.0, 0.35), benchWood, 0, 2.9, -1.0);
           [-3, 3].forEach(x => B.addL(f, new THREE.BoxGeometry(0.4, 1.6, 2.0), poleMat, x, 0.8, 0));
           registerOBoxCollider("Bangku Taman", f.x, f.z, 7, 2.4, f.yaw);
+          [-1.7, 1.7].forEach(lx => addSeat(f, lx, -0.1, 1.95, "bench"));
         });
         // dua kolam pantul di depan masjid
         const stone = new THREE.MeshStandardMaterial({ color: 0xEDE3D0, roughness: 0.6 });
@@ -11422,6 +11465,23 @@ ${errMsg}`);
           B.add(new THREE.CylinderGeometry(4.2, 4.2, 0.2, 28), water, x, 1.05, 31, 0);
           B.add(new THREE.CylinderGeometry(0.5, 0.7, 3.2, 10), stone, x, 1.6, 31, 0);
           registerCircleCollider("Kolam Alun-Alun", x, 31, 5.0);
+        });
+      }
+
+      // ---- petak bunga (tempat kupu-kupu bermain; tanpa collider, boleh dilewati) ----
+      function ringFlowers(B) {
+        const pol = QBLayout.pol;
+        const leaf = new THREE.MeshStandardMaterial({ color: 0x3f8f4a, roughness: 0.85 });
+        const petals = [0xF472B6, 0xFACC15, 0xF8FAFC, 0xA78BFA, 0xF97316].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+        const spots = [];
+        [45, 135, 225, 315].forEach(d => { spots.push(pol(47, d)); spots.push(pol(105, d + 5)); spots.push(pol(121, d - 5)); });
+        spots.forEach(([x, z], k) => {
+          const dome = new THREE.SphereGeometry(1.7, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, 0.45, 1);
+          B.add(dome, leaf, x, 0.05, z, 0);
+          for (let i = 0; i < 9; i++) {
+            const a = i / 9 * Math.PI * 2 + k, r = i % 3 === 0 ? 0.5 : 1.35;
+            B.add(new THREE.SphereGeometry(0.32, 6, 5), petals[(i + k) % petals.length], x + Math.cos(a) * r, 0.75 + (i % 2) * 0.12, z + Math.sin(a) * r, 0);
+          }
         });
       }
 
@@ -11438,6 +11498,7 @@ ${errMsg}`);
         ringSouq(B);
         ringHalte(B);
         ringStreetFurniture(B);
+        ringFlowers(B);
         // pohon kurma: diagonal taman lingkar, sepanjang penghubung, gerbang
         const pol = QBLayout.pol;
         const palmAt = (x, z, s, seed) => ringPalm(B, palmMats, x, z, s, seed);
@@ -13461,6 +13522,337 @@ ${errMsg}`);
         }
       }
 
+      // =======================================================================
+      // TEMPAT DUDUK (bangku halte & bangku taman): pemain bisa duduk, berdiri lagi saat bergerak/lompat
+      // =======================================================================
+      const seatSpots = []; // { x, z, yaw, y, standX, standZ, kind, halteId, by }
+      function addSeat(f, lx, lz, seatTop, kind, halteId) {
+        const p = l2w(f, lx, lz), st = l2w(f, lx, lz + 3.4);
+        seatSpots.push({ x: p[0], z: p[1], yaw: f.yaw, y: seatTop - 1.75, standX: st[0], standZ: st[1], kind, halteId: halteId || null, by: null });
+      }
+      // pindah cepat ke halte (semua pemain ikut, menghadap pusat kota)
+      function fastTravelTo(haltId) {
+        const h = (QBLayout.halte || []).find(x => x.id === haltId);
+        if (!h || !playersRuntime.length) return false;
+        const offs = [[0, 0], [-4, 3], [4, 3], [0, 6], [-6, -2], [6, -2], [0, -5], [-8, 6], [8, 6]];
+        const used = [];
+        playersRuntime.forEach((p, i) => {
+          if (!p) return;
+          if (p.seated) standPlayer(p);
+          let pt = [h.tp[0], h.tp[1]];
+          for (const o of offs) {
+            const c = [h.tp[0] + o[0], h.tp[1] + o[1]];
+            if (isPointFree(c[0], c[1], 1.4) && used.every(u => Math.hypot(u[0] - c[0], u[1] - c[1]) > 2.6)) { pt = c; break; }
+          }
+          used.push(pt);
+          p.position.set(pt[0], 0, pt[1]);
+          const yaw = Math.atan2(-pt[0], -pt[1]);
+          if (p.mesh) { p.mesh.position.copy(p.position); p.mesh.rotation.y = yaw; }
+          p.yaw = yaw;
+          if (p.cameraState) {
+            p.cameraState.yaw = yaw;
+            const cs = p.cameraState, d = cs.distance || 16;
+            cs.camera.position.set(pt[0] - Math.sin(yaw) * d * Math.cos(cs.pitch || 0.3), Math.sin(cs.pitch || 0.3) * d + 2.2, pt[1] - Math.cos(yaw) * d * Math.cos(cs.pitch || 0.3));
+          }
+        });
+        if (playersRuntime[0]) playerPos.copy(playersRuntime[0].position);
+        return h.name;
+      }
+      function nearHalte(pos) {
+        if (!pos || !QBLayout.halte.length) return null;
+        let best = null, bd = 9;
+        // Dekat bangunan halte ATAU titik turun penumpang (tp) — tempat pemain muncul setelah pindah cepat.
+        QBLayout.halte.forEach(h => {
+          let d = Math.hypot(pos.x - h.x, pos.z - h.z);
+          if (h.tp) d = Math.min(d, Math.hypot(pos.x - h.tp[0], pos.z - h.tp[1]) + 1.5);
+          if (d < bd) { bd = d; best = h; }
+        });
+        return best;
+      }
+      function nearFreeSeat(pos, maxD, halteId) {
+        let best = null, bd = maxD;
+        seatSpots.forEach(s => {
+          if (s.by || (halteId && s.halteId !== halteId)) return;
+          const d = Math.hypot(pos.x - s.x, pos.z - s.z);
+          if (d < bd) { bd = d; best = s; }
+        });
+        return best;
+      }
+      function nearBench(pos) { return nearHalte(pos) ? null : nearFreeSeat(pos, 4.2, null); }
+      function sitPlayer(p, seat) {
+        if (!p || !seat || seat.by) return false;
+        if (p.seated) standPlayer(p);
+        seat.by = p;
+        p.seated = seat;
+        p.velocityY = 0; p.isGrounded = true;
+        p.position.set(seat.x, 0, seat.z);
+        p.yaw = seat.yaw;
+        if (p.mesh) { p.mesh.rotation.y = seat.yaw; p.mesh.position.set(seat.x, seat.y, seat.z); }
+        try { GameAudio.playClick(); } catch (e) {}
+        return true;
+      }
+      function standPlayer(p) {
+        const s = p && p.seated;
+        if (!s) return;
+        s.by = null; p.seated = null;
+        p.position.set(s.standX, 0, s.standZ);
+        if (p.mesh) p.mesh.position.copy(p.position);
+      }
+
+      // ---- menu halte (duduk / pindah cepat) ----
+      let halteMenuState = { idx: 0, halte: null };
+      function openHalteMenu(playerIdx, h) {
+        const m = document.getElementById("modalHalte");
+        if (!m || !h) return;
+        halteMenuState = { idx: playerIdx || 0, halte: h };
+        const t = document.getElementById("halteMenuTitle"); if (t) t.textContent = h.name;
+        const list = document.getElementById("halteDestList");
+        if (list) {
+          const p = playersRuntime[0] ? playersRuntime[0].position : { x: 0, z: 0 };
+          list.innerHTML = QBLayout.halte.filter(o => o.id !== h.id).map(o => {
+            const d = Math.round(Math.hypot(o.x - h.x, o.z - h.z) / 3.65);
+            return `<button type="button" data-halte-go="${o.id}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#13284a] hover:bg-[#1b3561] border border-[#203858] text-left text-white">
+              <span class="w-8 h-8 rounded-lg bg-[#2563eb] flex items-center justify-center font-black text-sm flex-shrink-0">H</span>
+              <span class="min-w-0 flex-1"><span class="block text-sm font-bold truncate">${QBUtil.escapeHtml(o.name)}</span><span class="block text-[11px] text-[#D9BE96]">± ${d} m dari sini</span></span>
+              <i class="fa-solid fa-chevron-right text-[#D5A94F] text-xs"></i></button>`;
+          }).join("");
+          list.querySelectorAll("[data-halte-go]").forEach(btn => btn.addEventListener("click", () => {
+            const nm = fastTravelTo(btn.getAttribute("data-halte-go"));
+            closeHalteMenu();
+            if (nm) { try { PlatformBoot.systemToast(`<b><i class="fa-solid fa-bus"></i> Tiba di ${QBUtil.escapeHtml(nm)}</b><span>Naik bus kota dari ${QBUtil.escapeHtml(h.name)}.</span>`, 3000); } catch (e) {} }
+          }));
+        }
+        const sitBtn = document.getElementById("halteSitBtn");
+        if (sitBtn) {
+          const free = seatSpots.some(s => s.halteId === h.id && !s.by);
+          sitBtn.disabled = !free;
+          sitBtn.style.opacity = free ? "1" : "0.5";
+        }
+        m.classList.remove("hidden");
+      }
+      function closeHalteMenu() { const m = document.getElementById("modalHalte"); if (m) m.classList.add("hidden"); }
+      function sitAtHalte() {
+        const h = halteMenuState.halte, p = playersRuntime[halteMenuState.idx];
+        closeHalteMenu();
+        if (!h || !p) return;
+        const seat = nearFreeSeat(p.position, 20, h.id);
+        if (seat) sitPlayer(p, seat);
+      }
+
+      // =======================================================================
+      // HEWAN KOTA: kucing yang berkeliaran & kupu-kupu di taman
+      // =======================================================================
+      const critters = { cats: [], fly: null, flies: [], built: false, meowTex: null };
+      function critterWalkable(x, z, m) {
+        if (QBLayout.ring) {
+          if (!QBLayout.inBounds(x, z, 6)) return false;
+          const G = QBLayout.G, r = Math.hypot(x, z);
+          if ((r > G.inIn - 2 && r < G.inOut + 2) || (r > G.outIn - 2 && r < G.outOut + 2)) return false;
+          if (r >= G.inOut && r <= G.outIn && (Math.abs(x) < G.roadHalf + 2 || Math.abs(z) < G.roadHalf + 2)) return false;
+        } else {
+          if (Math.abs(x) > 86 || Math.abs(z) > 86) return false;
+          if (Math.abs(x) < 8.5 || Math.abs(z) < 8.5) return false; // jalan utama
+        }
+        return isPointFree(x, z, m === undefined ? 1.2 : m);
+      }
+      function critterPathOk(x0, z0, x1, z1) {
+        const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.5));
+        for (let i = 1; i <= n; i++) if (!critterWalkable(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 0.9)) return false;
+        return true;
+      }
+      function meowTexture() {
+        if (critters.meowTex) return critters.meowTex;
+        const c = document.createElement("canvas"); c.width = 256; c.height = 112;
+        const g = c.getContext("2d");
+        g.fillStyle = "rgba(255,255,255,0.96)";
+        g.beginPath(); if (g.roundRect) g.roundRect(8, 8, 240, 72, 36); else g.rect(8, 8, 240, 72); g.fill();
+        g.beginPath(); g.moveTo(112, 78); g.lineTo(128, 104); g.lineTo(144, 78); g.closePath(); g.fill();
+        g.fillStyle = "#7c2d12"; g.font = "bold 40px Plus Jakarta Sans, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("meong~ 🐾", 128, 46, 224);
+        critters.meowTex = new THREE.CanvasTexture(c);
+        if (THREE.sRGBEncoding !== undefined) critters.meowTex.encoding = THREE.sRGBEncoding;
+        return critters.meowTex;
+      }
+      const CAT_COATS = [
+        { fur: 0xF59E0B, dark: 0xB45309 },   // oranye
+        { fur: 0x9CA3AF, dark: 0x4B5563 },   // abu-abu
+        { fur: 0xF8FAFC, dark: 0xCBD5E1 },   // putih
+        { fur: 0x1F2937, dark: 0x111827 },   // hitam
+        { fur: 0xE7C9A0, dark: 0x92400E },   // krem
+        { fur: 0xD97706, dark: 0xF8FAFC }    // oranye-putih
+      ];
+      const catMatCache = {};
+      function catMats(coat) {
+        const key = coat.fur + "_" + coat.dark;
+        if (catMatCache[key]) return catMatCache[key];
+        catMatCache[key] = {
+          fur: new THREE.MeshStandardMaterial({ color: coat.fur, roughness: 0.85 }),
+          dark: new THREE.MeshStandardMaterial({ color: coat.dark, roughness: 0.8 }),
+          eye: catMatCache._eye || (catMatCache._eye = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.3, emissive: 0x166534, emissiveIntensity: 0.25 }))
+        };
+        return catMatCache[key];
+      }
+      function makeCat(coat) {
+        const M = catMats(coat);
+        const g = new THREE.Group();
+        const body = mergeBoxGeos((() => {
+          const a = [];
+          const box = (w, h, d, x, y, z) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); a.push(b); };
+          box(0.7, 0.58, 1.45, 0, 0.84, 0);          // badan
+          box(0.74, 0.62, 0.62, 0, 1.24, 0.86);      // kepala
+          box(0.38, 0.24, 0.16, 0, 1.12, 1.2);       // moncong
+          [-1, 1].forEach(sx => { const e = new THREE.ConeGeometry(0.15, 0.3, 4); e.rotateY(Math.PI / 4); e.translate(sx * 0.22, 1.67, 0.84); a.push(e); });
+          return a;
+        })());
+        const bodyMesh = new THREE.Mesh(body, M.fur); bodyMesh.castShadow = true; g.add(bodyMesh);
+        const detail = mergeBoxGeos((() => {
+          const a = [];
+          const box = (w, h, d, x, y, z) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); a.push(b); };
+          box(0.72, 0.1, 0.5, 0, 1.14, -0.2);        // belang punggung
+          box(0.72, 0.1, 0.4, 0, 1.14, 0.35);
+          box(0.12, 0.06, 0.05, 0, 1.2, 1.29);       // hidung
+          return a;
+        })());
+        g.add(new THREE.Mesh(detail, M.dark));
+        const eyes = mergeBoxGeos([-1, 1].map(sx => { const b = new THREE.BoxGeometry(0.13, 0.13, 0.04); b.translate(sx * 0.18, 1.32, 1.17); return b; }));
+        g.add(new THREE.Mesh(eyes, M.eye));
+        const legGeo = (pairs) => mergeBoxGeos(pairs.map(([x, z]) => { const b = new THREE.BoxGeometry(0.18, 0.58, 0.18); b.translate(x, 0.29, z); return b; }));
+        const legsA = new THREE.Mesh(legGeo([[-0.22, 0.5], [0.22, -0.5]]), M.fur);
+        const legsB = new THREE.Mesh(legGeo([[0.22, 0.5], [-0.22, -0.5]]), M.fur);
+        g.add(legsA, legsB);
+        const tailGeo = new THREE.BoxGeometry(0.14, 0.95, 0.14); tailGeo.translate(0, 0.47, 0);
+        const tail = new THREE.Mesh(tailGeo, M.dark);
+        tail.position.set(0, 0.98, -0.7); tail.rotation.x = -0.75;
+        g.add(tail);
+        g.userData = { legsA, legsB, tail };
+        return g;
+      }
+      function catHomes() {
+        if (QBLayout.ring) {
+          const pol = QBLayout.pol, F = QBLayout.fac;
+          return [pol(50, 190), pol(50, 300), [F.souq.x - 22, F.souq.z - 10], [F.memori.x + 8, F.memori.z + 14], [F.oasis.x + 26, F.oasis.z - 6], pol(112, 45), pol(176, 200), pol(176, 60)];
+        }
+        return [[-40, -30], [40, -30], [-50, 24], [50, 24], [-24, 70], [24, -70]];
+      }
+      function findSpotNear(cx, cz, rad, tries) {
+        for (let i = 0; i < (tries || 30); i++) {
+          const a = Math.random() * Math.PI * 2, r = Math.random() * rad;
+          const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+          if (critterWalkable(x, z, 1.0)) return [x, z];
+        }
+        return null;
+      }
+      function buildCritters() {
+        if (!scene || critters.built) return;
+        critters.built = true;
+        const homes = catHomes();
+        const nCats = QBLayout.ring ? 6 : 4;
+        for (let i = 0; i < homes.length && critters.cats.length < nCats; i++) {
+          const sp = findSpotNear(homes[i][0], homes[i][1], 8, 40);
+          if (!sp) continue;
+          const cat = makeCat(CAT_COATS[critters.cats.length % CAT_COATS.length]);
+          cat.position.set(sp[0], 0, sp[1]);
+          cat.rotation.y = Math.random() * Math.PI * 2;
+          const sc = 0.92 + (i % 3) * 0.08; cat.scale.setScalar(sc);
+          scene.add(cat);
+          critters.cats.push({ mesh: cat, home: sp, state: "idle", t: 1 + Math.random() * 3, tx: sp[0], tz: sp[1], cycle: Math.random() * 6, meowT: 0, near: false, bubble: null });
+        }
+        // kupu-kupu: satu InstancedMesh (2 sayap per ekor) → 1 draw call
+        const flyHomes = QBLayout.ring
+          ? [QBLayout.pol(50, 45), QBLayout.pol(50, 135), QBLayout.pol(50, 225), QBLayout.pol(50, 315), QBLayout.pol(110, 45), QBLayout.pol(110, 135), QBLayout.pol(110, 225), QBLayout.pol(110, 315),
+             [QBLayout.fac.memori.x, QBLayout.fac.memori.z], [QBLayout.fac.oasis.x + 20, QBLayout.fac.oasis.z - 20], [QBLayout.fac.memori.x + 10, QBLayout.fac.memori.z - 8], [-26, 184]]
+          : [[-45, -35], [45, -35], [-55, 25], [55, 25], [-20, 18], [20, -18]];
+        const N = QBLayout.ring ? 26 : 14;
+        const wing = new THREE.PlaneGeometry(0.5, 0.42); wing.translate(0.25, 0, 0); wing.rotateX(-Math.PI / 2); // sayap mendatar, engsel di sumbu badan (z)
+        const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+        const im = new THREE.InstancedMesh(wing, mat, N * 2);
+        im.frustumCulled = false;
+        const pal = [0xF472B6, 0xFACC15, 0x60A5FA, 0xF97316, 0xA78BFA, 0x34D399, 0xFFFFFF];
+        const col = new THREE.Color();
+        for (let i = 0; i < N; i++) {
+          const h = flyHomes[i % flyHomes.length];
+          col.setHex(pal[i % pal.length]);
+          im.setColorAt(i * 2, col); im.setColorAt(i * 2 + 1, col);
+          critters.flies.push({ hx: h[0] + (Math.random() - 0.5) * 6, hz: h[1] + (Math.random() - 0.5) * 6, r: 2.5 + Math.random() * 3, ph: Math.random() * 10, sp: 0.35 + Math.random() * 0.35, y: 1.6 + Math.random() * 1.6, dir: Math.random() < 0.5 ? 1 : -1 });
+        }
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        scene.add(im);
+        critters.fly = im;
+        decorGroups.push(im); // disembunyikan di grafis "rendah"
+        try { applyQualityExtras(currentGraphicsQuality === "standard" ? "high" : currentGraphicsQuality); } catch (e) {}
+      }
+      const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fq2 = new THREE.Quaternion(), _fqw = new THREE.Quaternion(), _fs = new THREE.Vector3(1, 1, 1), _fp = new THREE.Vector3();
+      const _fY = new THREE.Vector3(0, 1, 0), _fZ = new THREE.Vector3(0, 0, 1);
+      function updateCritters(delta, elapsed) {
+        if (!critters.built) return;
+        const live = !isShowcaseMode && !cinematicHook;
+        for (let i = 0; i < critters.cats.length; i++) {
+          const c = critters.cats[i], m = c.mesh, u = m.userData;
+          const np = live ? nearestPlayerTo(m.position.x, m.position.z) : { p: null, d: Infinity };
+          const close = !!np.p && np.d < (c.near ? 8 : 6);
+          if (close && !c.near) { c.near = true; c.meowT = 1.8; c.state = "idle"; c.t = 2.5; }
+          else if (!close && c.near) c.near = false;
+          let moving = false;
+          if (c.near && np.p) {
+            // menoleh & menatap pemain
+            const target = Math.atan2(np.p.position.x - m.position.x, np.p.position.z - m.position.z);
+            m.rotation.y += wrapAngle(target - m.rotation.y) * Math.min(1, delta * 4);
+          } else if (c.state === "walk") {
+            const dx = c.tx - m.position.x, dz = c.tz - m.position.z, d = Math.hypot(dx, dz);
+            if (d < 0.4) { c.state = "idle"; c.t = 2 + Math.random() * 5; }
+            else {
+              const target = Math.atan2(dx, dz);
+              m.rotation.y += wrapAngle(target - m.rotation.y) * Math.min(1, delta * 5);
+              const step = Math.min(d, 3.4 * delta);
+              m.position.x += Math.sin(m.rotation.y) * step; m.position.z += Math.cos(m.rotation.y) * step;
+              moving = true;
+            }
+          } else {
+            c.t -= delta;
+            if (c.t <= 0) {
+              const sp = findSpotNear(c.home[0], c.home[1], 13, 8);
+              if (sp && critterPathOk(m.position.x, m.position.z, sp[0], sp[1])) { c.state = "walk"; c.tx = sp[0]; c.tz = sp[1]; }
+              else c.t = 1 + Math.random() * 2;
+            }
+          }
+          c.cycle += delta * (moving ? 11 : 0);
+          const s = moving ? Math.sin(c.cycle) * 0.16 : 0;
+          u.legsA.position.z = s; u.legsB.position.z = -s;
+          u.tail.rotation.z = Math.sin(elapsed * (c.near ? 5 : 2) + i) * (c.near ? 0.45 : 0.25);
+          u.tail.rotation.x = -0.75 + (moving ? 0.25 : 0);
+          // gelembung "meong~"
+          if (c.meowT > 0 || c.bubble) {
+            if (!c.bubble) {
+              c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: meowTexture(), transparent: true, depthWrite: false, depthTest: false }));
+              c.bubble.scale.set(2.6 / m.scale.x, 1.14 / m.scale.x, 1); c.bubble.position.set(0, 2.5, 0); c.bubble.renderOrder = 30;
+              m.add(c.bubble);
+            }
+            c.meowT = Math.max(0, c.meowT - delta);
+            c.bubble.visible = c.meowT > 0;
+            if (c.bubble.visible) c.bubble.material.opacity = Math.min(1, c.meowT * 2, (1.8 - c.meowT) * 6);
+          }
+        }
+        if (critters.fly && critters.fly.visible) {
+          const im = critters.fly;
+          for (let i = 0; i < critters.flies.length; i++) {
+            const f = critters.flies[i];
+            const a = elapsed * f.sp * f.dir + f.ph;
+            const x = f.hx + Math.cos(a) * f.r + Math.sin(a * 2.3) * 0.8;
+            const z = f.hz + Math.sin(a) * f.r + Math.cos(a * 1.7) * 0.8;
+            const y = f.y + Math.sin(elapsed * 1.9 + f.ph) * 0.5;
+            const heading = Math.atan2(-Math.sin(a) * f.dir, Math.cos(a) * f.dir);
+            const flap = 0.25 + Math.abs(Math.sin(elapsed * 15 + f.ph)) * 1.0;
+            _fp.set(x, y, z);
+            _fq.setFromAxisAngle(_fY, heading);
+            _fqw.setFromAxisAngle(_fZ, flap); _fq2.copy(_fq).multiply(_fqw);
+            _fm.compose(_fp, _fq2, _fs); im.setMatrixAt(i * 2, _fm);
+            _fqw.setFromAxisAngle(_fZ, Math.PI - flap); _fq2.copy(_fq).multiply(_fqw);
+            _fm.compose(_fp, _fq2, _fs); im.setMatrixAt(i * 2 + 1, _fm);
+          }
+          im.instanceMatrix.needsUpdate = true;
+        }
+      }
+
       function buildScatteredTajwidBooks() {
         // 5 Scattered Tajwid Books across the city (Audited safe walkable coordinates)
         const bookCoords = QBLayout.books();
@@ -14554,7 +14946,7 @@ ${errMsg}`);
           "modalSettings", "modalTeacherGuidance", "modalAuditDetail",
           "modalSwitchPlayer", "modalMultiTouchTest", "modalStartupDiagnostics", "modalQbPreview",
           "modalGrandFinale", "modalFinaleProgress", "modalOnlineJoin", "modalSyncQueue", "modalVerify",
-          "modalPauseMenu", "modalReplayConfirm", "modalMyHistory", "modalLariKilat", "modalPwaInstall", "modalBadges", "modalMemori", "modalRank", "modalTembakBalon"
+          "modalPauseMenu", "modalReplayConfirm", "modalMyHistory", "modalLariKilat", "modalPwaInstall", "modalBadges", "modalMemori", "modalRank", "modalTembakBalon", "modalHalte"
         ];
         for (let i = 0; i < openModals.length; i++) {
           const el = document.getElementById(openModals[i]);
@@ -14924,6 +15316,7 @@ ${errMsg}`);
       }
 
       function performPlayerJump(p) {
+        if (p && p.seated) { standPlayer(p); return; } // tombol LOMPAT saat duduk = berdiri
         if (!p || !p.isGrounded || isShowcaseMode) return;
         p.velocityY = 15;
         p.isGrounded = false;
@@ -15018,6 +15411,13 @@ ${errMsg}`);
         } else if (isNearBalon(p.position)) {
           GameAudio.playClick();
           if (typeof TembakBalon !== "undefined") TembakBalon.open(playerIdx);
+        } else if (p.seated) {
+          standPlayer(p);
+        } else if (nearHalte(p.position)) {
+          GameAudio.playClick();
+          openHalteMenu(playerIdx, nearHalte(p.position));
+        } else if (nearBench(p.position)) {
+          sitPlayer(p, nearBench(p.position));
         }
       }
 
@@ -15358,6 +15758,7 @@ ${errMsg}`);
         // Warga: bernapas, menoleh & melambai saat pemain mendekat; kendaraan & burung bergerak
         try { updateCitizens(delta, elapsed); } catch (czErr) { console.warn("Warga notice", czErr); }
         try { updateTraffic(delta, elapsed); } catch (trErr) { console.warn("Lalu lintas notice", trErr); traffic.built = false; }
+        try { updateCritters(delta, elapsed); } catch (crErr) { console.warn("Hewan kota notice", crErr); critters.built = false; }
 
         if (cinematicHook) {
           let cineCam = null;
@@ -15531,6 +15932,22 @@ ${errMsg}`);
           const inputMagnitude = Math.hypot(moveRight, moveForward);
           let isMoving = false;
 
+          // sedang duduk: diam di bangku; menggerakkan joystick/tombol arah = berdiri
+          if (p.seated) {
+            if (inputMagnitude > 0.3) standPlayer(p);
+            else {
+              const st = p.seated;
+              p.position.set(st.x, 0, st.z);
+              if (p.mesh) {
+                p.mesh.position.set(st.x, st.y, st.z);
+                p.mesh.rotation.y = st.yaw;
+                p.idleTime = (p.idleTime || 0) + delta;
+                AvatarFactory.updateSitPose(p.mesh, p.idleTime);
+              }
+              return;
+            }
+          }
+
           if (inputMagnitude > 0.05) {
             isMoving = true;
             let normRight = moveRight;
@@ -15662,6 +16079,10 @@ ${errMsg}`);
           const nearArena = !nearBuilding && !nearNpc && isNearArena(p.position);
           const nearMemori = !nearBuilding && !nearNpc && !nearArena && isNearMemori(p.position);
           const nearBalon = !nearBuilding && !nearNpc && !nearArena && !nearMemori && isNearBalon(p.position);
+          const freeOfOthers = !nearBuilding && !nearNpc && !nearArena && !nearMemori && !nearBalon;
+          const seatedNow = freeOfOthers && !!p.seated;
+          const nearH = freeOfOthers && !seatedNow ? nearHalte(p.position) : null;
+          const nearB = freeOfOthers && !seatedNow && !nearH ? nearBench(p.position) : null;
           // Update Viewport HUD prompt
           const vpPrompt = document.getElementById(`vpPrompt_P${idx + 1}`);
           const vpText = document.getElementById(`vpPromptText_P${idx + 1}`);
@@ -15678,6 +16099,10 @@ ${errMsg}`);
               vpPrompt.classList.add("opacity-100", "translate-y-0");
             } else if (nearArena || nearMemori || nearBalon) {
               vpText.textContent = `[${pKey}] Main ${nearArena ? "Lari Kilat" : nearMemori ? "Kartu Memori" : "Tembak Balon"}`;
+              vpPrompt.classList.remove("opacity-0", "translate-y-2");
+              vpPrompt.classList.add("opacity-100", "translate-y-0");
+            } else if (seatedNow || nearH || nearB) {
+              vpText.textContent = seatedNow ? `[${pKey}] Berdiri` : nearH ? `[${pKey}] ${nearH.name}: duduk / pindah cepat` : `[${pKey}] Duduk di bangku`;
               vpPrompt.classList.remove("opacity-0", "translate-y-2");
               vpPrompt.classList.add("opacity-100", "translate-y-0");
             } else {
@@ -15711,6 +16136,22 @@ ${errMsg}`);
                 currentNearNpc = null;
                 promptText.textContent = document.body.classList.contains("qb-touch") ? "Ketuk AKSI untuk bermain" : "Tekan [E] untuk Bermain";
                 promptSub.textContent = nearArena ? "⚡ Mini-Game Lari Kilat" : nearMemori ? "🃏 Mini-Game Kartu Memori" : "🎈 Mini-Game Tembak Balon";
+                prompt.classList.remove("opacity-0", "translate-y-4");
+                prompt.classList.add("opacity-100", "translate-y-0");
+              } else if (seatedNow || nearH || nearB) {
+                currentNearBuilding = null;
+                currentNearNpc = null;
+                const touch = document.body.classList.contains("qb-touch");
+                if (seatedNow) {
+                  promptText.textContent = touch ? "Ketuk AKSI atau gerakkan joystick untuk berdiri" : "Tekan [E], Spasi, atau tombol arah untuk berdiri";
+                  promptSub.textContent = "🪑 Sedang duduk santai";
+                } else if (nearH) {
+                  promptText.textContent = touch ? "Ketuk AKSI: duduk atau naik bus" : "Tekan [E]: duduk atau naik bus";
+                  promptSub.textContent = `🚌 ${nearH.name} • pindah cepat ke halte lain`;
+                } else {
+                  promptText.textContent = touch ? "Ketuk AKSI untuk duduk" : "Tekan [E] untuk duduk";
+                  promptSub.textContent = "🪑 Bangku taman";
+                }
                 prompt.classList.remove("opacity-0", "translate-y-4");
                 prompt.classList.add("opacity-100", "translate-y-0");
               } else {
@@ -15809,32 +16250,12 @@ ${errMsg}`);
         },
         _colliders() { return worldColliders.filter(c => !c.disabled).map(c => Object.assign({}, c)); },
         // Kota melingkar: pindah cepat ke halte (semua pemain ikut, menghadap pusat kota)
-        fastTravel(haltId) {
-          const h = (QBLayout.halte || []).find(x => x.id === haltId);
-          if (!h || !playersRuntime.length) return false;
-          const offs = [[0, 0], [-4, 3], [4, 3], [0, 6], [-6, -2], [6, -2], [0, -5], [-8, 6], [8, 6]];
-          const used = [];
-          playersRuntime.forEach((p, i) => {
-            if (!p) return;
-            let pt = [h.tp[0], h.tp[1]];
-            for (const o of offs) {
-              const c = [h.tp[0] + o[0], h.tp[1] + o[1]];
-              if (isPointFree(c[0], c[1], 1.4) && used.every(u => Math.hypot(u[0] - c[0], u[1] - c[1]) > 2.6)) { pt = c; break; }
-            }
-            used.push(pt);
-            p.position.set(pt[0], 0, pt[1]);
-            const yaw = Math.atan2(-pt[0], -pt[1]);
-            if (p.mesh) { p.mesh.position.copy(p.position); p.mesh.rotation.y = yaw; }
-            p.yaw = yaw;
-            if (p.cameraState) {
-              p.cameraState.yaw = yaw;
-              const cs = p.cameraState, d = cs.distance || 16;
-              cs.camera.position.set(pt[0] - Math.sin(yaw) * d * Math.cos(cs.pitch || 0.3), Math.sin(cs.pitch || 0.3) * d + 2.2, pt[1] - Math.cos(yaw) * d * Math.cos(cs.pitch || 0.3));
-            }
-          });
-          if (playersRuntime[0]) playerPos.copy(playersRuntime[0].position);
-          return h.name;
-        },
+        fastTravel(haltId) { return fastTravelTo(haltId); },
+        openHalteMenu(idx) { const p = playersRuntime[idx || 0]; const h = p && nearHalte(p.position); if (h) openHalteMenu(idx || 0, h); return !!h; },
+        closeHalteMenu, sitAtHalte,
+        sitNearest(idx) { const p = playersRuntime[idx || 0]; const st = p && nearFreeSeat(p.position, 20, null); return st ? sitPlayer(p, st) : false; },
+        getSeatInfo() { return playersRuntime.map(p => p && p.seated ? { kind: p.seated.kind, halteId: p.seated.halteId, x: +p.seated.x.toFixed(2), z: +p.seated.z.toFixed(2) } : null); },
+        getCritterInfo() { return { cats: critters.cats.map(c => ({ x: +c.mesh.position.x.toFixed(2), z: +c.mesh.position.z.toFixed(2), state: c.state, near: c.near })), flies: critters.flies.length, flyVisible: !!(critters.fly && critters.fly.visible) }; },
         teleportPlayer(idx, x, z) {
           const p = playersRuntime[idx || 0];
           if (!p) return false;
