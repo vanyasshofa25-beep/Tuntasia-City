@@ -4706,6 +4706,175 @@
     if (typeof window !== "undefined") window.QBWorld = QBWorld;
 
     /* -----------------------------------------------------------------------
+       MODULE 2C: TATA LETAK KOTA (per dunia)
+       Kota Qurani memakai peta melingkar baru (±196 m): Masjid Agung di tengah
+       alun-alun, jalan lingkar dalam (r 75) & luar (r 150), empat jalan penghubung,
+       gerbang di selatan. Kota Sekolah masih memakai tata letak lama (ring = false).
+       Satu sumber koordinat untuk dunia 3D, peta besar, minimap, warga, kitab, ornamen.
+       ----------------------------------------------------------------------- */
+    const QBLayout = (() => {
+      const RING = (typeof QBWorld !== "undefined") && QBWorld.currentId() === "qurani";
+      const D2R = Math.PI / 180;
+      const pol = (r, deg) => [r * Math.sin(deg * D2R), -r * Math.cos(deg * D2R)];
+      const r2 = v => Math.round(v * 100) / 100;
+      // ukuran kota (1 m nyata ≈ 3,65 satuan; tinggi tokoh 6,2)
+      const G = { H: 196, plazaR: 42, inR: 75, outR: 150, roadHalf: 12, lane: 6, sw: 5 };
+      G.inIn = G.inR - G.roadHalf; G.inOut = G.inR + G.roadHalf;      // 63..87
+      G.outIn = G.outR - G.roadHalf; G.outOut = G.outR + G.roadHalf;  // 138..162
+      function ringSlot(deg, r, label) {
+        const p = pol(r, deg);
+        return { posX: r2(p[0]), posZ: r2(p[1]), rot: -deg * D2R, label };
+      }
+      const RING_SLOTS = {
+        s1: ringSlot(202.5, 112, "Lingkar Barat Daya (dekat gerbang)"),
+        s2: ringSlot(157.5, 112, "Lingkar Tenggara (dekat gerbang)"),
+        s3: ringSlot(247.5, 112, "Lingkar Barat"),
+        s4: ringSlot(112.5, 112, "Lingkar Timur"),
+        s5: ringSlot(337.5, 112, "Lingkar Barat Laut"),
+        s6: ringSlot(22.5, 112, "Lingkar Timur Laut"),
+        s7: ringSlot(292.5, 112, "Lingkar Barat Jauh"),
+        s8: ringSlot(67.5, 112, "Lingkar Timur Jauh"),
+        s9: { posX: -40, posZ: -181, rot: 0, label: "Utara (dekat tembok kota)" }
+      };
+      const faceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+      const RING_FAC = {
+        arena: { x: 150, z: -150, rot: faceTo(150, -150, 0, 0) },
+        memori: { x: -150, z: -150, rot: faceTo(-150, -150, 0, 0) },
+        balon: { x: -116, z: 174, rot: Math.PI },
+        oasis: { x: -156, z: 156, r: 16 },
+        souq: { x: 149, z: 149 },
+        gate: { x: 0, z: 192 }
+      };
+      const RING_BOOKS = [
+        { id: "buku_1", x: 27, z: 31, label: "Juz Amma & Kaidah Idzhar" },
+        { id: "buku_2", x: -80, z: -80, label: "Tuntunan Alif Lam" },
+        { id: "buku_3", x: 80, z: 80, label: "Pelataran Souq Madinah" },
+        { id: "buku_4", x: -134, z: 134, label: "Risalah Hukum Ra'" },
+        { id: "buku_5", x: 127, z: -127, label: "Ensiklopedi Gharib" }
+      ];
+      const LEGACY_BOOKS = [
+        { id: "buku_1", x: 14, z: 12, label: "Juz Amma & Kaidah Idzhar" },
+        { id: "buku_2", x: -32, z: -22, label: "Tuntunan Alif Lam" },
+        { id: "buku_3", x: 12, z: 36, label: "Pelataran Selatan Pasar Madinah" },
+        { id: "buku_4", x: -55, z: 42, label: "Risalah Hukum Ra'" },
+        { id: "buku_5", x: 32, z: -14, label: "Ensiklopedi Gharib" }
+      ];
+      // warga utama: di taman cincin sekeliling alun-alun (r 50), menghadap ke luar
+      const npcAt = (deg, r) => { const p = pol(r, deg); return { x: r2(p[0]), z: r2(p[1]), rot: Math.atan2(Math.sin(deg * D2R), -Math.cos(deg * D2R)) }; };
+      const RING_NPC = {
+        npc_ahmad: npcAt(215, 50), npc_maryam: npcAt(145, 50), npc_mansur: npcAt(250, 50), npc_bilal: npcAt(110, 50),
+        npc_hasan: npcAt(325, 50), npc_amira: npcAt(35, 50), npc_salim: { x: 127, z: 127, rot: faceTo(127, 127, 0, 0) }
+      };
+      // halte = titik pindah cepat; tp = tempat pemain muncul (trotoar depan halte)
+      const RING_HALTE = [
+        { id: "h_gerbang", name: "Halte Gerbang", x: 22, z: 172, rot: Math.PI, tp: [10, 176] },
+        { id: "h_alun", name: "Halte Alun-Alun", x: 22, z: 52, rot: 0, tp: [16, 47] },
+        { id: "h_timur", name: "Halte Timur", x: 172, z: 22, rot: -Math.PI / 2, tp: [176, 10] },
+        { id: "h_barat", name: "Halte Barat", x: -172, z: -22, rot: Math.PI / 2, tp: [-176, -10] },
+        { id: "h_utara", name: "Halte Utara", x: 22, z: -172, rot: 0, tp: [10, -176] }
+      ];
+      const RING_SPAWN = [{ x: 0, y: 0, z: 177 }, { x: -5, y: 0, z: 180 }, { x: 5, y: 0, z: 180 }, { x: 0, y: 0, z: 184 }];
+      const RING_ORN = {
+        lamp1: { deg: 232, r: 50 }, tree1: { deg: 128, r: 50 }, fountain1: { deg: 298, r: 50 }, tower1: { deg: 62, r: 50 }
+      };
+
+      function books() { return RING ? RING_BOOKS : LEGACY_BOOKS; }
+      function bookXZ() { return books().map(b => [b.x, b.z]); }
+      function applyNpcPositions(list) {
+        if (!RING || !Array.isArray(list)) return;
+        list.forEach(n => {
+          const p = RING_NPC[n.id];
+          if (!p) return;
+          n.posX = p.x; n.posZ = p.z;
+          if (n.appearance) n.appearance.rotationY = p.rot;
+        });
+      }
+      function applyOrnamentSlots(slots) {
+        if (!RING || !slots) return;
+        Object.keys(RING_ORN).forEach(k => {
+          if (!slots[k]) return;
+          const p = pol(RING_ORN[k].r, RING_ORN[k].deg);
+          slots[k].x = r2(p[0]); slots[k].z = r2(p[1]);
+          slots[k].rotationY = Math.atan2(-p[0], -p[1]);
+        });
+      }
+      // kandidat posisi warga tambahan (trotoar jalan lingkar & taman alun-alun)
+      function citizenCandidates() {
+        const out = [];
+        const spokeClear = (x, z) => Math.abs(x) > 20 && Math.abs(z) > 20;
+        [[60.5, 15], [89.5, 12], [135.5, 9], [164.5, 8], [50, 20]].forEach(([r, step]) => {
+          for (let a = 0; a < 360; a += step) { const p = pol(r, a + step / 2); if (spokeClear(p[0], p[1])) out.push([Math.round(p[0]), Math.round(p[1])]); }
+        });
+        return out;
+      }
+      function inBounds(x, z, m) { const lim = (RING ? G.H : 88) - (m || 0); return Math.abs(x) <= lim && Math.abs(z) <= lim; }
+
+      // ---------- peta besar (SVG, koordinat dunia 1:1) ----------
+      function mapSvgBase() {
+        if (!RING) return "";
+        const arc = (r) => `<circle r="${r}" fill="none"`;
+        const spokes = [0, 90, 180, 270];
+        let s = "";
+        s += `<rect x="-200" y="-200" width="400" height="400" rx="16" fill="#e9d6a8" opacity="0.16" stroke="#D5A94F" stroke-width="4" stroke-opacity="0.6"/>`;
+        s += `<circle r="${(G.outOut + G.inOut) / 2}" fill="none" stroke="#3f8f5a" stroke-opacity="0.28" stroke-width="${G.outIn - G.inOut}"/>`;
+        // promenade & jalan penghubung
+        spokes.forEach(d => {
+          const a = pol(G.plazaR, d), b = pol(G.H, d);
+          s += `<line x1="${r2(a[0])}" y1="${r2(a[1])}" x2="${r2(b[0])}" y2="${r2(b[1])}" stroke="#D9BE96" stroke-opacity="0.35" stroke-width="24"/>`;
+          const c = pol(G.inR, d), e = pol(G.outR, d);
+          s += `<line x1="${r2(c[0])}" y1="${r2(c[1])}" x2="${r2(e[0])}" y2="${r2(e[1])}" stroke="#64748b" stroke-width="24"/>`;
+        });
+        s += `${arc(G.inR)} stroke="#64748b" stroke-width="24"/>${arc(G.outR)} stroke="#64748b" stroke-width="24"/>`;
+        s += `${arc(G.inR)} stroke="#e2e8f0" stroke-width="0.9" stroke-dasharray="5 5"/>${arc(G.outR)} stroke="#e2e8f0" stroke-width="0.9" stroke-dasharray="5 5"/>`;
+        // alun-alun & masjid
+        s += `<circle r="${G.plazaR}" fill="#D9BE96" opacity="0.55"/>`;
+        s += `<rect x="-21" y="-16" width="42" height="32" rx="4" fill="#101D38" stroke="#D5A94F" stroke-width="1.6"/><circle r="10" fill="#D5A94F" opacity="0.9"/>`;
+        s += `<text y="-1" fill="#101D38" font-size="5" font-weight="bold" text-anchor="middle">MASJID</text><text y="5" fill="#101D38" font-size="4.4" font-weight="bold" text-anchor="middle">AGUNG</text>`;
+        // sudut kota
+        const lbl = (x, z, t, c) => `<text x="${x}" y="${z}" fill="${c || "#F3E5AB"}" font-size="7" font-weight="bold" text-anchor="middle">${t}</text>`;
+        const f = RING_FAC;
+        s += `<ellipse cx="${f.arena.x}" cy="${f.arena.z}" rx="22" ry="22" fill="#c0392b" opacity="0.55"/>` + lbl(f.arena.x, f.arena.z - 26, "⚡ Arena");
+        s += `<circle cx="${f.memori.x}" cy="${f.memori.z}" r="17" fill="#7c3aed" opacity="0.55"/>` + lbl(f.memori.x, f.memori.z - 21, "🃏 Memori");
+        s += `<circle cx="${f.oasis.x}" cy="${f.oasis.z}" r="${f.oasis.r}" fill="#38bdf8" opacity="0.6"/>` + lbl(f.oasis.x, f.oasis.z + 28, "Oasis");
+        s += `<circle cx="${f.balon.x}" cy="${f.balon.z}" r="7" fill="#ec4899" opacity="0.8"/>` + lbl(f.balon.x + 2, f.balon.z - 10, "🎈");
+        s += `<rect x="${f.souq.x - 22}" y="${f.souq.z - 22}" width="44" height="44" rx="5" fill="#f59e0b" opacity="0.5"/>` + lbl(f.souq.x, f.souq.z + 30, "Souq");
+        s += `<g transform="translate(0, ${f.gate.z})"><rect x="-20" y="-4" width="8" height="8" rx="2" fill="#EDE3D0" stroke="#D5A94F"/><rect x="12" y="-4" width="8" height="8" rx="2" fill="#EDE3D0" stroke="#D5A94F"/><path d="M -12 0 Q 0 -10 12 0" stroke="#D5A94F" stroke-width="2.4" fill="none"/></g>`;
+        // halte (bisa diketuk untuk pindah cepat)
+        RING_HALTE.forEach(h => {
+          s += `<g class="qb-map-halte" data-halte-id="${h.id}" transform="translate(${h.x}, ${h.z})" style="cursor:pointer"><circle r="8" fill="#2563eb" stroke="#ffffff" stroke-width="1.6"/><text y="3.2" fill="#ffffff" font-size="9" font-weight="bold" text-anchor="middle">H</text></g>`;
+        });
+        return s;
+      }
+      // ---------- minimap (canvas) ----------
+      function drawMinimap(ctx, toScr, k, mm) {
+        const line = (a, b, w, col) => { const A = toScr(a[0], a[1]), B = toScr(b[0], b[1]); ctx.strokeStyle = col; ctx.lineWidth = w * k; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); };
+        const ring = (r, w, col) => {
+          ctx.strokeStyle = col; ctx.lineWidth = w * k; ctx.beginPath();
+          for (let a = 0; a <= 360; a += 6) { const p = pol(r, a), q = toScr(p[0], p[1]); if (a === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); }
+          ctx.stroke();
+        };
+        ring((G.outOut + G.inOut) / 2, G.outIn - G.inOut, "rgba(90,160,100,0.35)");
+        [0, 90, 180, 270].forEach(d => { line(pol(G.plazaR, d), pol(G.H, d), 24, "rgba(255,248,225,0.75)"); line(pol(G.inR, d), pol(G.outR, d), 24, mm.road); });
+        ring(G.inR, 24, mm.road); ring(G.outR, 24, mm.road);
+        let c = toScr(0, 0); ctx.fillStyle = mm.plaza; ctx.beginPath(); ctx.arc(c[0], c[1], G.plazaR * k, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = mm.landmark; ctx.beginPath(); ctx.arc(c[0], c[1], 16 * k, 0, Math.PI * 2); ctx.fill();
+        c = toScr(RING_FAC.oasis.x, RING_FAC.oasis.z); ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(c[0], c[1], 16 * k, 0, Math.PI * 2); ctx.fill();
+        // tembok kota
+        const corners = [[-G.H, -G.H], [G.H, -G.H], [G.H, G.H], [-G.H, G.H]].map(p => toScr(p[0], p[1]));
+        ctx.strokeStyle = "#b08a4a"; ctx.lineWidth = Math.max(2, 4 * k); ctx.beginPath(); corners.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.stroke();
+        RING_HALTE.forEach(h => { const q = toScr(h.x, h.z); ctx.fillStyle = "#2563eb"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(4, 5 * k), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      }
+
+      return {
+        ring: RING, G, pol, slots: RING ? RING_SLOTS : null, fac: RING_FAC, halte: RING ? RING_HALTE : [], spawn: RING ? RING_SPAWN : null,
+        books, bookXZ, applyNpcPositions, applyOrnamentSlots, citizenCandidates, inBounds, mapSvgBase, drawMinimap,
+        mapScale: RING ? 1.8 : 1, minimapRange: RING ? 85 : 70,
+        finaleShift: RING ? 100 : 0
+      };
+    })();
+    if (typeof window !== "undefined") window.QBLayout = QBLayout;
+
+    /* -----------------------------------------------------------------------
        MODULE 2D: KATALOG PER DUNIA
        Busana lama → khusus Kota Qurani. Seragam & gaya pelajar → Kota Sekolah.
        Rambut, warna rambut, wajah, dan beberapa item netral tetap di semua dunia.
@@ -5473,7 +5642,7 @@
       const DEFAULT_PACK_ID = "tajwid_ix";
       const MAX_BUILDINGS = 9;
 
-      const SLOT_DEFS = {
+      const SLOT_DEFS = QBLayout.slots || {
         s1: { posX: -45, posZ: -35, label: "Barat Laut Plaza" },
         s2: { posX: 45, posZ: -35, label: "Timur Laut Plaza" },
         s3: { posX: -55, posZ: 25, label: "Barat Daya Plaza", face: "n" },
@@ -6083,9 +6252,18 @@
           const pos = slotPosition(b.slot);
           b.posX = pos.posX;
           b.posZ = pos.posZ;
-          b.doorX = pos.posX;
-          b.facing = pos.face === "n" ? "n" : "s";
-          b.doorZ = pos.posZ + (b.facing === "n" ? -10.5 : 10.5); // v7: pintu menghadap alun-alun
+          if (typeof pos.rot === "number") {
+            // Kota Qurani (peta melingkar): gedung menghadap pusat kota
+            b.rotY = pos.rot;
+            b.facing = "r";
+            b.doorX = Math.round((pos.posX + Math.sin(pos.rot) * 10.5) * 100) / 100;
+            b.doorZ = Math.round((pos.posZ + Math.cos(pos.rot) * 10.5) * 100) / 100;
+          } else {
+            delete b.rotY;
+            b.doorX = pos.posX;
+            b.facing = pos.face === "n" ? "n" : "s";
+            b.doorZ = pos.posZ + (b.facing === "n" ? -10.5 : 10.5); // v7: pintu menghadap alun-alun
+          }
           b.radius = 14;
           b.__inPack = true;
           if (!b.displayName) b.displayName = b.name;
@@ -7734,6 +7912,7 @@
         }
       }
     ];
+    QBLayout.applyNpcPositions(NPC_DATA); // Kota Qurani: warga utama di taman alun-alun baru
 
     /* =======================================================================
        MODULE 6: SECURITY ENGINE (SALTED SHA-256 WITH ZERO LEAK)
@@ -9704,8 +9883,8 @@ ${errMsg}`);
       let isShowcaseMode = true;
       let showcaseAngle = 0;
       let showcaseOrbitSpeed = (2 * Math.PI) / 80; // ~80s full revolution
-      const showcaseRadius = 155;
-      const showcaseHeight = 65;
+      const showcaseRadius = QBLayout.ring ? 290 : 155;
+      const showcaseHeight = QBLayout.ring ? 120 : 65;
       const showcaseCenter = new THREE.Vector3(0, 10, 0);
 
       // Gameplay Camera (Third-Person Orbit)
@@ -9745,6 +9924,30 @@ ${errMsg}`);
         };
         worldColliders.push(c);
         return c;
+      }
+
+      // Kotak miring (gedung di peta melingkar menghadap pusat kota)
+      function registerOBoxCollider(name, centerX, centerZ, width, depth, yaw) {
+        const co = Math.cos(yaw), si = Math.sin(yaw), hw = width / 2, hd = depth / 2;
+        const ex = Math.abs(co) * hw + Math.abs(si) * hd, ez = Math.abs(si) * hw + Math.abs(co) * hd;
+        const c = { type: 'obox', name, x: centerX, z: centerZ, hw, hd, co, si, minX: centerX - ex, maxX: centerX + ex, minZ: centerZ - ez, maxZ: centerZ + ez, disabled: false };
+        worldColliders.push(c);
+        return c;
+      }
+      // Lokal → dunia mengikuti rotation.y three.js: x = lx·cos + lz·sin, z = −lx·sin + lz·cos
+      function oboxInside(c, x, z, r) {
+        if (x < c.minX - r || x > c.maxX + r || z < c.minZ - r || z > c.maxZ + r) return false;
+        const dx = x - c.x, dz = z - c.z;
+        const lx = dx * c.co - dz * c.si, lz = dx * c.si + dz * c.co;
+        return Math.abs(lx) < c.hw + r && Math.abs(lz) < c.hd + r;
+      }
+      function oboxPushOut(c, x, z, r) {
+        const dx = x - c.x, dz = z - c.z;
+        let lx = dx * c.co - dz * c.si, lz = dx * c.si + dz * c.co;
+        const ex = c.hw + r, ez = c.hd + r;
+        if (Math.abs(lx) >= ex || Math.abs(lz) >= ez) return null;
+        if (ex - Math.abs(lx) < ez - Math.abs(lz)) lx = (lx < 0 ? -1 : 1) * ex; else lz = (lz < 0 ? -1 : 1) * ez;
+        return [c.x + lx * c.co + lz * c.si, c.z - lx * c.si + lz * c.co];
       }
 
       function registerCircleCollider(name, centerX, centerZ, radius) {
@@ -9799,12 +10002,15 @@ ${errMsg}`);
       let flagCloth = null;
 
       // ===== Tuntasia City: Gedung Arena Mini-Game (dekat titik muncul) =====
-      const ARENA_POS = { x: 18, z: 47 };
+      const RINGF = QBLayout.ring ? QBLayout.fac : null;
+      const ARENA_POS = RINGF ? { x: RINGF.arena.x, z: RINGF.arena.z, rot: RINGF.arena.rot } : { x: 18, z: 47, rot: -Math.PI / 2 };
+      // titik lokal (lx,lz) pada benda berputar rot di (px,pz) → koordinat dunia
+      function facW(P, lx, lz) { const co = Math.cos(P.rot), si = Math.sin(P.rot); return [P.x + lx * co + lz * si, P.z - lx * si + lz * co]; }
       let arenaEmblem = null;
       function buildArenaPortal() {
         const g = new THREE.Group();
         g.position.set(ARENA_POS.x, 0, ARENA_POS.z);
-        g.rotation.y = -Math.PI / 2; // menghadap jalan utama (barat)
+        g.rotation.y = ARENA_POS.rot; // menghadap jalan utama (barat) / pusat kota
         const main = IS_SEKOLAH ? 0x2563EB : 0x247B69;
         const trim = IS_SEKOLAH ? 0xF97316 : 0xD5A94F;
         const mMain = new THREE.MeshStandardMaterial({ color: main, roughness: 0.45 });
@@ -9831,13 +10037,12 @@ ${errMsg}`);
         arenaEmblem.position.set(0, 3.4, 0);
         g.add(arenaEmblem);
         scene.add(g);
-        registerCircleCollider("Pilar Arena Kiri", ARENA_POS.x, ARENA_POS.z - 2.6, 0.8);
-        registerCircleCollider("Pilar Arena Kanan", ARENA_POS.x, ARENA_POS.z + 2.6, 0.8);
+        [-2.6, 2.6].forEach((lx, i) => { const w = facW(ARENA_POS, lx, 0); registerCircleCollider(i ? "Pilar Arena Kanan" : "Pilar Arena Kiri", w[0], w[1], 0.8); });
       }
       function isNearArena(pos) { return pos && Math.hypot(pos.x - ARENA_POS.x, pos.z - ARENA_POS.z) < 5.5; }
 
       // ===== Tuntasia City: Paviliun Kartu Memori (seberang Arena, sisi barat jalan utama) =====
-      const MEMORI_POS = { x: -13, z: 54 };
+      const MEMORI_POS = RINGF ? { x: RINGF.memori.x, z: RINGF.memori.z, rot: RINGF.memori.rot } : { x: -13, z: 54, rot: Math.PI / 2 };
       let memoriCards = null;
       function cardTexture(face) {
         const c = document.createElement("canvas"); c.width = 128; c.height = 176;
@@ -9854,7 +10059,7 @@ ${errMsg}`);
       function buildMemoriPavilion() {
         const g = new THREE.Group();
         g.position.set(MEMORI_POS.x, 0, MEMORI_POS.z);
-        g.rotation.y = Math.PI / 2; // menghadap jalan utama (timur)
+        g.rotation.y = MEMORI_POS.rot; // menghadap jalan utama (timur) / pusat kota
         const main = IS_SEKOLAH ? 0xF8FAFC : 0xF3E3C3;
         const trim = IS_SEKOLAH ? 0x7C3AED : 0x7C3AED;
         const mMain = new THREE.MeshStandardMaterial({ color: main, roughness: 0.55 });
@@ -9897,17 +10102,17 @@ ${errMsg}`);
         g.add(memoriCards);
         scene.add(g);
         // kolom (rotasi 90°: x lokal → -z dunia)
-        cols.forEach(([cx, cz], i) => registerCircleCollider("Kolom Paviliun Memori " + (i + 1), MEMORI_POS.x + cz, MEMORI_POS.z - cx, 0.5));
+        cols.forEach(([cx, cz], i) => { const w = facW(MEMORI_POS, cx, cz); registerCircleCollider("Kolom Paviliun Memori " + (i + 1), w[0], w[1], 0.5); });
       }
       function isNearMemori(pos) { return pos && Math.hypot(pos.x - MEMORI_POS.x, pos.z - MEMORI_POS.z) < 5.5; }
 
       // ===== Tuntasia City: Taman Tembak Balon (sisi timur jalan utama, selatan Arena) =====
-      const BALON_POS = { x: 22, z: 32 };
+      const BALON_POS = RINGF ? { x: RINGF.balon.x, z: RINGF.balon.z, rot: RINGF.balon.rot } : { x: 22, z: 32, rot: -Math.PI / 2 };
       let balonGroup = null;
       function buildBalonPark() {
         const g = new THREE.Group();
         g.position.set(BALON_POS.x, 0, BALON_POS.z);
-        g.rotation.y = -Math.PI / 2; // menghadap jalan utama (barat)
+        g.rotation.y = BALON_POS.rot; // menghadap jalan utama (barat) / jalan lingkar
         const base = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 0.35, 24), new THREE.MeshStandardMaterial({ color: IS_SEKOLAH ? 0xbbf7d0 : 0xfde68a, roughness: 0.7 }));
         base.position.y = 0.17; base.receiveShadow = true; g.add(base);
         const mPost = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
@@ -9941,8 +10146,10 @@ ${errMsg}`);
         g.add(balonGroup);
         scene.add(g);
         // tiang kios (rotasi -90°: x lokal → z dunia, z lokal → -x dunia)
-        [[-2.5, 1.6], [2.5, 1.6], [-2.5, -1.6], [2.5, -1.6]].forEach(([lx, lz], i) => registerCircleCollider("Tiang Taman Balon " + (i + 1), BALON_POS.x - lz, BALON_POS.z + lx, 0.35));
-        registerBoxCollider("Meja Taman Balon", BALON_POS.x - 1.6, BALON_POS.z, 1.0, 5.2);
+        [[-2.5, 1.6], [2.5, 1.6], [-2.5, -1.6], [2.5, -1.6]].forEach(([lx, lz], i) => { const w = facW(BALON_POS, lx, lz); registerCircleCollider("Tiang Taman Balon " + (i + 1), w[0], w[1], 0.35); });
+        const mj = facW(BALON_POS, 0, 1.6);
+        if (QBLayout.ring) registerOBoxCollider("Meja Taman Balon", mj[0], mj[1], 5.2, 1.0, BALON_POS.rot);
+        else registerBoxCollider("Meja Taman Balon", mj[0], mj[1], 1.0, 5.2);
       }
       function isNearBalon(pos) { return pos && Math.hypot(pos.x - BALON_POS.x, pos.z - BALON_POS.z) < 5.8; }
 
@@ -10143,6 +10350,7 @@ ${errMsg}`);
         sunLight.shadow.mapSize.height = isTouchDev ? 1024 : 2048;
         sunLight.shadow.camera.near = 10;
         sunLight.shadow.camera.far = 450;
+        if (QBLayout.ring) scene.add(sunLight.target); // bayangan mengikuti pemain di kota luas
         const d = 140;
         sunLight.shadow.camera.left = -d;
         sunLight.shadow.camera.right = d;
@@ -10158,18 +10366,23 @@ ${errMsg}`);
 
         // 5. Build Comprehensive City Environment (tata letak sama, wujud mengikuti dunia)
         buildArabianSkyAndHorizon();
-        buildGroundPlazaAndRoads();
-        if (IS_SEKOLAH) buildMainSchool(); else buildGrandMosque();
-        build5Academies();
-        if (IS_SEKOLAH) buildFlagPlaza(); else buildPlazaFountain();
-        if (IS_SEKOLAH) buildModernHouses(); else buildArabianHouses();
-        if (IS_SEKOLAH) buildSchoolCanteen(); else buildTraditionalBazaar();
-        buildPerimeterAndTrees();
-        buildStreetLamps();
+        if (QBLayout.ring) {
+          try { buildRingCity(); } catch (ringErr) { console.warn("Kota melingkar notice", ringErr); }
+          build5Academies();
+        } else {
+          buildGroundPlazaAndRoads();
+          if (IS_SEKOLAH) buildMainSchool(); else buildGrandMosque();
+          build5Academies();
+          if (IS_SEKOLAH) buildFlagPlaza(); else buildPlazaFountain();
+          if (IS_SEKOLAH) buildModernHouses(); else buildArabianHouses();
+          if (IS_SEKOLAH) buildSchoolCanteen(); else buildTraditionalBazaar();
+          buildPerimeterAndTrees();
+          buildStreetLamps();
+        }
         try { buildArenaPortal(); } catch (arenaErr) { console.warn("Arena build notice", arenaErr); }
         try { buildMemoriPavilion(); } catch (memErr) { console.warn("Paviliun Memori notice", memErr); }
         try { buildBalonPark(); } catch (balErr) { console.warn("Taman Balon notice", balErr); }
-        try { buildCityGateAndDecor(); } catch (decorErr) { console.warn("QURABLOX: decor build notice", decorErr); }
+        if (!QBLayout.ring) try { buildCityGateAndDecor(); } catch (decorErr) { console.warn("QURABLOX: decor build notice", decorErr); }
         if (IS_SEKOLAH) { try { gradeSekolahColors(scene); } catch (gradeErr) { console.warn("Sekolah color grade notice", gradeErr); } }
         buildInteractiveNpcs();
         try { buildTraffic(); if (IS_SEKOLAH) traffic.vehicles.forEach(v => gradeSekolahColors(v.mesh)); } catch (trafficErr) { console.warn("Lalu lintas notice", trafficErr); }
@@ -10295,6 +10508,11 @@ ${errMsg}`);
         const skyGeo = new THREE.SphereGeometry(420, 24, 16);
         const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
         const skyDome = new THREE.Mesh(skyGeo, skyMat);
+        if (QBLayout.ring) {
+          // kota luas: kubah langit selalu mengikuti kamera agar tidak terpotong jarak pandang
+          skyDome.frustumCulled = false;
+          skyDome.onBeforeRender = (r, sc, cam) => { skyDome.position.set(cam.position.x, 0, cam.position.z); skyDome.updateMatrixWorld(); };
+        }
         scene.add(skyDome);
 
         // Soft sun glow
@@ -10319,8 +10537,8 @@ ${errMsg}`);
         for (let i = 0; i < 16; i++) {
           const cloud = new THREE.Group();
           const ang = (i / 16) * Math.PI * 2 + (i % 3) * 0.2;
-          const dist = 150 + (i % 4) * 38;
-          cloud.position.set(Math.sin(ang) * dist, 82 + (i % 5) * 9, Math.cos(ang) * dist);
+          const dist = (150 + (i % 4) * 38) * (QBLayout.ring ? 1.5 : 1);
+          cloud.position.set(Math.sin(ang) * dist, 82 + (i % 5) * 9 + (QBLayout.ring ? 25 : 0), Math.cos(ang) * dist);
           const puffs = 4 + (i % 3);
           for (let k = 0; k < puffs; k++) {
             const puff = new THREE.Mesh(puffGeo, cloudMat);
@@ -10339,9 +10557,10 @@ ${errMsg}`);
         const duneMat = new THREE.MeshStandardMaterial({ color: 0xe2c79a, roughness: 0.95 });
         for (let i = 0; i < 16; i++) {
           const angle = (i * Math.PI * 2) / 16;
-          const dist = 210 + (i % 3) * 18;
-          const duneW = 55 + (i % 4) * 12;
-          const duneH = 18 + (i % 3) * 10;
+          const dS = QBLayout.ring ? 1.45 : 1;
+          const dist = (210 + (i % 3) * 18) * (QBLayout.ring ? 1.55 : 1);
+          const duneW = (55 + (i % 4) * 12) * dS;
+          const duneH = (18 + (i % 3) * 10) * dS;
           const dune = new THREE.Mesh(new THREE.ConeGeometry(duneW, duneH, 6), duneMat);
           dune.position.set(Math.sin(angle) * dist, duneH * 0.4, Math.cos(angle) * dist);
           dune.rotation.y = angle;
@@ -10768,10 +10987,480 @@ ${errMsg}`);
         scene.add(outerRing, innerRing);
       }
 
-      function buildGrandMosque() {
-        // Grand Mosque Baitul Qur'an at northern horizon (x=0, z=-105)
+      // =======================================================================
+      // KOTA QURANI MELINGKAR (2× lebih luas, skala nyata: 1 m ≈ 3,65 satuan)
+      // Masjid di pusat, jalan lingkar dalam & luar, 4 jalan penghubung, tembok kota.
+      // Benda statis digabung per material (hemat draw call untuk HP & smartboard).
+      // =======================================================================
+      const RD2R = Math.PI / 180;
+      function ringBatch() {
+        const map = new Map();
+        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+        return {
+          // geo dipindah ke dunia: rotasi Y (ry) lalu translasi (x,y,z)
+          add(geo, mat, x, y, z, ry, shadow) {
+            e.set(0, ry || 0, 0); q.setFromEuler(e); sc.set(1, 1, 1); p.set(x, y, z);
+            m4.compose(p, q, sc); geo.applyMatrix4(m4);
+            if (!map.has(mat)) map.set(mat, { g: [], sh: false });
+            const b = map.get(mat); b.g.push(geo); if (shadow) b.sh = true;
+          },
+          // posisi lokal (lx,ly,lz) dalam bingkai f = {x,z,yaw}
+          addL(f, geo, mat, lx, ly, lz, lry, shadow) {
+            const co = Math.cos(f.yaw), si = Math.sin(f.yaw);
+            this.add(geo, mat, f.x + lx * co + lz * si, ly, f.z - lx * si + lz * co, f.yaw + (lry || 0), shadow);
+          },
+          flush(parent) {
+            const out = [];
+            map.forEach((b, mat) => {
+              const mesh = new THREE.Mesh(mergeBoxGeos(b.g), mat);
+              mesh.castShadow = b.sh; mesh.receiveShadow = true;
+              parent.add(mesh); out.push(mesh);
+            });
+            map.clear();
+            return out;
+          }
+        };
+      }
+      function l2w(f, lx, lz) {
+        const co = Math.cos(f.yaw), si = Math.sin(f.yaw);
+        return [f.x + lx * co + lz * si, f.z - lx * si + lz * co];
+      }
+      // UV mengikuti koordinat dunia (tekstur tidak melar di jalan melingkar)
+      function ringWorldUV(geo, period) {
+        const pos = geo.attributes.position, uv = geo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / period, pos.getY(i) / period);
+        uv.needsUpdate = true;
+        return geo;
+      }
+      // Bidang datar di XY (nanti diputar -90° di X): titik dunia (X,Z) ↔ (X, -Z)
+      function ringBandGeo(r0, r1, cut, segDeg) {
+        if (!cut) return new THREE.RingGeometry(r0, r1, Math.max(48, Math.round(360 / (segDeg || 2))), 1);
+        const geos = [];
+        const pol = QBLayout.pol;
+        for (let q = 0; q < 4; q++) {
+          const d0 = q * 90;
+          const ai0 = d0 + Math.asin(cut / r0) / RD2R, ai1 = d0 + 90 - Math.asin(cut / r0) / RD2R;
+          const ao0 = d0 + Math.asin(cut / r1) / RD2R, ao1 = d0 + 90 - Math.asin(cut / r1) / RD2R;
+          const shape = new THREE.Shape();
+          const n = Math.max(8, Math.ceil((ai1 - ai0) / (segDeg || 2)));
+          for (let i = 0; i <= n; i++) { const p = pol(r0, ai0 + (ai1 - ai0) * i / n); if (i === 0) shape.moveTo(p[0], -p[1]); else shape.lineTo(p[0], -p[1]); }
+          for (let i = n; i >= 0; i--) { const p = pol(r1, ao0 + (ao1 - ao0) * i / n); shape.lineTo(p[0], -p[1]); }
+          shape.closePath();
+          geos.push(new THREE.ShapeGeometry(shape));
+        }
+        return mergeBoxGeos(geos);
+      }
+      // Pita lurus sepanjang arah jari-jari (bearing d) dari r a ke r b, lebar w, geser lateral lat
+      function ringStripGeo(w, a, b, d, lat) {
+        const g = new THREE.PlaneGeometry(w, b - a);
+        g.rotateZ(-d * RD2R);
+        const c = QBLayout.pol((a + b) / 2, d);
+        const lx = Math.cos(d * RD2R) * (lat || 0), lz = Math.sin(d * RD2R) * (lat || 0);
+        g.translate(c[0] + lx, -(c[1] + lz), 0);
+        return g;
+      }
+      function ringFlat(geo, mat, y, period) {
+        if (period) ringWorldUV(geo, period);
+        const m = new THREE.Mesh(geo, mat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      function ringTex(tex) { tex.repeat.set(1, 1); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true; return tex; }
+
+      function buildRingGround() {
+        const G = QBLayout.G;
+        const gtex = makeGroundTextures();
+        const sand = gtex.sand; sand.repeat.set(110, 110);
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100), new THREE.MeshStandardMaterial({ color: 0xffffff, map: sand, roughness: 0.92 }));
+        ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+        const lawnMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ringTex(gtex.grass), roughness: 0.88 });
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ringTex(gtex.road), roughness: 0.84 });
+        const paverMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ringTex(gtex.paverNS), roughness: 0.72 });
+        const promMat = new THREE.MeshStandardMaterial({ color: 0xf3e2c0, map: gtex.paverEW, roughness: 0.72 });
+        ringTex(gtex.paverEW);
+        const plazaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ringTex(gtex.plaza), roughness: 0.6 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xF4EFE4, roughness: 0.5 });
+        const goldLine = new THREE.MeshStandardMaterial({ color: 0xD5A94F, roughness: 0.6 });
+
+        // taman: cincin alun-alun & sabuk taman di antara dua jalan lingkar
+        ringFlat(mergeBoxGeos([ringBandGeo(G.plazaR, G.inIn - G.sw, G.roadHalf), ringBandGeo(G.inOut + G.sw, G.outIn - G.sw, 17)]), lawnMat, 0.06, 16);
+        // promenade pejalan kaki (alun-alun → jalan lingkar dalam, jalan lingkar luar → tembok)
+        const prom = [];
+        [0, 90, 180, 270].forEach(d => {
+          prom.push(ringStripGeo(24, G.plazaR - 1, G.inIn, d));
+          if (d !== 180) prom.push(ringStripGeo(24, G.outOut, G.H, d));
+        });
+        const gatePlaza = new THREE.PlaneGeometry(64, G.H - G.outOut); gatePlaza.translate(0, -(G.outOut + G.H) / 2, 0); prom.push(gatePlaza);
+        ringFlat(mergeBoxGeos(prom), promMat, 0.08, 7);
+        // jalan lingkar + jalan penghubung (aspal)
+        const roads = [new THREE.RingGeometry(G.inIn, G.inOut, 160, 1), new THREE.RingGeometry(G.outIn, G.outOut, 220, 1)];
+        [0, 90, 180, 270].forEach(d => roads.push(ringStripGeo(24, G.inOut - 0.5, G.outIn + 0.5, d)));
+        ringFlat(mergeBoxGeos(roads), roadMat, 0.1, 9);
+        // trotoar
+        const sw = [ringBandGeo(G.inIn - G.sw, G.inIn, 0), ringBandGeo(G.inOut, G.inOut + G.sw, G.roadHalf), ringBandGeo(G.outIn - G.sw, G.outIn, G.roadHalf), ringBandGeo(G.outOut, G.outOut + G.sw, 0)];
+        [0, 90, 180, 270].forEach(d => { sw.push(ringStripGeo(G.sw, G.inOut + G.sw, G.outIn - G.sw, d, 14.5)); sw.push(ringStripGeo(G.sw, G.inOut + G.sw, G.outIn - G.sw, d, -14.5)); });
+        ringFlat(mergeBoxGeos(sw), paverMat, 0.12, 4.5);
+        // alun-alun marmer + hiasan cincin
+        ringFlat(new THREE.CircleGeometry(G.plazaR, 96), plazaMat, 0.12, 18);
+        ringFlat(new THREE.RingGeometry(37.6, 40.4, 96, 1), new THREE.MeshStandardMaterial({ color: 0x247B69, roughness: 0.5 }), 0.15);
+        ringFlat(new THREE.RingGeometry(36.6, 37.2, 96, 1), goldLine, 0.15);
+
+        // marka jalan: garis putus-putus tengah, garis tepi emas, zebra cross
+        const dash = [], edge = [];
+        const pol = QBLayout.pol;
+        const nearSpoke = (r, deg, half) => [0, 90, 180, 270].some(d => { let a = Math.abs(((deg - d) % 360 + 540) % 360 - 180); return a < 90 && Math.abs(r * Math.sin(a * RD2R)) < half; });
+        [G.inR, G.outR].forEach(R => {
+          const step = 10 / R / RD2R;
+          for (let a = 0; a < 360; a += step) {
+            if (nearSpoke(R, a, 14)) continue;
+            const g = new THREE.PlaneGeometry(0.5, 5);
+            g.rotateZ(-(a + 90) * RD2R);
+            const p = pol(R, a); g.translate(p[0], -p[1], 0); dash.push(g);
+          }
+        });
+        [0, 90, 180, 270].forEach(d => {
+          for (let r = G.inOut + 3; r < G.outIn - 3; r += 10) dash.push(ringStripGeo(0.5, r, r + 5, d));
+          edge.push(ringStripGeo(0.4, G.inOut, G.outIn, d, 11.4), ringStripGeo(0.4, G.inOut, G.outIn, d, -11.4));
+          // zebra cross di ujung promenade (dalam & luar)
+          for (let k = -3; k <= 3; k++) {
+            dash.push(ringStripGeo(1.7, G.inIn + 1.5, G.inOut - 1.5, d, k * 3.2));
+            dash.push(ringStripGeo(1.7, G.outIn + 1.5, G.outOut - 1.5, d, k * 3.2));
+          }
+        });
+        edge.push(ringBandGeo(G.inIn + 0.4, G.inIn + 0.8, 0), ringBandGeo(G.inOut - 0.8, G.inOut - 0.4, G.roadHalf), ringBandGeo(G.outIn + 0.4, G.outIn + 0.8, G.roadHalf), ringBandGeo(G.outOut - 0.8, G.outOut - 0.4, 0));
+        ringFlat(mergeBoxGeos(dash), whiteMat, 0.16);
+        ringFlat(mergeBoxGeos(edge), goldLine, 0.16);
+      }
+
+      // ---- pohon kurma (digabung) ----
+      function ringPalm(B, mats, x, z, s, seed) {
+        const t1 = new THREE.CylinderGeometry(0.65 * s, 0.95 * s, 6 * s, 7); B.add(t1, mats.trunk, x, 3 * s, z, 0, true);
+        const t2 = new THREE.CylinderGeometry(0.45 * s, 0.65 * s, 6 * s, 7); t2.rotateZ(-0.07); B.add(t2, mats.trunk, x + 0.2 * s, 8.9 * s, z, seed, true);
+        const cy = 11.9 * s;
+        for (let f = 0; f < 7; f++) {
+          const a = f * Math.PI * 2 / 7 + seed;
+          const fr = new THREE.BoxGeometry(0.9 * s, 0.14 * s, 4.8 * s);
+          fr.translate(0, 0, 2.4 * s); fr.rotateX(0.42); fr.rotateY(a);
+          B.add(fr, mats.frond, x + 0.4 * s * Math.sin(seed), cy, z, 0, true);
+        }
+        const nut = new THREE.SphereGeometry(0.9 * s, 7, 5); B.add(nut, mats.date, x + 0.2 * s, cy - 0.6 * s, z, 0);
+        registerCircleCollider("Pohon Kurma", x, z, 1.1 * s);
+      }
+      function ringPalmMats() {
+        return {
+          trunk: new THREE.MeshStandardMaterial({ color: 0x6b4428, roughness: 0.9 }),
+          frond: new THREE.MeshStandardMaterial({ color: 0x2e6f40, roughness: 0.65, side: THREE.DoubleSide }),
+          date: new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 })
+        };
+      }
+
+      // ---- rumah warga bergaya Madinah (atap datar, mashrabiya, tangki air) ----
+      function ringHouses(B) {
+        const G = QBLayout.G;
+        const wallMats = [0xE8D3AE, 0xF2E8D5, 0xDCC29A, 0xEBDCC3].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+        const trimMats = [0xB96F4C, 0x247B69, 0x155E63, 0xC79A45].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+        const wood = new THREE.MeshStandardMaterial({ color: 0x5b3416, roughness: 0.75 });
+        const glass = new THREE.MeshStandardMaterial({ color: 0x1f3b4d, roughness: 0.2, metalness: 0.5 });
+        const tank = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
+        const rowR = 182;
+        const xs = [-92, -66, -40, 40, 66, 92];
+        const spots = [];
+        xs.forEach(v => {
+          if (!(v >= -62 && v <= -18)) spots.push({ x: v, z: -rowR, yaw: 0 });          // utara, menghadap selatan
+          if (Math.abs(v) > 45) spots.push({ x: v, z: rowR, yaw: Math.PI });           // selatan (sisi gerbang lapang), menghadap utara
+          spots.push({ x: rowR, z: v, yaw: -Math.PI / 2 });                              // timur, menghadap barat
+          spots.push({ x: -rowR, z: v, yaw: Math.PI / 2 });                              // barat, menghadap timur
+        });
+        const halteClear = (x, z) => QBLayout.halte.every(h => Math.hypot(h.x - x, h.z - z) > 24);
+        let idx = 0;
+        spots.forEach(f => {
+          if (!halteClear(f.x, f.z)) return;
+          const i = idx++;
+          const W = 22 + (i % 3) * 2, D = 17, two = (i % 3) !== 1, H = two ? 21 : 12.5;
+          const wm = wallMats[i % 4], tm = trimMats[(i + 1) % 4];
+          B.addL(f, new THREE.BoxGeometry(W, H, D), wm, 0, H / 2, 0, 0, true);
+          B.addL(f, new THREE.BoxGeometry(W + 0.8, 1.3, D + 0.8), tm, 0, H + 0.4, 0);
+          B.addL(f, new THREE.BoxGeometry(W + 0.3, 0.6, D + 0.3), tm, 0, 0.3, 0);
+          const fz = D / 2 + 0.12;
+          B.addL(f, new THREE.BoxGeometry(4.6, 8.0, 0.3), tm, -W / 2 + 5, 4.0, fz);
+          B.addL(f, new THREE.BoxGeometry(3.4, 7.2, 0.4), wood, -W / 2 + 5, 3.6, fz + 0.05);
+          B.addL(f, new THREE.BoxGeometry(6, 0.35, 2.6), tm, -W / 2 + 5, 8.5, fz + 1.2);
+          [2.5, W / 2 - 4].forEach(wx => {
+            B.addL(f, new THREE.BoxGeometry(3.4, 4.0, 0.3), wood, wx, 5.0, fz);
+            B.addL(f, new THREE.BoxGeometry(2.6, 3.2, 0.4), glass, wx, 5.0, fz + 0.05);
+          });
+          if (two) {
+            B.addL(f, new THREE.BoxGeometry(6.4, 5.0, 1.8), wood, 0, 15, fz + 0.9, 0, true);
+            [-W / 2 + 4, W / 2 - 4].forEach(wx => { B.addL(f, new THREE.BoxGeometry(3.0, 3.6, 0.4), glass, wx, 15, fz + 0.05); });
+          }
+          const tk = new THREE.CylinderGeometry(1.5, 1.5, 3.2, 12);
+          B.addL(f, tk, tank, W / 2 - 4, H + 2.6, -D / 2 + 4);
+          const side = Math.abs(Math.sin(f.yaw)) > 0.5;
+          registerBoxCollider("Rumah Warga " + (i + 1), f.x, f.z, side ? D : W, side ? W : D);
+        });
+      }
+
+      // ---- tembok kota + gerbang Bab Al-Madinah ----
+      function ringWallAndGate(B) {
+        const G = QBLayout.G;
+        const stone = new THREE.MeshStandardMaterial({ color: 0xD9BE96, roughness: 0.8 });
+        const stoneDark = new THREE.MeshStandardMaterial({ color: 0xC4A577, roughness: 0.85 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xD5A94F, metalness: 0.6, roughness: 0.3 });
+        const emerald = new THREE.MeshStandardMaterial({ color: 0x247B69, roughness: 0.45 });
+        const WR = G.H + 2, T = 4, WH = 14, gateHalf = 13;
+        const seg = (x0, z0, x1, z1) => {
+          const len = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, yaw = Math.atan2(x1 - x0, z1 - z0);
+          B.add(new THREE.BoxGeometry(T, WH, len), stone, cx, WH / 2, cz, yaw, true);
+          B.add(new THREE.BoxGeometry(T + 0.8, 1.0, len), stoneDark, cx, WH + 0.5, cz, yaw);
+          const n = Math.floor(len / 6);
+          for (let k = 0; k < n; k++) {
+            const t = (k + 0.5) / n;
+            B.add(new THREE.BoxGeometry(T, 2.4, 3), stone, x0 + (x1 - x0) * t, WH + 2.2, z0 + (z1 - z0) * t, yaw);
+          }
+          const minX = Math.min(x0, x1) - (Math.abs(z1 - z0) > 1 ? T / 2 : 0), maxX = Math.max(x0, x1) + (Math.abs(z1 - z0) > 1 ? T / 2 : 0);
+          const minZ = Math.min(z0, z1) - (Math.abs(x1 - x0) > 1 ? T / 2 : 0), maxZ = Math.max(z0, z1) + (Math.abs(x1 - x0) > 1 ? T / 2 : 0);
+          registerBoxCollider("Tembok Kota", (minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX, maxZ - minZ);
+        };
+        seg(-WR, -WR, WR, -WR);
+        seg(WR, -WR, WR, WR);
+        seg(-WR, -WR, -WR, WR);
+        seg(-WR, WR, -gateHalf - 5, WR);
+        seg(gateHalf + 5, WR, WR, WR);
+        // menara sudut
+        [[-WR, -WR], [WR, -WR], [WR, WR], [-WR, WR]].forEach(([x, z]) => {
+          B.add(new THREE.CylinderGeometry(7, 7.8, 22, 14), stone, x, 11, z, 0, true);
+          B.add(new THREE.CylinderGeometry(8.2, 8.2, 1.4, 14), stoneDark, x, 22.6, z, 0);
+          B.add(new THREE.ConeGeometry(6.4, 7, 14), emerald, x, 26.8, z, 0, true);
+          registerCircleCollider("Menara Tembok", x, z, 7.6);
+        });
+        // gerbang: dua menara, ambang atas tinggi (sinematik juara terlihat dari dalam kota)
+        [-1, 1].forEach(sx => {
+          const x = sx * (gateHalf + 5);
+          B.add(new THREE.BoxGeometry(10, 30, 10), stone, x, 15, WR, 0, true);
+          B.add(new THREE.BoxGeometry(11, 1.4, 11), gold, x, 30.7, WR, 0);
+          B.add(new THREE.SphereGeometry(4.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), emerald, x, 31.4, WR, 0, true);
+          B.add(new THREE.CylinderGeometry(0.25, 0.4, 3.2, 6), gold, x, 37, WR, 0);
+          registerBoxCollider("Menara Gerbang", x, WR, 10, 10);
+        });
+        B.add(new THREE.BoxGeometry(gateHalf * 2 + 2, 5, 7), stone, 0, 24.5, WR, 0, true);
+        B.add(new THREE.BoxGeometry(gateHalf * 2 + 2.4, 0.9, 7.4), gold, 0, 22.2, WR, 0);
+        B.add(new THREE.BoxGeometry(gateHalf * 2 + 2.4, 0.9, 7.4), gold, 0, 27.2, WR, 0);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(20, 3.4), new THREE.MeshBasicMaterial({ map: makeTextPlaque("بَابُ الْمَدِينَة · BAB AL-MADINAH", { bg: "#0b3b33", fg: "#FDE68A", border: "#D5A94F" }), side: THREE.DoubleSide }));
+        sign.position.set(0, 24.6, WR - 3.6); sign.rotation.y = Math.PI;
+        scene.add(sign);
+      }
+
+      // ---- stadion arena (tapal kuda terbuka ke arah pusat kota) ----
+      function ringStadium(B) {
+        const f0 = QBLayout.fac.arena, f = { x: f0.x, z: f0.z, yaw: f0.rot };
+        const seatA = new THREE.MeshStandardMaterial({ color: 0x247B69, roughness: 0.6 });
+        const seatB = new THREE.MeshStandardMaterial({ color: 0xD5A94F, roughness: 0.5 });
+        const conc = new THREE.MeshStandardMaterial({ color: 0xE7DCC8, roughness: 0.8 });
+        const pitch = new THREE.Mesh(new THREE.CircleGeometry(18, 48), new THREE.MeshStandardMaterial({ color: 0x4f9a55, roughness: 0.9 }));
+        pitch.rotation.x = -Math.PI / 2; pitch.position.set(f.x, 0.14, f.z); pitch.receiveShadow = true; scene.add(pitch);
+        const lines = new THREE.Mesh(new THREE.RingGeometry(9.4, 10, 48), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+        lines.rotation.x = -Math.PI / 2; lines.position.set(f.x, 0.17, f.z); scene.add(lines);
+        const step = 8;
+        for (let a = 52; a <= 308; a += step) {
+          for (let k = 0; k < 4; k++) {
+            const r = 21 + k * 2.6, h = 1.4 + k * 1.5;
+            const len = 2 * Math.PI * r * step / 360 + 0.25;
+            const lx = Math.sin(a * RD2R) * r, lz = Math.cos(a * RD2R) * r;
+            B.addL(f, new THREE.BoxGeometry(len, h, 2.6), (k % 2) ? seatB : seatA, lx, h / 2, lz, a * RD2R, k === 3);
+          }
+          const r = 32.2, lx = Math.sin(a * RD2R) * r, lz = Math.cos(a * RD2R) * r;
+          B.addL(f, new THREE.BoxGeometry(2 * Math.PI * r * step / 360 + 0.3, 9, 1.2), conc, lx, 4.5, lz, a * RD2R, true);
+          const w = l2w(f, Math.sin(a * RD2R) * 26.5, Math.cos(a * RD2R) * 26.5);
+          registerCircleCollider("Tribun Stadion", w[0], w[1], 6.4);
+        }
+        // tiang lampu stadion
+        [70, 150, 210, 290].forEach(a => {
+          const lx = Math.sin(a * RD2R) * 35, lz = Math.cos(a * RD2R) * 35;
+          B.addL(f, new THREE.CylinderGeometry(0.5, 0.7, 26, 8), conc, lx, 13, lz, 0, true);
+          B.addL(f, new THREE.BoxGeometry(5, 3, 0.8), new THREE.MeshStandardMaterial({ color: 0xfefce8, emissive: 0xfef08a, emissiveIntensity: 0.8 }), lx, 26.5, lz, a * RD2R);
+        });
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.8), new THREE.MeshBasicMaterial({ map: makeTextPlaque("⚡ STADION ARENA", { bg: "#0b3b33", fg: "#FDE68A", border: "#D5A94F" }), side: THREE.DoubleSide }));
+        const sp = l2w(f, 0, -32.9); sign.position.set(sp[0], 11.2, sp[1]); sign.rotation.y = f.yaw; scene.add(sign);
+      }
+
+      // ---- taman memori (pagar tanaman & lantai batu) ----
+      function ringMemoriGarden(B) {
+        const f0 = QBLayout.fac.memori, f = { x: f0.x, z: f0.z, yaw: f0.rot };
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStandardMaterial({ color: 0xE9DCC3, roughness: 0.7 }));
+        disc.rotation.x = -Math.PI / 2; disc.position.set(f.x, 0.13, f.z); disc.receiveShadow = true; scene.add(disc);
+        const hedge = new THREE.MeshStandardMaterial({ color: 0x3f7d4a, roughness: 0.85 });
+        const flowers = [0xec4899, 0xa855f7, 0xfacc15].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+        for (let a = 0; a < 360; a += 10) {
+          if (Math.abs(((a + 45) % 90) - 45) < 9) continue; // 4 pintu masuk (arah lokal 0/90/180/270)
+          const lx = Math.sin(a * RD2R) * 23, lz = Math.cos(a * RD2R) * 23;
+          B.addL(f, new THREE.BoxGeometry(4.2, 3.2, 2.2), hedge, lx, 1.6, lz, a * RD2R, true);
+          B.addL(f, new THREE.SphereGeometry(0.7, 6, 5), flowers[(a / 10) % 3], lx, 3.4, lz);
+          const w = l2w(f, lx, lz);
+          registerCircleCollider("Pagar Taman Memori", w[0], w[1], 2.2);
+        }
+        for (let a = 45; a < 360; a += 90) {
+          const lx = Math.sin(a * RD2R) * 15, lz = Math.cos(a * RD2R) * 15;
+          B.addL(f, new THREE.CylinderGeometry(2.4, 2.6, 1.0, 14), new THREE.MeshStandardMaterial({ color: 0xEDE3D0, roughness: 0.7 }), lx, 0.5, lz);
+          B.addL(f, new THREE.SphereGeometry(2.0, 10, 8), flowers[(a / 90 | 0) % 3], lx, 1.5, lz);
+          const w = l2w(f, lx, lz);
+          registerCircleCollider("Bunga Taman Memori", w[0], w[1], 2.6);
+        }
+      }
+
+      // ---- oasis (kolam, pasir, pohon kurma) ----
+      function ringOasis(B, palmMats) {
+        const o = QBLayout.fac.oasis;
+        const grass = new THREE.Mesh(new THREE.CircleGeometry(31, 48), new THREE.MeshStandardMaterial({ color: 0x6fae6d, roughness: 0.9 }));
+        grass.rotation.x = -Math.PI / 2; grass.position.set(o.x, 0.08, o.z); grass.receiveShadow = true; scene.add(grass);
+        const rim = new THREE.Mesh(new THREE.RingGeometry(o.r - 0.4, o.r + 2.8, 48), new THREE.MeshStandardMaterial({ color: 0xe6cf9f, roughness: 0.9 }));
+        rim.rotation.x = -Math.PI / 2; rim.position.set(o.x, 0.12, o.z); scene.add(rim);
+        const water = new THREE.Mesh(new THREE.CircleGeometry(o.r, 48), new THREE.MeshStandardMaterial({ color: 0x2aa7c9, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.92 }));
+        water.rotation.x = -Math.PI / 2; water.position.set(o.x, 0.2, o.z); scene.add(water);
+        registerCircleCollider("Kolam Oasis", o.x, o.z, o.r - 0.5);
+        const rock = new THREE.MeshStandardMaterial({ color: 0x9c8466, roughness: 0.95 });
+        for (let a = 15; a < 360; a += 40) {
+          const p = [o.x + Math.sin(a * RD2R) * (o.r + 1.2), o.z + Math.cos(a * RD2R) * (o.r + 1.2)];
+          const g = new THREE.DodecahedronGeometry(1.3 + (a % 3) * 0.3); B.add(g, rock, p[0], 0.6, p[1], a);
+        }
+        for (let a = 0; a < 360; a += 45) {
+          const r = 24 + (a % 90 ? 3 : 0);
+          const x = o.x + Math.sin(a * RD2R) * r, z = o.z + Math.cos(a * RD2R) * r;
+          if (Math.hypot(x - QBLayout.books()[3].x, z - QBLayout.books()[3].z) < 6) continue;
+          ringPalm(B, palmMats, x, z, 2.1 + (a % 3) * 0.1, a);
+        }
+      }
+
+      // ---- souq (pasar beratap kain) ----
+      function ringSouq(B) {
+        const s = QBLayout.fac.souq, yaw = Math.atan2(-s.x, -s.z);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(52, 52), new THREE.MeshStandardMaterial({ color: 0xEAD7B2, roughness: 0.75 }));
+        floor.rotation.x = -Math.PI / 2; floor.rotation.z = yaw; floor.position.set(s.x, 0.13, s.z); floor.receiveShadow = true; scene.add(floor);
+        const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+        const cols = [0x247B69, 0xB96F4C, 0xD5A94F, 0x155E63, 0x9d174d].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, side: THREE.DoubleSide }));
+        const white = new THREE.MeshStandardMaterial({ color: 0xF8F1E2, roughness: 0.55, side: THREE.DoubleSide });
+        const goods = [0xd97706, 0x65a30d, 0xb91c1c, 0x92400e, 0xfacc15].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+        let n = 0;
+        [-15, 0, 15].forEach(gx => [-15, 0, 15].forEach(gz => {
+          const p = l2w({ x: s.x, z: s.z, yaw }, gx, gz), f = { x: p[0], z: p[1], yaw }, i = n++;
+          B.addL(f, new THREE.BoxGeometry(9, 3.4, 3), wood, 0, 1.7, 1.6, 0, true);
+          for (let k = 0; k < 4; k++) B.addL(f, new THREE.CylinderGeometry(0.75, 0.6, 0.9, 10), goods[(i + k) % 5], -3.3 + k * 2.2, 3.85, 1.6);
+          [[-4.3, 2.8], [4.3, 2.8], [-4.3, -2.8], [4.3, -2.8]].forEach(([x, z]) => B.addL(f, new THREE.CylinderGeometry(0.18, 0.18, 9.4, 6), wood, x, 4.7, z));
+          for (let k = 0; k < 5; k++) {
+            const st = new THREE.BoxGeometry(1.9, 0.2, 7.2); st.rotateX(-0.22);
+            B.addL(f, st, k % 2 ? white : cols[i % 5], -3.8 + k * 1.9, 9.3, 0, 0, k === 2);
+          }
+          B.addL(f, new THREE.BoxGeometry(9, 4.5, 0.25), cols[(i + 2) % 5], 0, 6.4, -2.9);
+          registerOBoxCollider("Kios Souq " + (i + 1), f.x, f.z, 9, 6.2, yaw);
+        }));
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), new THREE.MeshBasicMaterial({ map: makeTextPlaque("🧺 SOUQ MADINAH", { bg: "#7c2d12", fg: "#FDE68A", border: "#D5A94F" }), side: THREE.DoubleSide }));
+        const sp = l2w({ x: s.x, z: s.z, yaw }, 0, 26); sign.position.set(sp[0], 7, sp[1]); sign.rotation.y = yaw; scene.add(sign);
+        [-6.5, 6.5].forEach(lx => { const q = l2w({ x: s.x, z: s.z, yaw }, lx, 26); B.add(new THREE.CylinderGeometry(0.3, 0.3, 8, 6), wood, q[0], 4, q[1], 0); registerCircleCollider("Tiang Papan Souq", q[0], q[1], 0.5); });
+      }
+
+      // ---- halte bus (titik pindah cepat) ----
+      function ringHalte(B) {
+        const roof = new THREE.MeshStandardMaterial({ color: 0x155E63, roughness: 0.45 });
+        const steel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.35 });
+        const pane = new THREE.MeshStandardMaterial({ color: 0xbfe3f2, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.45 });
+        const seat = new THREE.MeshStandardMaterial({ color: 0xD5A94F, roughness: 0.5 });
+        const tex = makeTextPlaque("🚌 HALTE", { bg: "#155E63", fg: "#FFFFFF", border: "#D5A94F" });
+        QBLayout.halte.forEach(h => {
+          const f = { x: h.x, z: h.z, yaw: h.rot };
+          B.addL(f, new THREE.BoxGeometry(13, 0.5, 5.6), roof, 0, 9.8, 0, 0, true);
+          [[-6, -2.2], [6, -2.2], [-6, 2.2], [6, 2.2]].forEach(([x, z]) => B.addL(f, new THREE.CylinderGeometry(0.22, 0.22, 9.6, 8), steel, x, 4.8, z));
+          B.addL(f, new THREE.BoxGeometry(12, 6.4, 0.2), pane, 0, 4.6, -2.3);
+          B.addL(f, new THREE.BoxGeometry(9, 0.5, 1.7), seat, 0, 2.2, -1.2);
+          [-3.8, 3.8].forEach(x => B.addL(f, new THREE.BoxGeometry(0.3, 2.0, 1.2), steel, x, 1.0, -1.3));
+          const sg = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.3), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+          const sp = l2w(f, 0, 2.9); sg.position.set(sp[0], 10.9, sp[1]); sg.rotation.y = f.yaw; scene.add(sg);
+          const b = l2w(f, 0, -1.6);
+          registerOBoxCollider(h.name, b[0], b[1], 12.4, 2.6, f.yaw);
+          [[-6, 2.2], [6, 2.2]].forEach(([x, z]) => { const q = l2w(f, x, z); registerCircleCollider(h.name + " tiang", q[0], q[1], 0.4); });
+        });
+      }
+
+      // ---- lampu jalan, bangku, kolam alun-alun ----
+      function ringStreetFurniture(B) {
+        const G = QBLayout.G, pol = QBLayout.pol;
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xD5A94F, metalness: 0.8, roughness: 0.25 });
+        const lanternMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.75 });
+        const spokeFree = (x, z, m) => Math.abs(x) > m && Math.abs(z) > m;
+        const halteFree = (x, z) => QBLayout.halte.every(h => Math.hypot(h.x - x, h.z - z) > 9);
+        const lamp = (x, z) => {
+          const s = 1.7;
+          B.add(new THREE.CylinderGeometry(0.45 * s, 0.58 * s, 0.6 * s, 8), goldMat, x, 0.3 * s, z, 0);
+          B.add(new THREE.CylinderGeometry(0.17 * s, 0.26 * s, 7.2 * s, 8), poleMat, x, 3.9 * s, z, 0, true);
+          B.add(new THREE.BoxGeometry(1.1 * s, 1.35 * s, 1.1 * s), lanternMat, x, 7.6 * s, z, 0);
+          B.add(new THREE.ConeGeometry(0.85 * s, 0.7 * s, 6), goldMat, x, 8.4 * s, z, 0);
+          registerCircleCollider("Tiang Lentera", x, z, 0.9);
+        };
+        [[G.inIn - 2.5, 30], [G.inOut + 2.5, 15], [G.outIn - 2.5, 12], [G.outOut + 2.5, 10]].forEach(([r, step]) => {
+          for (let a = step / 2; a < 360; a += step) {
+            const p = pol(r, a);
+            if (spokeFree(p[0], p[1], 15) && halteFree(p[0], p[1])) lamp(p[0], p[1]);
+          }
+        });
+        // bangku taman menghadap masjid
+        const benchWood = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 });
+        [22, 72, 200, 288, 340].forEach(a => {
+          const p = pol(52, a), f = { x: p[0], z: p[1], yaw: Math.atan2(-p[0], -p[1]) };
+          B.addL(f, new THREE.BoxGeometry(7, 0.5, 2.2), benchWood, 0, 1.7, 0, 0, true);
+          B.addL(f, new THREE.BoxGeometry(7, 2.0, 0.35), benchWood, 0, 2.9, -1.0);
+          [-3, 3].forEach(x => B.addL(f, new THREE.BoxGeometry(0.4, 1.6, 2.0), poleMat, x, 0.8, 0));
+          registerOBoxCollider("Bangku Taman", f.x, f.z, 7, 2.4, f.yaw);
+        });
+        // dua kolam pantul di depan masjid
+        const stone = new THREE.MeshStandardMaterial({ color: 0xEDE3D0, roughness: 0.6 });
+        const water = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.1, metalness: 0.3 });
+        [-18, 18].forEach(x => {
+          B.add(new THREE.CylinderGeometry(4.8, 5.0, 1.1, 28), stone, x, 0.55, 31, 0, true);
+          B.add(new THREE.CylinderGeometry(4.2, 4.2, 0.2, 28), water, x, 1.05, 31, 0);
+          B.add(new THREE.CylinderGeometry(0.5, 0.7, 3.2, 10), stone, x, 1.6, 31, 0);
+          registerCircleCollider("Kolam Alun-Alun", x, 31, 5.0);
+        });
+      }
+
+      function buildRingCity() {
+        const B = ringBatch();
+        const palmMats = ringPalmMats();
+        buildRingGround();
+        buildGrandMosque(0, 0, 1.25);
+        ringWallAndGate(B);
+        ringHouses(B);
+        ringStadium(B);
+        ringMemoriGarden(B);
+        ringOasis(B, palmMats);
+        ringSouq(B);
+        ringHalte(B);
+        ringStreetFurniture(B);
+        // pohon kurma: diagonal taman lingkar, sepanjang penghubung, gerbang
+        const pol = QBLayout.pol;
+        const palmAt = (x, z, s, seed) => ringPalm(B, palmMats, x, z, s, seed);
+        [45, 135, 225, 315].forEach(d => {
+          [[98, 0], [128, 0], [113, -8], [113, 8]].forEach(([r, da], k) => { const p = pol(r, d + da); palmAt(p[0], p[1], 2.0 + (k % 2) * 0.2, d + k); });
+        });
+        [0, 90, 180, 270].forEach(d => {
+          [100, 125].forEach(r => [-1, 1].forEach(s => {
+            const off = Math.asin(22 / r) / RD2R * s, p = pol(r, d + off);
+            palmAt(p[0], p[1], 1.9, d + r + s);
+          }));
+        });
+        [[-28, 176], [-28, 190], [28, 190]].forEach(([x, z], k) => palmAt(x, z, 2.0, k));
+        const meshes = B.flush(scene);
+        return meshes.length;
+      }
+
+      function buildGrandMosque(mcx, mcz, msc) {
+        // Grand Mosque Baitul Qur'an at northern horizon (x=0, z=-105); kota melingkar: di pusat kota
+        const MX = mcx || 0, MZ = (typeof mcz === "number") ? mcz : -105, MS = msc || 1;
         const mosque = new THREE.Group();
-        mosque.position.set(0, 0, -105);
+        mosque.position.set(MX, 0, MZ);
+        mosque.scale.setScalar(MS);
 
         const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xEDE3D0, roughness: 0.55 });
         const sandstoneMat = new THREE.MeshStandardMaterial({ color: 0xD9BE96, roughness: 0.65 });
@@ -10859,9 +11548,9 @@ ${errMsg}`);
         scene.add(mosque);
 
         // Register Mosque Colliders (Preserved exact coordinates)
-        registerBoxCollider("Masjid Agung Baitul Qur'an", 0, -105, 42, 32);
+        registerBoxCollider("Masjid Agung Baitul Qur'an", MX, MZ, 42 * MS, 32 * MS);
         minOffsets.forEach((pos, idx) => {
-          registerCircleCollider("Menara Masjid " + (idx + 1), pos[0], -105 + pos[1], 3.2);
+          registerCircleCollider("Menara Masjid " + (idx + 1), MX + pos[0] * MS, MZ + pos[1] * MS, 3.2 * MS);
         });
       }
 
@@ -11074,7 +11763,7 @@ ${errMsg}`);
         const accent = (typeof b.color === "number") ? b.color : 0x247B69;
         const group = new THREE.Group();
         group.position.set(b.posX, 0, b.posZ);
-        if (b.facing === "n") group.rotation.y = Math.PI; // v7: pintu & papan nama menghadap alun-alun
+        group.rotation.y = academyYaw(b); // v7: pintu & papan nama menghadap alun-alun
 
         const hexColorStr = "#" + accent.toString(16).padStart(6, '0');
 
@@ -11240,7 +11929,10 @@ ${errMsg}`);
 
         const active = ContentManager.isBuildingActive(b);
         group.visible = active;
-        const collider = registerBoxCollider(getBuildingDisplayName(b) || b.name, b.posX, b.posZ, 17, 17);
+        const yaw = academyYaw(b);
+        const collider = (Math.abs(Math.sin(yaw * 2)) > 0.01)
+          ? registerOBoxCollider(getBuildingDisplayName(b) || b.name, b.posX, b.posZ, 17, 17, yaw)
+          : registerBoxCollider(getBuildingDisplayName(b) || b.name, b.posX, b.posZ, 17, 17);
         collider.buildingId = b.id;
         collider.disabled = !active;
         academyMeta[b.id] = { group, collider, slot: b.slot, style, color: accent };
@@ -11248,6 +11940,7 @@ ${errMsg}`);
         return academyMeta[b.id];
       }
 
+      function academyYaw(b) { return (typeof b.rotY === "number") ? b.rotY : (b.facing === "n" ? Math.PI : 0); }
       function build5Academies() {
         Object.values(GAME_DATA.buildings).forEach(b => buildAcademy(b));
       }
@@ -11258,7 +11951,7 @@ ${errMsg}`);
         Object.values(GAME_DATA.buildings).forEach(b => {
           let meta = academyMeta[b.id];
           const accent = (typeof b.color === "number") ? b.color : 0x247B69;
-          const needsRebuild = meta && (meta.slot !== b.slot || meta.style !== (b.style || "academy") || meta.color !== accent || (meta.group && Math.abs(meta.group.rotation.y - (b.facing === "n" ? Math.PI : 0)) > 0.01));
+          const needsRebuild = meta && (meta.slot !== b.slot || meta.style !== (b.style || "academy") || meta.color !== accent || (meta.group && Math.abs(meta.group.rotation.y - academyYaw(b)) > 0.01));
           if (needsRebuild) {
             scene.remove(meta.group);
             disposeObject3D(meta.group, true);
@@ -11776,7 +12469,7 @@ ${errMsg}`);
           }
         }
         // 9. Tajwid Books
-        const books = [[14, 12], [-32, -22], [12, 36], [-55, 42], [32, -14]];
+        const books = QBLayout.bookXZ();
         for (let i = 0; i < books.length; i++) {
           if (Math.hypot(x - books[i][0], z - books[i][1]) < 3.0 + fp) return false;
         }
@@ -11911,7 +12604,35 @@ ${errMsg}`);
       }
 
       // --- NPC SPAWN VALIDATION SYSTEM ---
+      // Kota melingkar: titik aman = di dalam tembok, tidak di aspal, tidak menabrak benda/gedung/pintu/kitab/warga
+      function ringSpotClear(x, z, fp, skipNpcId) {
+        const G = QBLayout.G;
+        if (!QBLayout.inBounds(x, z, fp + 2)) return false;
+        const r = Math.hypot(x, z);
+        if ((r > G.inIn - fp && r < G.inOut + fp) || (r > G.outIn - fp && r < G.outOut + fp)) return false;
+        if (r >= G.inOut && r <= G.outIn && (Math.abs(x) < G.roadHalf + fp || Math.abs(z) < G.roadHalf + fp)) return false;
+        for (const c of worldColliders) {
+          if (!c || c.disabled || c.vehicle) continue;
+          const nm = String(c.name || "");
+          if (nm.indexOf("NPC ") === 0 || nm.indexOf("Ornamen ") === 0) continue;
+          if (c.type === "obox") { if (oboxInside(c, x, z, fp)) return false; continue; }
+          if (c.type === "circle") { if (Math.hypot(x - c.x, z - c.z) < c.radius + fp) return false; }
+          else if (x > c.minX - fp && x < c.maxX + fp && z > c.minZ - fp && z < c.maxZ + fp) return false;
+        }
+        if (typeof GAME_DATA !== "undefined" && GAME_DATA.buildings) {
+          for (const b of Object.values(GAME_DATA.buildings)) {
+            if (b.doorX !== undefined && Math.hypot(x - b.doorX, z - b.doorZ) < 4.2 + fp) return false;
+          }
+        }
+        if (QBLayout.bookXZ().some(bk => Math.hypot(x - bk[0], z - bk[1]) < 2.8 + fp)) return false;
+        if (typeof NPC_DATA !== "undefined" && NPC_DATA.some(n => n.id !== skipNpcId && Math.hypot(x - n.posX, z - n.posZ) < 3.2 + fp)) return false;
+        if (QBLayout.spawn.some(sp => Math.hypot(x - sp.x, z - sp.z) < 3.5 + fp)) return false;
+        if (QBLayout.halte.some(h => Math.hypot(x - h.tp[0], z - h.tp[1]) < 3 + fp)) return false;
+        return true;
+      }
+
       function isNpcSpawnPositionClear(x, z, npcId) {
+        if (QBLayout.ring) return ringSpotClear(x, z, 2.0, npcId);
         const margin = 2.0;
         // 1. Check Buildings (17x17 with entrance doors)
         if (typeof GAME_DATA !== "undefined" && GAME_DATA.buildings) {
@@ -12323,6 +13044,17 @@ ${errMsg}`);
           { kind: "van", name: "Mobil Kurma", body: 0xFFFFFF, stripe: 0x92400E, roof: 0x92400E, len: 8.2, wid: 3.8, h: 2.9 },
           { kind: "sedan", name: "Mobil Warga", body: 0x0F766E, stripe: 0xEDE3D0, roof: 0xEDE3D0, len: 7.0, wid: 3.5, h: 1.5 }
         ],
+        // kota melingkar: ukuran nyata (×1,5): sedan ±4,5 m, bus ±11 m, tinggi sedan setara bahu orang dewasa
+        qurani_ring: [
+          { kind: "bus", name: "Bus Kota", body: 0xF5EEDC, stripe: 0x247B69, roof: 0xD5A94F, len: 26.7, wid: 6.1, h: 6.5, scale: 1.5, cruise: 13 },
+          { kind: "sedan", name: "Mobil Warga", body: 0x0F766E, stripe: 0xEDE3D0, roof: 0xEDE3D0, len: 10.8, wid: 4.3, h: 1.5, scale: 1.5, cruise: 17 },
+          { kind: "van", name: "Mobil Kurma", body: 0xFFFFFF, stripe: 0x92400E, roof: 0x92400E, len: 12, wid: 4.7, h: 3.7, scale: 1.5, cruise: 15 },
+          { kind: "sedan", name: "Mobil Biru", body: 0x1D4ED8, stripe: 0xEDE3D0, roof: 0xE2E8F0, len: 10.8, wid: 4.3, h: 1.5, scale: 1.5, cruise: 17 },
+          { kind: "sedan", name: "Taksi Kota", body: 0xD5A94F, stripe: 0x155E63, roof: 0x155E63, len: 11, wid: 4.4, h: 1.5, sign: 0x247B69, scale: 1.5, cruise: 16 },
+          { kind: "sedan", name: "Mobil Merah", body: 0xB91C1C, stripe: 0xF8FAFC, roof: 0xB91C1C, len: 10.8, wid: 4.3, h: 1.5, scale: 1.5, cruise: 17 },
+          { kind: "van", name: "Ambulans Kota", body: 0xF8FAFC, stripe: 0xDC2626, roof: 0xDC2626, len: 12, wid: 4.7, h: 3.7, scale: 1.5, cruise: 15 },
+          { kind: "sedan", name: "Mobil Pasir", body: 0xC2A27A, stripe: 0x5B3416, roof: 0x5B3416, len: 10.8, wid: 4.3, h: 1.5, scale: 1.5, cruise: 17 }
+        ],
         sekolah: [
           { kind: "bus", name: "Bus Sekolah", body: 0xFACC15, stripe: 0x1F2937, roof: 0xFDE68A, len: 11.5, wid: 4.2, h: 3.4 },
           { kind: "van", name: "Angkot", body: 0x2563EB, stripe: 0xF8FAFC, roof: 0x1D4ED8, len: 8.0, wid: 3.7, h: 2.6 },
@@ -12428,7 +13160,9 @@ ${errMsg}`);
         for (let i = 0; i < worldColliders.length; i++) {
           const c = worldColliders[i];
           if (c.disabled || c.vehicle) continue;
-          if (c.type === "box") {
+          if (c.type === "obox") {
+            if (oboxInside(c, x, z, r)) return true;
+          } else if (c.type === "box") {
             if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return true;
           } else if (c.type === "circle") {
             if (Math.hypot(x - c.x, z - c.z) < c.radius + r) return true;
@@ -12456,6 +13190,7 @@ ${errMsg}`);
       }
       // Posisi & arah pada jarak u sepanjang rute (lajur keluar → putar balik → lajur masuk → putar balik)
       function routePoint(rt, u, out) {
+        if (rt.path) return pathPoint(rt, u, out);
         const A = rt.A, C = Math.PI * TURN_R, d = rt.d, n = rt.n;
         u = ((u % rt.len) + rt.len) % rt.len;
         let sv, lat, tx, tz, turn = false;
@@ -12472,6 +13207,83 @@ ${errMsg}`);
         }
         out.x = d.x * sv + n.x * lat; out.z = d.z * sv + n.z * lat; out.yaw = Math.atan2(tx, tz); out.turn = turn;
         return out;
+      }
+      // ---------- Rute jalan lingkar (polyline halus; lajur kiri seperti di Indonesia) ----------
+      // Searah jarum jam memakai lajur luar (r+6), berlawanan memakai lajur dalam (r−6).
+      function pathSample(rt, u, o) {
+        const L = rt.len, cum = rt.cum, xs = rt.xs, zs = rt.zs;
+        u = ((u % L) + L) % L;
+        let lo = 0, hi = cum.length - 1;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= u) lo = mid; else hi = mid; }
+        const t = (u - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]);
+        o.x = xs[lo] + (xs[hi] - xs[lo]) * t; o.z = zs[lo] + (zs[hi] - zs[lo]) * t;
+        return o;
+      }
+      const _pa = {}, _pb = {}, _pc = {};
+      function pathPoint(rt, u, out) {
+        pathSample(rt, u, out);
+        pathSample(rt, u - 2.5, _pa); pathSample(rt, u + 2.5, _pb);
+        out.yaw = Math.atan2(_pb.x - _pa.x, _pb.z - _pa.z);
+        pathSample(rt, u + 12, _pc);
+        const yaw2 = Math.atan2(_pc.x - _pb.x, _pc.z - _pb.z);
+        out.turn = Math.abs(wrapAngle(yaw2 - out.yaw)) > 0.22;
+        return out;
+      }
+      function makePathRoute(id, segs) {
+        const pol = QBLayout.pol, raw = [];
+        segs.forEach(sg => {
+          if (sg.arc) {
+            const [R, a0, a1] = sg.arc, n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * Math.PI / 180 * R / 1.5));
+            for (let i = 0; i < n; i++) { const p = pol(R, a0 + (a1 - a0) * i / n); raw.push(p); }
+          } else {
+            const [x0, z0, x1, z1] = sg.line, n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.5));
+            for (let i = 0; i < n; i++) raw.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n]);
+          }
+        });
+        // haluskan tikungan (rata-rata bergerak, rute tertutup)
+        let pts = raw;
+        for (let pass = 0; pass < 3; pass++) {
+          const N = pts.length, W = 4, out = [];
+          for (let i = 0; i < N; i++) {
+            let sx = 0, sz = 0;
+            for (let k = -W; k <= W; k++) { const q = pts[(i + k + N) % N]; sx += q[0]; sz += q[1]; }
+            out.push([sx / (2 * W + 1), sz / (2 * W + 1)]);
+          }
+          pts = out;
+        }
+        const N = pts.length, xs = new Float32Array(N + 1), zs = new Float32Array(N + 1), cum = new Float32Array(N + 1);
+        for (let i = 0; i <= N; i++) { const q = pts[i % N]; xs[i] = q[0]; zs[i] = q[1]; if (i) cum[i] = cum[i - 1] + Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]); }
+        return { id, path: true, xs, zs, cum, len: cum[N], stops: [] };
+      }
+      function ringRoutes() {
+        const G = QBLayout.G, oc = G.outR + G.lane, oa = G.outR - G.lane, ic = G.inR + G.lane;
+        const as = (r) => Math.asin(G.lane / r) * 180 / Math.PI;           // sudut lajur ±6 di jari-jari r
+        const zo = Math.sqrt(oc * oc - 36), zi = Math.sqrt(ic * ic - 36);  // ujung jalan penghubung
+        const routes = [
+          makePathRoute(0, [{ arc: [oc, 0, 360] }]),                                   // R1 luar, searah jarum jam
+          makePathRoute(1, [{ arc: [oa, 360, 0] }]),                                   // R2 luar, berlawanan
+          makePathRoute(2, [{ arc: [ic, 0, 360] }]),                                   // R3 dalam, searah jarum jam
+          makePathRoute(3, [                                                           // R5 lewat penghubung selatan
+            { line: [-6, zo, -6, zi] }, { arc: [ic, 180 + as(ic), 540 - as(ic)] },
+            { line: [6, zi, 6, zo] }, { arc: [oc, 180 - as(oc), 540 + as(oc)] }]),
+          makePathRoute(4, [                                                           // R6 timur → barat
+            { arc: [oc, 270 - as(oc), 450 + as(oc)] }, { line: [zo, 6, zi, 6] },
+            { arc: [ic, 90 + as(ic), 270 - as(ic)] }, { line: [-zi, 6, -zo, 6] }]),
+          makePathRoute(5, [                                                           // R7 utara → selatan
+            { line: [6, -zo, 6, -zi] }, { arc: [ic, as(ic), 180 - as(ic)] },
+            { line: [6, zi, 6, zo] }, { arc: [oc, 180 - as(oc), 360 + as(oc)] }])
+        ];
+        // halte bus: titik rute terdekat (≤ 25 satuan) menjadi tempat berhenti
+        routes.forEach(rt => {
+          const n = rt.cum.length - 1;
+          QBLayout.halte.forEach(h => {
+            let best = -1, bd = 25;
+            for (let i = 0; i < n; i++) { const d = Math.hypot(rt.xs[i] - h.x, rt.zs[i] - h.z); if (d < bd) { bd = d; best = i; } }
+            if (best >= 0) rt.stops.push(rt.cum[best]);
+          });
+          rt.stops.sort((a, b) => a - b);
+        });
+        return routes;
       }
       function makeBirds() {
         const grp = new THREE.Group();
@@ -12494,6 +13306,7 @@ ${errMsg}`);
       function buildTraffic() {
         if (!scene || traffic.built) return;
         traffic.built = true;
+        if (QBLayout.ring) { buildRingTraffic(); return; }
         traffic.routes = computeRoutes();
         const types = VEHICLE_TYPES[IS_SEKOLAH ? "sekolah" : "qurani"];
         let ti = 0;
@@ -12513,6 +13326,37 @@ ${errMsg}`);
         traffic.birds = makeBirds();
         traffic.vehicles.forEach(v => placeVehicle(v, 0));
       }
+      function buildRingTraffic() {
+        traffic.routes = ringRoutes();
+        const types = VEHICLE_TYPES.qurani_ring;
+        // [rute, tipe]: bus di jalan lingkar luar (melewati 4 halte)
+        const plan = [[0, 0], [0, 1], [1, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 7]];
+        plan.forEach(([ri, ti]) => {
+          const rt = traffic.routes[ri], t = types[ti], s = t.scale || 1;
+          const mesh = makeVehicle(t);
+          mesh.scale.setScalar(s);
+          mesh.userData.R *= s;
+          scene.add(mesh);
+          const L = t.len * s, hw = t.wid * s / 2;
+          const nC = Math.max(2, Math.ceil(L / (hw * 1.8)));
+          const cols = [];
+          for (let c = 0; c < nC; c++) { const col = registerCircleCollider("Kendaraan " + t.name, 9999, 9999, hw + 0.15); col.vehicle = true; cols.push(col); }
+          // posisi awal: cari titik rute yang jauh dari kendaraan lain
+          let u0 = 0, bestGap = -1;
+          for (let k = 0; k < 24; k++) {
+            const u = (k / 24 + ri * 0.13) * rt.len, q = pathSample(rt, u, {});
+            let gap = Infinity;
+            traffic.vehicles.forEach(o => { gap = Math.min(gap, Math.hypot(o.pt.x - q.x, o.pt.z - q.z)); });
+            if (gap > bestGap) { bestGap = gap; u0 = u; }
+            if (gap > 70) break;
+          }
+          const v = { mesh, route: rt, u: u0, speed: 0, cruise: t.cruise || 15, half: L / 2, hw, cols, wait: 0, waitPlayer: 0, ignoreCars: 0, pt: {},
+            bus: t.kind === "bus", dwell: 0, lastStop: -1, reach: 13, acc: 5 };
+          traffic.vehicles.push(v);
+          placeVehicle(v, 0);
+        });
+        traffic.birds = makeBirds();
+      }
       function placeVehicle(v, dist) {
         routePoint(v.route, v.u, v.pt);
         v.mesh.position.set(v.pt.x, 0.02, v.pt.z);
@@ -12525,7 +13369,7 @@ ${errMsg}`);
       }
       // Ulang hitung rute bila gedung dipindah/diubah guru
       function rerouteTraffic() {
-        if (!traffic.built) return;
+        if (!traffic.built || QBLayout.ring) return; // jalan lingkar tidak terhalang gedung
         const key = rs => rs.map(r => r.id + ":" + r.s1.toFixed(1)).join("|");
         if (key(computeRoutes()) === key(traffic.routes)) return; // jalan tidak berubah: kendaraan tetap melaju
         const old = traffic.vehicles.slice();
@@ -12558,19 +13402,32 @@ ${errMsg}`);
           for (let j = 0; j < playersRuntime.length; j++) {
             const p = playersRuntime[j];
             if (!p || !p.position || (p.mesh && !p.mesh.visible)) continue;
-            if (obstacleAhead(v, p.position.x, p.position.z, 1.6, 6.5) || Math.hypot(p.position.x - v.pt.x, p.position.z - v.pt.z) < v.half + 0.6 && obstacleAhead(v, p.position.x, p.position.z, 2.6, 2)) { stopPlayer = true; break; }
+            if (obstacleAhead(v, p.position.x, p.position.z, 1.6, v.reach || 6.5) || Math.hypot(p.position.x - v.pt.x, p.position.z - v.pt.z) < v.half + 0.6 && obstacleAhead(v, p.position.x, p.position.z, 2.6, 2)) { stopPlayer = true; break; }
           }
-          if (!stopPlayer) for (let j = 0; j < npcs3DList.length; j++) { const m = npcs3DList[j]; if (m && obstacleAhead(v, m.position.x, m.position.z, 1.4, 5)) { stopOther = true; break; } }
+          if (!stopPlayer) for (let j = 0; j < npcs3DList.length; j++) { const m = npcs3DList[j]; if (m && obstacleAhead(v, m.position.x, m.position.z, 1.4, v.reach ? v.reach - 3 : 5)) { stopOther = true; break; } }
           if (!stopPlayer && !stopOther && v.ignoreCars <= 0) {
-            for (let j = 0; j < vs.length; j++) { if (j === i) continue; const o = vs[j]; if (obstacleAhead(v, o.pt.x, o.pt.z, o.hw * 0.8, o.half + 3)) { stopOther = true; break; } }
+            for (let j = 0; j < vs.length; j++) { if (j === i) continue; const o = vs[j]; if (obstacleAhead(v, o.pt.x, o.pt.z, o.hw * 0.8, o.half + (v.reach ? 6 : 3))) { stopOther = true; break; } }
           }
           const stop = stopPlayer || stopOther;
           v.wait = stop ? v.wait + delta : 0;
           v.waitPlayer = stopPlayer ? v.waitPlayer + delta : 0;
           if (v.ignoreCars > 0) v.ignoreCars -= delta;
           else if (stopOther && !stopPlayer && v.wait > 4) { v.ignoreCars = 2.5; v.wait = 0; } // cegah saling menunggu
-          const target = stop ? 0 : (v.pt.turn ? v.cruise * 0.55 : v.cruise);
-          const acc = target < v.speed ? 14 : 3.2;
+          let target = stop ? 0 : (v.pt.turn ? v.cruise * 0.55 : v.cruise);
+          if (v.bus && v.route.stops.length) {
+            // bus berhenti ±3 detik di setiap halte
+            if (v.dwell > 0) { v.dwell -= delta; target = 0; }
+            else {
+              const L = v.route.len;
+              v.route.stops.forEach((su, si) => {
+                const d = ((su - v.u) % L + L) % L;
+                if (si === v.lastStop) return;
+                if (d < 0.6) { v.dwell = 3; v.lastStop = si; target = 0; }
+                else if (d < 40) target = Math.min(target, Math.max(1.5, Math.sqrt(2 * 4 * d)));
+              });
+            }
+          }
+          const acc = target < v.speed ? 14 : (v.acc || 3.2);
           v.speed += Math.max(-acc * delta, Math.min(acc * delta, target - v.speed));
           if (v.speed < 0.02 && stop) v.speed = 0;
           const dist = v.speed * delta;
@@ -12593,10 +13450,11 @@ ${errMsg}`);
           const bs = traffic.birds.userData.birds;
           for (let i = 0; i < bs.length; i++) {
             const b = bs[i], u = b.userData;
-            const R = u.flock ? 70 : 52, sp = u.flock ? -0.11 : 0.14, cx = u.flock ? -20 : 25, cz = u.flock ? 30 : -25;
+            const BS = QBLayout.ring ? 2 : 1;
+            const R = (u.flock ? 70 : 52) * BS, sp = (u.flock ? -0.11 : 0.14) / BS, cx = (u.flock ? -20 : 25) * BS, cz = (u.flock ? 30 : -25) * BS;
             const a = elapsed * sp + u.k * 0.09 * (u.flock ? -1 : 1);
             const rr = R + (u.k % 3) * 3.5;
-            b.position.set(cx + Math.cos(a) * rr, 34 + (u.k % 4) * 1.6 + Math.sin(elapsed * 0.8 + u.ph) * 1.2, cz + Math.sin(a) * rr);
+            b.position.set(cx + Math.cos(a) * rr, 34 * (QBLayout.ring ? 1.5 : 1) + (u.k % 4) * 1.6 + Math.sin(elapsed * 0.8 + u.ph) * 1.2, cz + Math.sin(a) * rr);
             b.rotation.y = Math.atan2(-Math.sin(a) * sp, Math.cos(a) * sp);
             b.scale.y = 1.3 * Math.sin(elapsed * 9 + u.ph);
           }
@@ -12605,13 +13463,7 @@ ${errMsg}`);
 
       function buildScatteredTajwidBooks() {
         // 5 Scattered Tajwid Books across the city (Audited safe walkable coordinates)
-        const bookCoords = [
-          { id: "buku_1", x: 14, z: 12, label: "Juz Amma & Kaidah Idzhar" },
-          { id: "buku_2", x: -32, z: -22, label: "Tuntunan Alif Lam" },
-          { id: "buku_3", x: 12, z: 36, label: "Pelataran Selatan Pasar Madinah" },
-          { id: "buku_4", x: -55, z: 42, label: "Risalah Hukum Ra'" },
-          { id: "buku_5", x: 32, z: -14, label: "Ensiklopedi Gharib" }
-        ];
+        const bookCoords = QBLayout.books();
 
         bookCoords.forEach(bc => {
           const bookGroup = new THREE.Group();
@@ -12636,6 +13488,13 @@ ${errMsg}`);
           bLight.userData.lightRole = "book";
           bookGroup.add(bLight);
 
+          if (QBLayout.ring) {
+            // kota luas: tiang cahaya emas agar kitab mudah ditemukan dari kejauhan
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 40, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xF5B83D, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
+            beam.position.y = 19;
+            beam.userData.kitabBeam = true;
+            bookGroup.add(beam);
+          }
           bookGroup.userData = { bookId: bc.id, label: bc.label, collected: false };
           scene.add(bookGroup);
           books3DList.push(bookGroup);
@@ -12703,6 +13562,7 @@ ${errMsg}`);
           localDepth: 3.8
         }
       };
+      QBLayout.applyOrnamentSlots(ORNAMENT_PLACEMENT_SLOTS); // kota melingkar: slot ornamen di taman alun-alun
 
       const placedOrnamentMeshes = {};
       let ornamentFountainParticles = null;
@@ -12723,6 +13583,14 @@ ${errMsg}`);
         const x = slot.x;
         const z = slot.z;
         const fp = slot.footprintRadius || 1.5;
+
+        if (QBLayout.ring) {
+          if (!ringSpotClear(x, z, fp)) return false;
+          for (const [oKey, otherSlot] of Object.entries(ORNAMENT_PLACEMENT_SLOTS)) {
+            if (oKey !== ornamentId && Math.hypot(x - otherSlot.x, z - otherSlot.z) < fp + (otherSlot.footprintRadius || 1.5) + 1.0) return false;
+          }
+          return true;
+        }
 
         // 1. City bounds
         if (Math.abs(x) + fp > 88 || Math.abs(z) + fp > 88) return false;
@@ -13271,7 +14139,7 @@ ${errMsg}`);
       // --- TRUE SIMULTANEOUS MULTI-CHARACTER CO-OP RUNTIME (P1 - P4) ---
       // Tuntasia City: titik muncul di jalan utama selatan pasar, menghadap utara.
       // Kamera berada di jalan (tanpa penghalang) dan langsung melihat pasar/kantin, alun-alun, gedung mapel, dan landmark utara.
-      const PLAYER_SPAWN_POINTS = [
+      const PLAYER_SPAWN_POINTS = QBLayout.spawn || [
         { x: 0, y: 0, z: 40 },    // P1: Jalan utama selatan (tengah)
         { x: -4, y: 0, z: 42 },   // P2: sisi barat
         { x: 4, y: 0, z: 42 },    // P3: sisi timur
@@ -13530,7 +14398,7 @@ ${errMsg}`);
 
           if (scene) scene.add(mesh);
 
-          const pCam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 350);
+          const pCam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, QBLayout.ring ? 560 : 350);
           if (scene) scene.add(pCam);
 
           playersRuntime.push({
@@ -13622,6 +14490,9 @@ ${errMsg}`);
                 testX += minAllowed; // Stable fallback push out when centered
               }
             }
+          } else if (c.type === 'obox') {
+            const o = oboxPushOut(c, testX, testZ, playerCollisionRadius);
+            if (o) testX = o[0];
           }
         }
         targetX = testX;
@@ -13652,13 +14523,17 @@ ${errMsg}`);
                 testZ += minAllowed; // Stable fallback push out when centered
               }
             }
+          } else if (c.type === 'obox') {
+            const o = oboxPushOut(c, targetX, testZ, playerCollisionRadius);
+            if (o) { targetX = o[0]; testZ = o[1]; }
           }
         }
         targetZ = testZ;
 
-        // Step 3: City Boundaries (-94 to 94)
-        targetX = Math.max(-94, Math.min(94, targetX));
-        targetZ = Math.max(-94, Math.min(94, targetZ));
+        // Step 3: City Boundaries (Kota Qurani melingkar: tembok ±196; tata letak lama: ±94)
+        const lim = QBLayout.ring ? QBLayout.G.H - 2 : 94;
+        targetX = Math.max(-lim, Math.min(lim, targetX));
+        targetZ = Math.max(-lim, Math.min(lim, targetZ));
 
         return { x: targetX, z: targetZ };
       }
@@ -14497,6 +15372,9 @@ ${errMsg}`);
         if (isShowcaseMode) {
           // 360 Degree Orbit around City (Showcase Camera)
           showcaseAngle += showcaseOrbitSpeed * delta;
+          if (QBLayout.ring && sunLightRef && (sunLightRef.target.position.x || sunLightRef.target.position.z)) {
+            sunLightRef.position.set(75, 135, 65); sunLightRef.target.position.set(0, 0, 0); sunLightRef.target.updateMatrixWorld();
+          }
           camera.position.x = showcaseRadius * Math.sin(showcaseAngle);
           camera.position.z = showcaseRadius * Math.cos(showcaseAngle);
           camera.position.y = showcaseHeight;
@@ -14506,6 +15384,15 @@ ${errMsg}`);
         } else {
           // Gameplay Controls & Multi-Player Movements
           updateGameplayMovement(delta);
+          if (QBLayout.ring && sunLightRef && playersRuntime[0]) {
+            // kotak bayangan (±140) ikut bergeser bersama pemain 1, dibulatkan agar bayangan tidak bergetar
+            const sx = Math.round(playersRuntime[0].position.x / 8) * 8, sz = Math.round(playersRuntime[0].position.z / 8) * 8;
+            if (sunLightRef.target.position.x !== sx || sunLightRef.target.position.z !== sz) {
+              sunLightRef.position.set(sx + 75, 135, sz + 65);
+              sunLightRef.target.position.set(sx, 0, sz);
+              sunLightRef.target.updateMatrixWorld();
+            }
+          }
           const mapModal = document.getElementById("modalCityMap");
           if (mapModal && !mapModal.classList.contains("hidden")) {
             if (typeof GameApp !== "undefined" && GameApp.updateMapPlayerMarker) {
@@ -14523,6 +15410,8 @@ ${errMsg}`);
             const p1Cam = playersRuntime[0] ? playersRuntime[0].cameraState.camera : camera;
             p1Cam.aspect = window.innerWidth / window.innerHeight;
             p1Cam.updateProjectionMatrix();
+            // layar tegak (HP): kamera dimundurkan sesuai rasio layar (sebelumnya hanya berlaku di mode co-op)
+            if (playersRuntime[0] && playersRuntime[0].cameraState) playersRuntime[0].cameraState.aspect = p1Cam.aspect;
             renderer.render(scene, p1Cam);
           }
         }
@@ -14855,6 +15744,7 @@ ${errMsg}`);
         const m = (margin === undefined) ? 1.5 : margin;
         for (const c of worldColliders) {
           if (!c || c.disabled || c.vehicle) continue;
+          if (c.type === "obox") { if (oboxInside(c, x, z, m)) return false; continue; }
           if (c.type === "circle") { if (Math.hypot(x - c.x, z - c.z) < c.radius + m) return false; }
           else if (x > c.minX - m && x < c.maxX + m && z > c.minZ - m && z < c.maxZ + m) return false;
         }
@@ -14918,6 +15808,33 @@ ${errMsg}`);
           return { x: playerPos.x, y: playerPos.y, z: playerPos.z };
         },
         _colliders() { return worldColliders.filter(c => !c.disabled).map(c => Object.assign({}, c)); },
+        // Kota melingkar: pindah cepat ke halte (semua pemain ikut, menghadap pusat kota)
+        fastTravel(haltId) {
+          const h = (QBLayout.halte || []).find(x => x.id === haltId);
+          if (!h || !playersRuntime.length) return false;
+          const offs = [[0, 0], [-4, 3], [4, 3], [0, 6], [-6, -2], [6, -2], [0, -5], [-8, 6], [8, 6]];
+          const used = [];
+          playersRuntime.forEach((p, i) => {
+            if (!p) return;
+            let pt = [h.tp[0], h.tp[1]];
+            for (const o of offs) {
+              const c = [h.tp[0] + o[0], h.tp[1] + o[1]];
+              if (isPointFree(c[0], c[1], 1.4) && used.every(u => Math.hypot(u[0] - c[0], u[1] - c[1]) > 2.6)) { pt = c; break; }
+            }
+            used.push(pt);
+            p.position.set(pt[0], 0, pt[1]);
+            const yaw = Math.atan2(-pt[0], -pt[1]);
+            if (p.mesh) { p.mesh.position.copy(p.position); p.mesh.rotation.y = yaw; }
+            p.yaw = yaw;
+            if (p.cameraState) {
+              p.cameraState.yaw = yaw;
+              const cs = p.cameraState, d = cs.distance || 16;
+              cs.camera.position.set(pt[0] - Math.sin(yaw) * d * Math.cos(cs.pitch || 0.3), Math.sin(cs.pitch || 0.3) * d + 2.2, pt[1] - Math.cos(yaw) * d * Math.cos(cs.pitch || 0.3));
+            }
+          });
+          if (playersRuntime[0]) playerPos.copy(playersRuntime[0].position);
+          return h.name;
+        },
         teleportPlayer(idx, x, z) {
           const p = playersRuntime[idx || 0];
           if (!p) return false;
@@ -16666,7 +17583,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
 
         const grp = document.getElementById("mapPlayerGroup");
         if (grp) {
-          grp.setAttribute("transform", `translate(${pos.x.toFixed(1)}, ${pos.z.toFixed(1)})`);
+          grp.setAttribute("transform", `translate(${pos.x.toFixed(1)}, ${pos.z.toFixed(1)})` + (QBLayout.mapScale > 1 ? ` scale(${QBLayout.mapScale})` : ""));
         }
 
         const heading = document.getElementById("mapPlayerHeading");
@@ -17027,7 +17944,25 @@ Silakan berikan perangkat kepada ${p.name}.`);
         }).join("");
       }
 
+      // Kota melingkar: ganti gambar dasar peta (sekali) dan perbesar penanda agar mudah diketuk
+      function applyRingMapBase() {
+        if (typeof QBLayout === "undefined" || !QBLayout.ring) return;
+        const svg = document.getElementById("svgCityMap");
+        if (!svg || svg.__qbRing) return;
+        svg.__qbRing = true;
+        svg.setAttribute("viewBox", "-205 -205 410 410");
+        // peta kota luas: kotak peta lebih tinggi agar penanda mudah diketuk
+        if (svg.parentElement) svg.parentElement.style.height = "min(62vh, 560px)";
+        const keep = new Set(["mapBuildingMarkers", "mapNpcMarkers", "mapBookMarkers", "mapPlayerGroup", "qbMapGuideLine"]);
+        Array.from(svg.children).forEach(ch => { if (!keep.has(ch.id)) svg.removeChild(ch); });
+        const base = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        base.id = "mapRingBase";
+        base.innerHTML = QBLayout.mapSvgBase();
+        svg.insertBefore(base, svg.firstChild);
+        QBLayout.books().forEach(b => { const el = document.getElementById("mapBook_" + b.id); if (el) el.setAttribute("transform", `translate(${b.x}, ${b.z}) scale(${QBLayout.mapScale})`); });
+      }
       function renderMapBuildings() {
+        applyRingMapBase();
         const g = document.getElementById("mapBuildingMarkers");
         const legend = document.getElementById("mapLegend");
         const list = ContentManager.listBuildings();
@@ -17037,7 +17972,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
           list.forEach(b => {
             const hex = QBUtil.numToHex(b.color);
             const grp = document.createElementNS(NS, "g");
-            grp.setAttribute("transform", `translate(${b.posX}, ${b.posZ})`);
+            grp.setAttribute("transform", `translate(${b.posX}, ${b.posZ})` + (QBLayout.mapScale > 1 ? " scale(1.35)" : ""));
             grp.setAttribute("data-building-id", b.id);
             const shape = document.createElementNS(NS, (b.style === "castle" || b.style === "museum") ? "rect" : "circle");
             if (shape.tagName === "rect") {
@@ -17048,7 +17983,9 @@ Silakan berikan perangkat kepada ${p.name}.`);
             shape.setAttribute("stroke-width", "1.5");
             shape.setAttribute("opacity", "0.92");
             const door = document.createElementNS(NS, "circle");
-            door.setAttribute("cx", "0"); door.setAttribute("cy", b.facing === "n" ? "-8.5" : "8.5"); door.setAttribute("r", "2.2"); door.setAttribute("fill", "#F3E5AB");
+            // titik pintu mengikuti arah gedung (kota melingkar: gedung menghadap pusat kota)
+            const ddx = (b.doorX !== undefined ? b.doorX : b.posX) - b.posX, ddz = (b.doorZ !== undefined ? b.doorZ : b.posZ + (b.facing === "n" ? -10.5 : 10.5)) - b.posZ, ddl = Math.hypot(ddx, ddz) || 1;
+            door.setAttribute("cx", (ddx / ddl * 8.5).toFixed(2)); door.setAttribute("cy", (ddz / ddl * 8.5).toFixed(2)); door.setAttribute("r", "2.2"); door.setAttribute("fill", "#F3E5AB");
             const t1 = document.createElementNS(NS, "text");
             t1.setAttribute("y", "-1"); t1.setAttribute("fill", "#ffffff"); t1.setAttribute("font-size", "4"); t1.setAttribute("font-weight", "bold"); t1.setAttribute("text-anchor", "middle");
             t1.textContent = (b.chapter || "").slice(0, 10);
@@ -24284,8 +25221,8 @@ module.exports = QRCode;
                      → Ringkasan → Sertifikat → Momen Kenangan), tombol Lewati/Lanjutkan.
        ======================================================================= */
     const FinaleStage = (() => {
-      const PALACE_Z = 136;
-      const STAGE_Z = 116;
+      const PALACE_Z = 136 + QBLayout.finaleShift; // kota melingkar: istana juara di luar gerbang selatan
+      const STAGE_Z = 116 + QBLayout.finaleShift;
       let built = false;
       let palace = null, doorL = null, doorR = null, portalGlow = null, glowLight = null, trophy = null;
       let cam = null;
@@ -24562,7 +25499,7 @@ module.exports = QRCode;
         if (name === "unlock") {
           tmp.dur = 0;
         } else if (name === "gate") {
-          camTo(v3(0, 24, 70), v3(0, 10, PALACE_Z - 8), 2.6);
+          camTo(v3(0, 24, STAGE_Z - 46), v3(0, 10, PALACE_Z - 8), 2.6);
           tmp.next = { pos: v3(0, 10, STAGE_Z - 18), look: v3(0, 8, PALACE_Z - 8), dur: 3.2 };
           doorsTarget = 1;
           if (R) setDoors(1);
@@ -30819,16 +31756,21 @@ module.exports = QRCode;
       function placementSpots(fixed, needed) {
         // kandidat tetap (deterministik): tepi jalan utama, cincin alun-alun, depan pintu gedung
         const cand = [];
-        for (let t = -80; t <= 80; t += 8) { cand.push([7.5, t], [-7.5, t], [t, 7.5], [t, -7.5]); }
-        for (let a = 0; a < 360; a += 24) { const r = a * Math.PI / 180; cand.push([Math.round(Math.sin(r) * 28), Math.round(Math.cos(r) * 28)]); }
+        if (QBLayout.ring) cand.push(...QBLayout.citizenCandidates());
+        else {
+          for (let t = -80; t <= 80; t += 8) { cand.push([7.5, t], [-7.5, t], [t, 7.5], [t, -7.5]); }
+          for (let a = 0; a < 360; a += 24) { const r = a * Math.PI / 180; cand.push([Math.round(Math.sin(r) * 28), Math.round(Math.cos(r) * 28)]); }
+        }
         ContentManager.listBuildings().forEach(b => {
-          const dir = (b.doorZ < b.posZ) ? -1 : 1;
-          cand.push([b.doorX + 7, b.doorZ + dir * 6], [b.doorX - 7, b.doorZ + dir * 6]);
+          // di kiri-kanan pintu, sedikit di depannya (arah pintu bisa miring di kota melingkar)
+          const dx = b.doorX - b.posX, dz = b.doorZ - b.posZ, dl = Math.hypot(dx, dz) || 1, fx = dx / dl, fz = dz / dl;
+          [-7, 7].forEach(s => cand.push([Math.round(b.doorX + fz * s + fx * 6), Math.round(b.doorZ - fx * s + fz * 6)]));
         });
         const doors = ContentManager.listBuildings().map(b => [b.doorX, b.doorZ]);
-        const books = [[14, 12], [-32, -22], [12, 36], [-55, 42], [32, -14]];
+        const books = QBLayout.bookXZ();
         const ok = (x, z, placed) => {
-          if (Math.abs(x) > 84 || Math.abs(z) > 84) return false;
+          if (QBLayout.ring ? !QBLayout.inBounds(x, z, 6) : (Math.abs(x) > 84 || Math.abs(z) > 84)) return false;
+          if (QBLayout.ring) { const r = Math.hypot(x, z), G = QBLayout.G; if ((r > G.inIn - 1 && r < G.inOut + 1) || (r > G.outIn - 1 && r < G.outOut + 1)) return false; }
           if (doors.some(dd => Math.hypot(x - dd[0], z - dd[1]) < 6.5)) return false;
           if (books.some(bk => Math.hypot(x - bk[0], z - bk[1]) < 4)) return false;
           if (placed.some(pp => Math.hypot(x - pp[0], z - pp[1]) < 7)) return false;
@@ -30843,7 +31785,7 @@ module.exports = QRCode;
           free.forEach(c => {
             if (!ok(c[0], c[1], placed)) return;
             const dmin = placed.length ? Math.min(...placed.map(pp => Math.hypot(c[0] - pp[0], c[1] - pp[1]))) : 999;
-            const centerBias = -Math.hypot(c[0], c[1]) * 0.08; // sedikit lebih suka dekat pusat kota
+            const centerBias = -Math.hypot(c[0], c[1]) * (QBLayout.ring ? 0.03 : 0.08); // sedikit lebih suka dekat pusat kota
             const score = Math.min(dmin, 40) + centerBias;
             if (score > bestD) { bestD = score; best = c; }
           });
@@ -31232,7 +32174,7 @@ module.exports = QRCode;
         const p = player();
         if (!cv || !p) return;
         const ctx = cv.getContext("2d");
-        const W = cv.width, R = W / 2, range = 70;           // radius minimap = 70 m
+        const W = cv.width, R = W / 2, range = QBLayout.minimapRange; // radius minimap (kota melingkar lebih luas)
         const k = (R - 8) / range;
         ctx.clearRect(0, 0, W, W);
         ctx.save();
@@ -31241,22 +32183,27 @@ module.exports = QRCode;
         ctx.fillStyle = mm.bg; ctx.fillRect(0, 0, W, W);
         const px = p.position.x, pz = p.position.z;
         const toScr = (x, z) => { const v = rel(x - px, z - pz); return [R + v.r * k, R - v.f * k]; };
-        // jalan utama
-        ctx.strokeStyle = mm.road; ctx.lineWidth = 8 * k; ctx.lineCap = "butt";
-        [[[-94, 0], [94, 0]], [[0, -100], [0, 94]]].forEach(([a, b]) => { const A = toScr(a[0], a[1]), B = toScr(b[0], b[1]); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); });
-        // alun-alun & masjid
-        let c = toScr(0, 0); ctx.fillStyle = mm.plaza; ctx.beginPath(); ctx.arc(c[0], c[1], 11 * k, 0, Math.PI * 2); ctx.fill();
-        c = toScr(0, -105); ctx.fillStyle = mm.landmark; ctx.beginPath(); ctx.arc(c[0], c[1], 9 * k, 0, Math.PI * 2); ctx.fill();
+        let c;
+        const FAC = QBLayout.ring ? QBLayout.fac : { arena: { x: 18, z: 47 }, memori: { x: -13, z: 54 }, balon: { x: 22, z: 32 } };
+        if (QBLayout.ring) QBLayout.drawMinimap(ctx, toScr, k, mm);
+        else {
+          // jalan utama
+          ctx.strokeStyle = mm.road; ctx.lineWidth = 8 * k; ctx.lineCap = "butt";
+          [[[-94, 0], [94, 0]], [[0, -100], [0, 94]]].forEach(([a, b]) => { const A = toScr(a[0], a[1]), B = toScr(b[0], b[1]); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); });
+          // alun-alun & masjid
+          c = toScr(0, 0); ctx.fillStyle = mm.plaza; ctx.beginPath(); ctx.arc(c[0], c[1], 11 * k, 0, Math.PI * 2); ctx.fill();
+          c = toScr(0, -105); ctx.fillStyle = mm.landmark; ctx.beginPath(); ctx.arc(c[0], c[1], 9 * k, 0, Math.PI * 2); ctx.fill();
+        }
         // Arena Lari Kilat
-        c = toScr(18, 47); ctx.fillStyle = "#F97316"; ctx.strokeStyle = "#101D38"; ctx.lineWidth = 2;
+        c = toScr(FAC.arena.x, FAC.arena.z); ctx.fillStyle = "#F97316"; ctx.strokeStyle = "#101D38"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(6, 3.2 * k), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = `900 ${Math.max(10, 4 * k)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⚡", c[0], c[1] + 1);
         // Paviliun Kartu Memori
-        c = toScr(-13, 54); ctx.fillStyle = "#8B5CF6"; ctx.strokeStyle = "#101D38"; ctx.lineWidth = 2;
+        c = toScr(FAC.memori.x, FAC.memori.z); ctx.fillStyle = "#8B5CF6"; ctx.strokeStyle = "#101D38"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(6, 3.2 * k), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = `900 ${Math.max(9, 3.6 * k)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🃏", c[0], c[1] + 1);
         // Taman Tembak Balon
-        c = toScr(22, 32); ctx.fillStyle = "#EC4899"; ctx.strokeStyle = "#101D38"; ctx.lineWidth = 2;
+        c = toScr(FAC.balon.x, FAC.balon.z); ctx.fillStyle = "#EC4899"; ctx.strokeStyle = "#101D38"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(6, 3.2 * k), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = `900 ${Math.max(9, 3.6 * k)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🎈", c[0], c[1] + 1);
         // gedung + pintu
@@ -31413,7 +32360,7 @@ module.exports = QRCode;
         while (g.firstChild) g.removeChild(g.firstChild);
         NPC_DATA.forEach(n => {
           const grp = document.createElementNS(NS, "g");
-          grp.setAttribute("transform", `translate(${n.posX}, ${n.posZ})`);
+          grp.setAttribute("transform", `translate(${n.posX}, ${n.posZ})` + (QBLayout.mapScale > 1 ? ` scale(${QBLayout.mapScale})` : ""));
           grp.setAttribute("data-npc-id", n.id);
           const c = document.createElementNS(NS, "circle");
           c.setAttribute("r", "2.2"); c.setAttribute("fill", (n.appearance && n.appearance.nameplateColor) || "#D5A94F"); c.setAttribute("stroke", "#ffffff"); c.setAttribute("stroke-width", "0.6");
@@ -31424,13 +32371,22 @@ module.exports = QRCode;
           g.appendChild(grp);
         });
         const sub = document.querySelector("#modalCityMap h3 + p");
-        if (sub) sub.textContent = `Ketuk gedung untuk menjadikannya tujuan • ${ContentManager.listBuildings().length} gedung • ${NPC_DATA.length} warga.`;
+        if (sub) sub.textContent = `Ketuk gedung untuk menjadikannya tujuan${QBLayout.ring ? " • ketuk H untuk pindah cepat ke halte" : ""} • ${ContentManager.listBuildings().length} gedung • ${NPC_DATA.length} warga.`;
       }
       function hookMap() {
         const svg = document.getElementById("svgCityMap");
         if (!svg || svg.__qbNav) return;
         svg.__qbNav = true;
         svg.addEventListener("click", (e) => {
+          const hg = e.target.closest && e.target.closest("[data-halte-id]");
+          if (hg) {
+            let nm = false;
+            try { nm = World3D.fastTravel(hg.getAttribute("data-halte-id")); } catch (err) {}
+            if (!nm) return;
+            try { GameApp.closeCityMap(); } catch (err) {}
+            try { PlatformBoot.systemToast(`<b><i class="fa-solid fa-bus"></i> Tiba di ${QBUtil.escapeHtml(nm)}</b><span>Pindah cepat lewat halte bus kota.</span>`, 3000); } catch (err) {}
+            return;
+          }
           const g = e.target.closest && e.target.closest("[data-building-id]");
           if (!g) return;
           setTarget("building", g.getAttribute("data-building-id"));
