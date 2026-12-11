@@ -2226,10 +2226,12 @@
 
         <!-- Right: Coins & Controls -->
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <div class="qb-hud-card rounded-2xl px-2.5 sm:px-4 py-1.5 sm:py-2 shadow-xl flex items-center gap-1.5 sm:gap-2" title="Koin Emas">
+          <button type="button" id="hudCoinPill" onclick="GameApp.openWish(0)" class="qb-hud-card qb-coin-pill rounded-2xl px-2.5 sm:px-4 py-1.5 sm:py-2 shadow-xl flex items-center gap-1.5 sm:gap-2" title="Koin Emas — ketuk untuk membuka Lemari Gaya" aria-label="Koin emas, buka Lemari Gaya">
             <i class="fa-solid fa-coins text-[#F5C542] text-sm sm:text-base"></i>
-            <span id="hudCoinCount" class="font-display font-bold text-xs sm:text-base text-[#D5A94F]">0</span>
-          </div>
+            <span id="hudCoinCount" class="font-display font-bold text-xs sm:text-base text-[#D5A94F]">0</span><span id="hudWishCost" class="qb-wish-cost" hidden></span>
+            <i id="hudWishIcon" class="fa-solid fa-bullseye qb-wish-icon" hidden></i>
+            <span id="hudWishBar" class="qb-wish-bar" hidden><i></i></span>
+          </button>
 
           <!-- Desktop / Tablet Horizontal Actions (ikon saja < 1280px; menu titik tiga < 1024px) -->
           <div class="hidden lg:flex items-center gap-2">
@@ -3478,6 +3480,24 @@
     .lg2-zoom{position:absolute;right:12px;top:12px}
     .lg2-try{position:absolute;left:12px;right:12px;bottom:66px;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(16,29,56,.94);border:1px solid #D5A94F;box-shadow:0 8px 24px rgba(0,0,0,.4)}
     .lg2-try[hidden]{display:none}
+    /* Barang Incaran */
+    .qb-coin-pill{position:relative;cursor:pointer;border:0;font:inherit;color:inherit}
+    .qb-wish-cost{font-family:inherit;font-weight:800;font-size:11px;color:#D9BE96;margin-left:-5px}
+    .qb-wish-cost[hidden],.qb-wish-icon[hidden],.qb-wish-bar[hidden]{display:none}
+    .qb-wish-icon{color:#fb7185;font-size:12px}
+    .qb-wish-bar{position:absolute;left:12px;right:12px;bottom:4px;height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+    .qb-wish-bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#F5C542,#fb7185);transition:width .5s}
+    .qb-coin-pill.wish-ready{box-shadow:0 0 0 2px #34d399,0 0 18px rgba(52,211,153,.55)}
+    .qb-coin-pill.wish-ready .qb-wish-bar i{background:#34d399}
+    .qb-coin-pill.wish-ready .qb-wish-icon{color:#34d399}
+    @media (prefers-reduced-motion:no-preference){.qb-coin-pill.wish-ready{animation:qbWishPulse 1.6s ease-in-out infinite}}
+    @keyframes qbWishPulse{50%{box-shadow:0 0 0 2px #34d399,0 0 4px rgba(52,211,153,.2)}}
+    .lg2-btn.wish{background:#3b1d2e;color:#fecdd3;border:1px solid #fb7185}
+    .lg2-btn.wish.on{background:#fb7185;color:#3b0a1a;border-color:#fb7185}
+    .lg2-card.is-wish{border-color:#fb7185;box-shadow:0 0 0 2px rgba(251,113,133,.35)}
+    .lg2-wish{position:absolute;right:6px;bottom:6px;height:24px;padding:0 8px;border-radius:999px;background:#fb7185;color:#3b0a1a;font-size:11px;font-weight:800;display:flex;align-items:center;gap:4px}
+    .lg2-wbar{display:block;height:5px;margin:4px 2px 0;border-radius:5px;background:#203858;overflow:hidden}
+    .lg2-wbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#F5C542,#fb7185)}
     .lg2-try p{flex:1;min-width:0;margin:0;font-size:13px;line-height:1.3;color:#EDE3D0}
     .lg2-try p b{color:#fff}
     .lg2-try p small{display:block;color:#F5C542;font-size:12px}
@@ -19835,9 +19855,10 @@ ${errMsg}`);
         const d = data || StorageManager.getData();
         return d.players[wardrobeTargetPlayerIdx] || d.players[0];
       }
-      function playerLook(p) {
-        const avDef = AVATARS_DATA.find(a => a.id === p.avatarId) || AVATARS_DATA[wardrobeTargetPlayerIdx % AVATARS_DATA.length] || AVATARS_DATA[0];
-        const gender = p.gender || avDef.gender || ((wardrobeTargetPlayerIdx === 1 || wardrobeTargetPlayerIdx === 3) ? "putri" : "putra");
+      function playerLook(p, idx) {
+        const ix = idx === undefined ? wardrobeTargetPlayerIdx : idx;
+        const avDef = AVATARS_DATA.find(a => a.id === p.avatarId) || AVATARS_DATA[ix % AVATARS_DATA.length] || AVATARS_DATA[0];
+        const gender = p.gender || avDef.gender || ((ix === 1 || ix === 3) ? "putri" : "putra");
         return { avDef, gender, skin: p.skinColor || avDef.skinColor || 0xfed7aa };
       }
       function tabsFor(gender) {
@@ -19861,6 +19882,70 @@ ${errMsg}`);
         return true;
       }
       const isOwnedBy = (p, item) => (p.inventory || []).includes(item.id) || (!item.awardOnly && Number(item.cost) === 0);
+
+      // ---------- Barang Incaran: satu barang impian per pemain ----------
+      // Hanya berlaku bila barangnya belum dimiliki, bisa dibeli, dan tersedia di kota ini.
+      function wishOf(p, idx) {
+        const w = p && p.wish;
+        if (!w || !w.id || !w.cat) return null;
+        const it = (WARDROBE_CATALOG[w.cat] || []).find(x => x.id === w.id);
+        if (!it || it.awardOnly || isOwnedBy(p, it)) return null;
+        if (!itemVisible(it, w.cat, playerLook(p, idx).gender === "putri")) return null;
+        return { cat: w.cat, it, cost: Number(it.cost) || 0 };
+      }
+      function wishFor(idx) {
+        const p = StorageManager.getData().players[idx];
+        return p ? wishOf(p, idx) : null;
+      }
+      // Dipanggil dari HUD: beri tahu sekali saat koin sudah cukup untuk barang incaran
+      function checkWishReady(idx) {
+        const data = StorageManager.getData();
+        const p = data.players[idx];
+        const w = p && wishOf(p, idx);
+        if (!w) return;
+        const ready = (Number(p.coins) || 0) >= w.cost;
+        if (ready === !!p.wish.notified) return;
+        p.wish.notified = ready;
+        StorageManager.setData(data);
+        if (ready) {
+          try { GameAudio.playCoin(); } catch (e) {}
+          const who = data.gameMode === "coop" && p.name ? `${esc(p.name)}, k` : "K";
+          try { PlatformBoot.systemToast(`<b>🎯 ${who}oinmu sudah cukup!</b><span>${esc(w.it.name)} bisa dibeli sekarang. Ketuk koin untuk membuka Lemari Gaya.</span>`, 4200); } catch (e) {}
+        }
+      }
+      function toggleWish() {
+        const list = triedItems().filter(x => !x.it.awardOnly);
+        if (list.length !== 1) return;
+        const { cat, it } = list[0];
+        const data = StorageManager.getData();
+        const p = targetPlayer(data);
+        const on = p.wish && p.wish.id === it.id;
+        if (on) delete p.wish;
+        else p.wish = { cat, id: it.id, at: Date.now(), notified: false };
+        StorageManager.setData(data);
+        try { GameAudio.playClick(); } catch (e) {}
+        renderItems();
+        try { GameApp.updateHudStats(); } catch (e) {}
+        try {
+          PlatformBoot.systemToast(on
+            ? `<b>Incaran dihapus.</b>`
+            : `<b>🎯 ${esc(it.name)} jadi incaranmu!</b><span>Kumpulkan ${Math.max(0, (Number(it.cost) || 0) - (Number(p.coins) || 0))} koin lagi dari kuis, misi, dan kitab.</span>`, 3000);
+        } catch (e) {}
+      }
+      // Buka lemari langsung ke barang incaran dan cobakan di panggung
+      function focusWish() {
+        const p = targetPlayer();
+        const w = wishOf(p);
+        if (!w) return false;
+        switchCategory(w.cat);
+        tryOn = {};
+        tryOn[w.cat] = w.it.id;
+        updatePreviewModel();
+        renderItems();
+        const card = document.querySelector(`#wardrobeItemsGrid [data-id="${w.it.id}"]`);
+        if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+        return true;
+      }
       const isNewFor = (p, item) => !!item.baru && !isOwnedBy(p, item) && !((p.lemariSeen || []).includes(item.id));
 
       function previewEquipped(p) {
@@ -19968,7 +20053,9 @@ ${errMsg}`);
         if (filterMode === "own") items = items.filter(it => isOwnedBy(p, it));
         if (filterMode === "new") items = items.filter(it => it.baru);
         // Urutan: dipakai, milikku, biasa/langka menurut harga, prestasi terakhir
-        const rank = it => (equipped[cat] === it.id ? 0 : isOwnedBy(p, it) ? 1 : it.awardOnly ? 3 : 2);
+        const wish = wishOf(p);
+        const wishId = wish && wish.cat === cat ? wish.it.id : null;
+        const rank = it => (equipped[cat] === it.id ? 0 : isOwnedBy(p, it) ? 1 : it.id === wishId ? 1.5 : it.awardOnly ? 3 : 2);
         items = items.map((it, i) => [it, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || (rank(x[0]) === 2 ? (x[0].cost - y[0].cost) : 0) || x[1] - y[1]).map(x => x[0]);
         if (!items.length) {
           grid.innerHTML = `<div class="lg2-empty">${filterMode === "own" ? "Belum ada barang milikmu di bagian ini. Coba ketuk tab Semua." : "Belum ada barang baru di bagian ini."}</div>`;
@@ -19984,6 +20071,7 @@ ${errMsg}`);
           if (on) price = `<p class="lg2-price on"><i class="fa-solid fa-check"></i> Dipakai</p>`;
           else if (owned) price = `<p class="lg2-price own">Milikmu</p>`;
           else if (locked) price = `<p class="lg2-price lock"><i class="fa-solid fa-lock"></i> ${esc(unlockText(it))}</p>`;
+          else if (it.id === wishId) price = `<p class="lg2-price${coins < it.cost ? " short" : ""}"><i class="fa-solid fa-coins"></i> ${Math.min(coins, it.cost)}/${it.cost}</p><span class="lg2-wbar"><i style="width:${Math.min(100, Math.round(coins / Math.max(1, it.cost) * 100))}%"></i></span>`;
           else if (coins < it.cost) price = `<p class="lg2-price short"><i class="fa-solid fa-coins"></i> ${it.cost} • kurang ${it.cost - coins}</p>`;
           else price = `<p class="lg2-price"><i class="fa-solid fa-coins"></i> ${it.cost} koin</p>`;
           const badge = rar === "langka" ? '<span class="lg2-badge langka">Langka</span>' : rar === "prestasi" ? '<span class="lg2-badge prestasi">Prestasi</span>' : "";
@@ -19993,8 +20081,9 @@ ${errMsg}`);
           const thumb = it.id.endsWith("_none")
             ? `<i class="fa-solid fa-ban"></i>`
             : src ? `<img alt="" src="${src}">` : `<i class="fa-solid ${it.icon || "fa-shirt"}" data-thumb="${key}"></i>`;
-          return `<button type="button" class="lg2-card r-${rar}${on ? " is-on" : ""}${trying ? " is-try" : ""}" data-id="${it.id}" title="${esc(it.desc || it.name)}" onclick="WardrobeEngine.tapItem('${cat}','${it.id}')">
-            <div class="lg2-thumb${locked ? " locked" : ""}">${thumb}${locked ? '<span class="lg2-lock"><i class="fa-solid fa-lock"></i></span>' : ""}</div>${badge}${dot}
+          const isWish = it.id === wishId;
+          return `<button type="button" class="lg2-card r-${rar}${on ? " is-on" : ""}${trying ? " is-try" : ""}${isWish ? " is-wish" : ""}" data-id="${it.id}" title="${esc(it.desc || it.name)}" onclick="WardrobeEngine.tapItem('${cat}','${it.id}')">
+            <div class="lg2-thumb${locked ? " locked" : ""}">${thumb}${locked ? '<span class="lg2-lock"><i class="fa-solid fa-lock"></i></span>' : ""}${isWish ? '<span class="lg2-wish"><i class="fa-solid fa-bullseye"></i>Incaran</span>' : ""}</div>${badge}${dot}
             <b class="lg2-name">${esc(it.name)}</b>${price}</button>`;
         }).join("");
         items.forEach(it => { if (!it.id.endsWith("_none")) queueThumb(it, cat, look.gender, look.skin); });
@@ -20032,12 +20121,18 @@ ${errMsg}`);
         const locked = list.filter(x => x.it.awardOnly);
         const total = buyable.reduce((s, x) => s + (Number(x.it.cost) || 0), 0);
         const title = list.length === 1 ? `Mencoba <b>${esc(list[0].it.name)}</b>` : `Mencoba <b>${list.length} barang</b>`;
-        const sub = locked.length ? `<small><i class="fa-solid fa-lock"></i> ${esc(unlockText(locked[0].it))}${buyable.length ? "" : " untuk membukanya"}</small>` : "";
+        let sub = locked.length ? `<small><i class="fa-solid fa-lock"></i> ${esc(unlockText(locked[0].it))}${buyable.length ? "" : " untuk membukanya"}</small>` : "";
         let buyBtn = "";
         if (buyable.length) {
-          buyBtn = coins >= total
-            ? `<button type="button" class="lg2-btn gold" onclick="WardrobeEngine.buyTried()"><i class="fa-solid fa-coins"></i> Beli ${total}</button>`
-            : `<button type="button" class="lg2-btn" disabled>Kurang ${total - coins} koin</button>`;
+          if (coins >= total) buyBtn = `<button type="button" class="lg2-btn gold" onclick="WardrobeEngine.buyTried()"><i class="fa-solid fa-coins"></i> Beli ${total}</button>`;
+          else if (buyable.length === 1 && !locked.length) {
+            // Koin belum cukup: jadikan barang ini incaran
+            const isWish = !!(p.wish && p.wish.id === buyable[0].it.id);
+            sub = `<small><i class="fa-solid fa-coins"></i> Kurang ${total - coins} koin</small>`;
+            buyBtn = isWish
+              ? `<button type="button" class="lg2-btn wish on" onclick="WardrobeEngine.toggleWish()" aria-pressed="true"><i class="fa-solid fa-bullseye"></i> Diincar</button>`
+              : `<button type="button" class="lg2-btn wish" onclick="WardrobeEngine.toggleWish()" aria-pressed="false"><i class="fa-solid fa-bullseye"></i> Incar</button>`;
+          } else buyBtn = `<button type="button" class="lg2-btn" disabled>Kurang ${total - coins} koin</button>`;
         }
         bar.innerHTML = `<p>${title}${sub}</p><button type="button" class="lg2-btn ghost" onclick="WardrobeEngine.cancelTry()">Batal</button>${buyBtn}`;
         bar.hidden = false;
@@ -20060,11 +20155,17 @@ ${errMsg}`);
         p.coins = (Number(p.coins) || 0) - total;
         todo.forEach(x => { p.inventory.push(x.it.id); p.boughtCount = (Number(p.boughtCount) || 0) + 1; });
         list.forEach(x => { p.equipped[x.cat] = x.it.id; });
+        const gotWish = !!(p.wish && todo.some(x => x.it.id === p.wish.id));
+        if (gotWish) delete p.wish;
         StorageManager.setData(data);
         tryOn = {};
         try { GameAudio.playCoin(); } catch (e) {}
         afterOutfitChange();
-        try { PlatformBoot.systemToast(`<b>${list.length === 1 ? esc(list[0].it.name) : list.length + " barang"} sudah jadi milikmu dan dipakai.</b>`, 2600); } catch (e) {}
+        try {
+          PlatformBoot.systemToast(gotWish
+            ? `<b>🎉 Incaranmu tercapai!</b><span>${esc(list.length === 1 ? list[0].it.name : list.length + " barang")} sudah jadi milikmu dan dipakai. Pilih incaran berikutnya!</span>`
+            : `<b>${list.length === 1 ? esc(list[0].it.name) : list.length + " barang"} sudah jadi milikmu dan dipakai.</b>`, gotWish ? 3600 : 2600);
+        } catch (e) {}
       }
 
       function afterOutfitChange() {
@@ -20303,7 +20404,8 @@ ${errMsg}`);
         equipItem,
         setTargetPlayer,
         getTargetPlayerIdx,
-        tapItem, cancelTry, buyTried, rotate, toggleZoom, setFilter, saveSet, applySet, grantAwards, onOpen, onClose
+        tapItem, cancelTry, buyTried, rotate, toggleZoom, setFilter, saveSet, applySet, grantAwards, onOpen, onClose,
+        wishFor, checkWishReady, toggleWish, focusWish
       };
     })();
 
@@ -20991,6 +21093,27 @@ ${errMsg}`);
         }, 50);
       }
 
+      // ---- Barang Incaran di HUD ----
+      function wishSafe(idx) { try { return WardrobeEngine.wishFor(idx); } catch (e) { return null; } }
+      function checkWishSafe(idx) { try { WardrobeEngine.checkWishReady(idx); } catch (e) {} }
+      function renderWishPill(idx, coins) {
+        const pill = document.getElementById("hudCoinPill");
+        const cost = document.getElementById("hudWishCost");
+        const icon = document.getElementById("hudWishIcon");
+        const bar = document.getElementById("hudWishBar");
+        if (!pill || !cost || !icon || !bar) return;
+        const w = idx >= 0 ? wishSafe(idx) : null;
+        cost.hidden = icon.hidden = bar.hidden = !w;
+        pill.classList.toggle("wish-ready", !!w && coins >= w.cost);
+        if (!w) { pill.title = "Koin Emas — ketuk untuk membuka Lemari Gaya"; return; }
+        cost.textContent = `/${w.cost}`;
+        if (coins >= w.cost) cost.hidden = true; // siap dibeli: cukup ikon hijau
+        bar.firstElementChild.style.width = `${Math.min(100, Math.round(coins / Math.max(1, w.cost) * 100))}%`;
+        pill.title = coins >= w.cost ? `Koin cukup untuk ${w.it.name}! Ketuk untuk membeli.` : `Incaran: ${w.it.name} — kurang ${w.cost - coins} koin`;
+        pill.setAttribute("aria-label", pill.title);
+        checkWishSafe(idx);
+      }
+
       function updateHudStats() {
         const data = StorageManager.getData();
         const isCoop = (data.gameMode === 'coop');
@@ -21009,7 +21132,9 @@ ${errMsg}`);
             const lvlEl = document.getElementById(`vpPlayerLevel_P${i + 1}`);
             if (lvlEl) lvlEl.textContent = `Lv.${p.level || 1}`;
             const coinEl = document.getElementById(`vpCoinCount_P${i + 1}`);
-            if (coinEl) coinEl.textContent = p.coins || 0;
+            const wishI = wishSafe(i);
+            if (coinEl) coinEl.textContent = wishI ? `${p.coins || 0}${(p.coins || 0) >= wishI.cost ? " 🎯" : "/" + wishI.cost}` : (p.coins || 0);
+            if (p.name) checkWishSafe(i);
             const bookEl = document.getElementById(`vpBooksCount_P${i + 1}`);
             if (bookEl) bookEl.textContent = `${(p.booksFound || []).length}/5`;
             const avBox = document.getElementById(`vpAvatarBox_P${i + 1}`);
@@ -21041,6 +21166,7 @@ ${errMsg}`);
           if (pClassEl) pClassEl.textContent = p.class || "IX-1";
           const pCoinEl = document.getElementById("hudCoinCount");
           if (pCoinEl) pCoinEl.textContent = p.coins || 0;
+          renderWishPill(0, Number(p.coins) || 0);
           const pLvlEl = document.getElementById("hudLevelBadge");
           const stk = DailyQuests.streakOf(p);
           if (pLvlEl) pLvlEl.textContent = `Lv. ${p.level || 1}${stk ? ` • 🔥${stk}` : ""}`;
@@ -21104,7 +21230,7 @@ ${errMsg}`);
                   <div class="flex items-center gap-2 mt-0.5 text-[10px]">
                     <span class="text-[#D9BE96] font-mono">Lv.${p.level || 1}</span>
                     <span class="text-[#D5A94F] font-bold flex items-center gap-0.5">
-                      <i class="fa-solid fa-coins text-[9px]"></i>${p.coins || 0}
+                      <i class="fa-solid fa-coins text-[9px]"></i>${p.coins || 0}${wishSafe(i) ? `<span class="text-[#D9BE96]">/${wishSafe(i).cost}</span> <i class="fa-solid fa-bullseye text-[9px] ${(p.coins || 0) >= wishSafe(i).cost ? "text-[#34d399]" : "text-[#fb7185]"}"></i>` : ""}
                     </span>
                   </div>
                 </div>
@@ -21119,6 +21245,7 @@ ${errMsg}`);
           const totalCoins = data.players.slice(0, count).reduce((sum, pl) => sum + (pl.coins || 0), 0);
           const pCoinEl = document.getElementById("hudCoinCount");
           if (pCoinEl) pCoinEl.textContent = totalCoins;
+          renderWishPill(-1, 0); // koin gabungan: incaran tampil per pemain
 
           if (controlsGuideBadge && controlsGuideText) {
             controlsGuideBadge.classList.remove("hidden");
@@ -21273,6 +21400,12 @@ Silakan berikan perangkat kepada ${p.name}.`);
 
       function openWardrobeForPlayer(playerIdx) {
         openWardrobe(playerIdx);
+      }
+      // Ketuk koin di HUD: buka Lemari Gaya, langsung ke barang incaran bila ada
+      function openWish(playerIdx = 0) {
+        try { GameAudio.playClick(); } catch (e) {}
+        openWardrobe(playerIdx);
+        try { WardrobeEngine.focusWish(); } catch (e) {}
       }
       function closeWardrobe() {
         try { WardrobeEngine.onClose(); } catch (e) {}
@@ -24042,6 +24175,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         claimRewardForPlayer,
         openMapForPlayer,
         openWardrobeForPlayer,
+        openWish,
         openOrnamentShopForPlayer,
         getPlayerActiveMission,
         getQuestionOptionLabel,
