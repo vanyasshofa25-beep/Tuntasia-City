@@ -10900,8 +10900,130 @@ ${errMsg}`);
         };
         // Ditambahkan setelah topY diukur agar papan nama tidak ikut naik
         group.userData.sparkle = (config.sparkle === true && rareItems.length) ? addSparkle(group, rareItems.some(it => it.awardOnly || it.rarity === "prestasi")) : null;
+        if (config.noBake !== true) { try { bakeAvatar(group); } catch (e) { console.warn("bakeAvatar", e); } }
 
         return group;
+      }
+
+      // ===== Penghemat draw call karakter =====
+      // Satu karakter tersusun dari puluhan balok kecil. Potongan yang selalu bergerak bersama
+      // (menempel pada bagian yang sama: badan, kepala, lengan, paha, betis) dan berbahan sama
+      // digabung menjadi satu mesh. Bagian yang dianimasikan/ditukar (userData) tetap terpisah.
+      const _bakeM = new THREE.Matrix4(), _bakeInv = new THREE.Matrix4(), _bakeN = new THREE.Matrix3();
+      const _bakeV = new THREE.Vector3();
+      // Kunci bahan: bahan polos (tanpa tekstur/tembus pandang) cukup sama jenis, kilap & kilau logamnya;
+      // warnanya disimpan per titik (vertex color) sehingga potongan beda warna tetap bisa digabung.
+      const q5 = v => Math.round((v || 0) * 5) / 5;
+      function bakeMatKey(m) {
+        if (!m || Array.isArray(m)) return null;
+        if (m.vertexColors && (m.map || m.transparent)) return null;
+        const hx = c => (c && c.getHex) ? c.getHex() : "-";
+        const id = t => t ? t.uuid : "-";
+        const plain = !m.map && !m.alphaMap && !m.transparent && m.opacity >= 1 && m.color;
+        return [plain ? "P" : "S", m.type, plain ? "" : hx(m.color), hx(m.emissive), m.emissiveIntensity,
+          plain ? q5(m.roughness) : m.roughness, plain ? q5(m.metalness) : m.metalness, id(m.map), id(m.envMap), m.envMapIntensity,
+          m.transparent, m.opacity, m.side, m.flatShading, m.depthWrite, m.depthTest, m.alphaTest, id(m.normalMap), id(m.alphaMap),
+          id(m.emissiveMap), m.wireframe, m.polygonOffset, m.blending, m.toneMapped, m.visible].join("|");
+      }
+      // opts.rigidLegs: untuk warga (NPC) yang tidak pernah berjalan/duduk — kaki & lutut digabung ke badan.
+      function bakeAvatar(group, opts) {
+        if (!group || (typeof window !== "undefined" && window.QB_NO_BAKE)) return;
+        const u = group.userData || {};
+        if (opts && opts.rigidLegs && u.leftLeg && u.rightLeg) {
+          [u.leftLeg, u.rightLeg].forEach(l => { l.rotation.set(0, 0, 0); if (l.userData.knee) l.userData.knee.rotation.set(0, 0, 0); });
+          u.leftLeg = null; u.rightLeg = null; u.skirtSit = null; u.longSkirt = false;
+        }
+        const prot = new Set([group]);
+        const addP = v => { if (!v) return; if (Array.isArray(v)) v.forEach(addP); else if (v.isObject3D) prot.add(v); };
+        Object.keys(u).forEach(k => addP(u[k]));
+        [u.leftLeg, u.rightLeg].forEach(l => { if (l && l.userData) addP(l.userData.knee); });
+        group.traverse(o => { if (o !== group && o.userData && (o.userData.backGear || o.userData.noBake)) prot.add(o); });
+        const flex = new Set(u.skirtFlex || []);
+        group.updateMatrixWorld(true);
+        prot.forEach(owner => {
+          if (owner.isMesh || flex.has(owner)) return;
+          const buckets = new Map();
+          const walk = (node) => {
+            node.children.forEach(ch => {
+              if (prot.has(ch) || !ch.visible) return;
+              if (ch.isMesh && !ch.isSkinnedMesh && ch.geometry && ch.geometry.isBufferGeometry) {
+                const g = ch.geometry, a = g.attributes;
+                const extra = Object.keys(a).some(n => n !== "position" && n !== "normal" && n !== "uv" && n !== "color");
+                const key = (!extra && a.position && a.normal && !g.morphAttributes.position) ? bakeMatKey(ch.material) : null;
+                if (key) {
+                  const bk = key + "|" + ch.renderOrder;
+                  if (!buckets.has(bk)) buckets.set(bk, []);
+                  buckets.get(bk).push(ch);
+                }
+              }
+              if (!ch.isMesh || ch.children.length) walk(ch);
+            });
+          };
+          walk(owner);
+          _bakeInv.copy(owner.matrixWorld).invert();
+          buckets.forEach(list => {
+            if (list.length < 2) return;
+            let count = 0;
+            const parts = list.map(m => {
+              let g = m.geometry; if (g.index) g = g.toNonIndexed();
+              count += g.attributes.position.count;
+              return { m, g };
+            });
+            const plain = bakeMatKey(list[0].material).charAt(0) === "P";
+            const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = new Float32Array(count * 2);
+            const col = plain ? new Float32Array(count * 3) : null;
+            let off = 0;
+            parts.forEach(({ m, g }) => {
+              _bakeM.multiplyMatrices(_bakeInv, m.matrixWorld);
+              _bakeN.getNormalMatrix(_bakeM);
+              const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv;
+              // potongan cermin (skala negatif): urutan sudut segitiga dibalik agar sisi depan tetap benar
+              const flip = _bakeM.determinant() < 0;
+              const c = plain ? m.material.color : null;
+              const C = plain && m.material.vertexColors ? g.attributes.color : null;
+              for (let j = 0; j < P.count; j++) {
+                const i = flip ? (j % 3 === 1 ? j + 1 : (j % 3 === 2 ? j - 1 : j)) : j;
+                const o = off + j;
+                _bakeV.fromBufferAttribute(P, i).applyMatrix4(_bakeM);
+                pos[o * 3] = _bakeV.x; pos[o * 3 + 1] = _bakeV.y; pos[o * 3 + 2] = _bakeV.z;
+                _bakeV.fromBufferAttribute(N, i).applyMatrix3(_bakeN).normalize();
+                nor[o * 3] = _bakeV.x; nor[o * 3 + 1] = _bakeV.y; nor[o * 3 + 2] = _bakeV.z;
+                if (T) { uv[o * 2] = T.getX(i); uv[o * 2 + 1] = T.getY(i); }
+                if (c) {
+                  col[o * 3] = c.r * (C ? C.getX(i) : 1); col[o * 3 + 1] = c.g * (C ? C.getY(i) : 1); col[o * 3 + 2] = c.b * (C ? C.getZ(i) : 1);
+                }
+              }
+              off += P.count;
+            });
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+            geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+            let mat = list[0].material;
+            if (col) {
+              geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+              mat = mat.clone(); mat.color.setRGB(1, 1, 1); mat.vertexColors = true;
+              mat.roughness = q5(mat.roughness); mat.metalness = q5(mat.metalness);
+            }
+            geo.computeBoundingSphere();
+            const first = list[0];
+            const merged = new THREE.Mesh(geo, mat);
+            merged.castShadow = list.some(m => m.castShadow); merged.receiveShadow = list.some(m => m.receiveShadow); merged.renderOrder = first.renderOrder;
+            merged.name = "baked";
+            owner.add(merged);
+            list.forEach(m => { if (m.parent) m.parent.remove(m); });
+            parts.forEach(({ m, g }) => { if (g !== m.geometry) g.dispose(); });
+          });
+        });
+        // grup perantara yang kini kosong ikut dibuang
+        const prune = (node) => {
+          for (let i = node.children.length - 1; i >= 0; i--) {
+            const ch = node.children[i];
+            prune(ch);
+            if (!prot.has(ch) && !ch.isMesh && !ch.isSprite && !ch.isLight && ch.type === "Group" && ch.children.length === 0) node.remove(ch);
+          }
+        };
+        prune(group);
       }
 
       // Measures the true top of the avatar (incl. peci, crown, hijab ornaments) BEFORE
@@ -11088,6 +11210,7 @@ ${errMsg}`);
 
       return {
         createAvatarMesh,
+        bakeAvatar,
         disposeAvatar,
         updateSitPose,
         updateWalkAnimation,
@@ -11144,7 +11267,7 @@ ${errMsg}`);
         if (!ensure()) return null;
         let url = null;
         try {
-          const m = AvatarFactory.createAvatarMesh(cfg);
+          const m = AvatarFactory.createAvatarMesh(Object.assign({ noBake: true }, cfg)); // dirender sekali: tak perlu digabung
           m.rotation.y = 0.32;
           // Pose menyapa: tangan kanan melambai, kepala sedikit miring
           const u = m.userData || {};
@@ -11166,14 +11289,39 @@ ${errMsg}`);
         return url;
       }
       const imgTag = (src) => `<img src="${src}" alt="" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:999px;">`;
+      // Potret 3D dibuat bertahap saat browser senggang (satu per giliran) agar game cepat terbuka,
+      // terutama di HP sederhana. Sementara itu tampil ikon 2D bawaan, lalu diganti otomatis.
+      const pending = new Map(); // key -> { id, cfg, theme }
+      let nextId = 1, pumping = false;
+      function pump() {
+        if (pumping || !pending.size) return;
+        pumping = true;
+        const step = () => {
+          const it = pending.entries().next();
+          if (it.done) { pumping = false; return; }
+          const [key, job] = it.value;
+          pending.delete(key);
+          const url = snapshot(job.cfg, job.theme);
+          if (url) document.querySelectorAll(`[data-qbicon="${job.id}"]`).forEach(el => { el.innerHTML = imgTag(url); el.removeAttribute("data-qbicon"); });
+          if (!pending.size) { pumping = false; return; }
+          if (window.requestIdleCallback) window.requestIdleCallback(step, { timeout: 1200 }); else setTimeout(step, 60);
+        };
+        if (window.requestIdleCallback) window.requestIdleCallback(step, { timeout: 1200 }); else setTimeout(step, 60);
+      }
       // HTML ikon: potret 3D bergaya poster (sama untuk Kota Qurani & Kota Sekolah)
       function html(av, equipped, gender) {
         if (!av) return "";
         if (typeof QBWorld === "undefined") return av.svg || "";
         const g = gender || av.gender;
         const eq = equipped || QBWorld.defaultOutfit(av, g);
-        const url = snapshot({ gender: g, skinColor: av.skinColor, eyeColor: av.eyeColor, equipped: eq }, QBWorld.charInfo(av).theme);
-        return url ? imgTag(url) : (av.svg || "");
+        const cfg = { gender: g, skinColor: av.skinColor, eyeColor: av.eyeColor, equipped: eq };
+        const theme = QBWorld.charInfo(av).theme;
+        const key = JSON.stringify([cfg.gender, cfg.skinColor, cfg.eyeColor, cfg.equipped, theme]);
+        if (cache.has(key)) { const url = cache.get(key); return url ? imgTag(url) : (av.svg || ""); }
+        let job = pending.get(key);
+        if (!job) { job = { id: nextId++, cfg, theme }; pending.set(key, job); }
+        pump();
+        return `<span data-qbicon="${job.id}" style="display:block;width:100%;height:100%;">${av.svg || ""}</span>`;
       }
       return { html, snapshot };
     })();
@@ -11697,7 +11845,13 @@ ${errMsg}`);
         try { buildBalonPark(); } catch (balErr) { console.warn("Taman Balon notice", balErr); }
         if (!QBLayout.big) try { buildCityGateAndDecor(); } catch (decorErr) { console.warn("QURABLOX: decor build notice", decorErr); }
         if (IS_SEKOLAH) { try { gradeSekolahColors(scene); } catch (gradeErr) { console.warn("Sekolah color grade notice", gradeErr); } }
-        buildInteractiveNpcs();
+        // Saat game baru dibuka, Pengatur Warga langsung menyusun ulang & membangun warga (posisi warga
+        // tambahan bergantung pada kota yang sudah lengkap). Pembangunan pertama dilewati agar tidak dua kali;
+        // pengaman: bila Pengatur Warga gagal, warga bawaan tetap dibangun.
+        const cm = (typeof window !== "undefined") ? window.CitizenManager : null;
+        if (cm && cm.isInited && !cm.isInited()) {
+          setTimeout(() => { if (!npcs3DList.length) { try { buildInteractiveNpcs(); applyQualityToObject(scene); } catch (e) {} } }, 0);
+        } else buildInteractiveNpcs();
         try { buildTraffic(); if (IS_SEKOLAH) traffic.vehicles.forEach(v => gradeSekolahColors(v.mesh)); } catch (trafficErr) { console.warn("Lalu lintas notice", trafficErr); }
         buildScatteredTajwidBooks();
         try { buildCritters(); } catch (critErr) { console.warn("Hewan kota notice", critErr); }
@@ -14727,7 +14881,9 @@ ${errMsg}`);
         }
       }
 
+      let npcBuiltSig = "";
       function buildInteractiveNpcs() {
+        npcBuiltSig = npcDataSig();
         NPC_DATA.forEach(n => {
           const app = n.appearance || {};
           const isClear = isNpcSpawnPositionClear(n.posX, n.posZ, n.id);
@@ -14768,6 +14924,8 @@ ${errMsg}`);
           if (app.roleProp) {
             attachNpcRoleProp(npcMesh, app.roleProp);
           }
+          // warga tidak berjalan/duduk: kaki digabung ke badan, properti peran ikut digabung (hemat draw call)
+          try { AvatarFactory.bakeAvatar(npcMesh, { rigidLegs: true }); } catch (e) {}
 
           // Floating Role-Themed Nameplate Billboard
           const tagCanvas = document.createElement("canvas");
@@ -19234,11 +19392,23 @@ ${errMsg}`);
         return true;
       }
       // v7: hapus & bangun ulang semua warga sesuai NPC_DATA (jumlah warga per paket)
+      // tanda tangan bagian data warga yang menentukan bentuk 3D-nya (dialog/kuis tidak termasuk)
+      function npcDataSig() {
+        try { return JSON.stringify(NPC_DATA.map(n => [n.id, n.name, n.role, n.posX, n.posZ, n.gender, n.appearance])); } catch (e) { return ""; }
+      }
       function rebuildNpcs() {
         if (!scene) return 0;
+        // data warga sama persis dengan yang sudah dibangun: tidak perlu membangun ulang (hemat waktu muat)
+        if (npcBuiltSig && npcDataSig() === npcBuiltSig && npcs3DList.length === NPC_DATA.length) {
+          // bentuk sama: cukup arahkan warga ke data terbaru (dialog, kuis)
+          const byId = new Map(NPC_DATA.map(n => [n.id, n]));
+          npcs3DList.forEach(m => { const n = m.userData && m.userData.npcData && byId.get(m.userData.npcData.id); if (n) m.userData.npcData = n; });
+          return npcs3DList.length;
+        }
         npcs3DList.splice(0).forEach(m => {
           scene.remove(m);
           try { m.traverse(o => { if (o.isSprite && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); } catch (e) {}
+          try { AvatarFactory.disposeAvatar(m); } catch (e) {}
         });
         for (let i = worldColliders.length - 1; i >= 0; i--) {
           if (String(worldColliders[i].name || "").indexOf("NPC ") === 0) worldColliders.splice(i, 1);
@@ -19345,7 +19515,7 @@ ${errMsg}`);
         __routes() { return (traffic.routes || []).map(r => r.path ? { xs: Array.from(r.xs), zs: Array.from(r.zs) } : r); },
         __traffic() { return traffic; },
         __signal(g, ax) { return gridSignals.mats ? gridSignalState(g, ax) : null; },
-        getRendererInfo() { return renderer ? { calls: (renderer.info && renderer.info.render) ? renderer.info.render.calls : null, colliders: worldColliders.length } : null; },
+        getRendererInfo() { return renderer ? { calls: (renderer.info && renderer.info.render) ? renderer.info.render.calls : null, triangles: (renderer.info && renderer.info.render) ? renderer.info.render.triangles : null, textures: renderer.info && renderer.info.memory ? renderer.info.memory.textures : null, geometries: renderer.info && renderer.info.memory ? renderer.info.memory.geometries : null, pixelRatio: renderer.getPixelRatio(), shadows: renderer.shadowMap.enabled, colliders: worldColliders.length } : null; },
         isReady() { return Boolean(renderer && scene && camera); },
         getScene() { return scene || null; },
         setCinematicHook(fn) { cinematicHook = (typeof fn === "function") ? fn : null; },
@@ -20437,7 +20607,7 @@ ${errMsg}`);
 
       // ---------- Gambar 3D di kartu (dirender sekali, disimpan di memori) ----------
       const THUMBS = new Map();
-      let thumbQueue = [], thumbBusy = false, thumbR = null, thumbScene = null, thumbCam = null;
+      let thumbQueue = [], thumbBusy = false, thumbR = null, thumbScene = null, thumbCam = null, thumbInflight = null;
       function thumbKey(it, cat, gender) { return worldId() + "|" + gender + "|" + cat + "|" + it.id; }
       const THUMB_VIEW = {
         head: { y: 4.62, d: 5.4 }, torso: { y: 3.05, d: 9.4 }, legs: { y: 1.5, d: 7.2 }, feet: { y: 0.55, d: 4.6, h: 1.9 }, acc: { y: 2.9, d: 8.2 }, back: { y: 2.9, d: 10.2 }
@@ -20455,7 +20625,7 @@ ${errMsg}`);
       }
       function queueThumb(it, cat, gender, skin) {
         const key = thumbKey(it, cat, gender);
-        if (THUMBS.has(key) || thumbQueue.some(q => q.key === key)) return;
+        if (THUMBS.has(key) || key === thumbInflight || thumbQueue.some(q => q.key === key)) return;
         thumbQueue.push({ key, it, cat, gender, skin });
         pumpThumbs();
       }
@@ -20465,14 +20635,20 @@ ${errMsg}`);
         const step = () => {
           const job = thumbQueue.shift();
           if (!job || !previewVisible()) { thumbBusy = false; if (job) thumbQueue.unshift(job); return; }
-          try { THUMBS.set(job.key, renderThumb(job)); } catch (e) { THUMBS.set(job.key, ""); console.warn("thumb", e); }
-          const el = document.querySelector(`[data-thumb="${job.key}"]`);
-          if (el && THUMBS.get(job.key)) { const img = new Image(); img.alt = ""; img.src = THUMBS.get(job.key); el.replaceWith(img); }
-          setTimeout(step, 16);
+          thumbInflight = job.key;
+          const done = (url) => {
+            thumbInflight = null;
+            THUMBS.set(job.key, url || "");
+            const el = document.querySelector(`[data-thumb="${job.key}"]`);
+            if (el && url) { const img = new Image(); img.alt = ""; img.src = url; el.replaceWith(img); }
+            setTimeout(step, 16);
+          };
+          try { renderThumb(job, done); } catch (e) { console.warn("thumb", e); done(""); }
         };
         setTimeout(step, 30);
       }
-      function renderThumb(job) {
+      // done(url): gambar diubah ke PNG di belakang layar (toBlob) agar layar HP tidak tersendat
+      function renderThumb(job, done) {
         const S = 192;
         if (!thumbR) {
           thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -20498,17 +20674,19 @@ ${errMsg}`);
         if (cat !== "aksesori") base.aksesori = "acc_none";
         if (cat === "wajah" || cat === "rambut" || cat === "warna_rambut") base.topi_peci = "head_none";
         base[cat] = it.id;
-        const av = AvatarFactory.createAvatarMesh({ gender, skinColor: skin, equipped: base });
+        const av = AvatarFactory.createAvatarMesh({ gender, skinColor: skin, equipped: base, noBake: true });
         const [v, yaw] = viewFor(it, cat, gender);
         av.rotation.y = yaw;
         thumbScene.add(av);
         thumbCam.position.set(0, v.h !== undefined ? v.h : v.y + 0.35, v.d);
         thumbCam.lookAt(0, v.y, 0);
         thumbR.render(thumbScene, thumbCam);
-        const url = thumbR.domElement.toDataURL("image/png");
+        const cv = thumbR.domElement;
         thumbScene.remove(av);
         AvatarFactory.disposeAvatar(av);
-        return url;
+        if (cv.toBlob && window.URL && URL.createObjectURL) {
+          cv.toBlob(b => { try { done(b ? URL.createObjectURL(b) : ""); } catch (e) { done(""); } }, "image/png");
+        } else done(cv.toDataURL("image/png"));
       }
 
       function onClose() {
@@ -36325,7 +36503,9 @@ module.exports = QRCode;
         toast("Warga dikembalikan ke bawaan.", "ok");
       }
 
+      let inited = false;
       function init() {
+        inited = true;
         snapshotOriginals();
         window.__qbCitizenHooks = { quizFor, helped, target, adjustSideQuests, directionHint };
         apply(true);
@@ -36335,7 +36515,7 @@ module.exports = QRCode;
           GameApp.refreshContentEverywhere = function () { const r = orig.apply(this, arguments); try { apply(); } catch (e) {} return r; };
         } catch (e) {}
       }
-      return { init, apply, quizFor, directionHint, compass, target, helped, getConfig: () => getConfig(activePackRec()), renderTeacher, setCount, edit, onSrc, saveEdit, resetOne, nextTargets, passedSet, MIN, MAX, DEFAULT_COUNT, EXTRAS, ORIGINAL_IDS };
+      return { init, isInited: () => inited, apply, quizFor, directionHint, compass, target, helped, getConfig: () => getConfig(activePackRec()), renderTeacher, setCount, edit, onSrc, saveEdit, resetOne, nextTargets, passedSet, MIN, MAX, DEFAULT_COUNT, EXTRAS, ORIGINAL_IDS };
     })();
     if (typeof window !== "undefined") window.CitizenManager = CitizenManager;
 
