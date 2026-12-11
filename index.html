@@ -1461,6 +1461,41 @@
     .qa-picks { display: grid; gap: 4px; } .qa-picks div { display: grid; grid-template-columns: minmax(0, 1fr) 90px 34px; gap: 8px; align-items: center; }
     .qa-picks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #EDE3D0; } .qa-picks i { height: 8px; border-radius: 4px; background: #fb7185; min-width: 3px; } .qa-picks em { font-style: normal; color: #fda4af; font-weight: 800; }
     .qa-tip { padding: 6px 8px; border-radius: 10px; background: rgba(32,56,88,.7); color: #F3E5AB; }
+    .qa-fair { font-size: 11px; color: #9fb0c8; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .qa-fair button { color: #F5C542; font-weight: 800; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+    .qa-kls { display: flex; flex-wrap: wrap; gap: 4px; } .qa-kls small { font-weight: 600; opacity: .8; }
+    .qa-who { padding: 6px 8px; border-radius: 10px; background: rgba(11,19,36,.6); border: 1px solid #203858; }
+    .qa-who ul { margin-top: 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; }
+    .qa-who li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #EDE3D0; } .qa-who li small { color: #9fb0c8; } .qa-who li span { color: #fda4af; }
+    .qa-exp { padding: 6px 8px; border-radius: 10px; background: rgba(5,150,105,.14); border: 1px solid rgba(52,211,153,.3); color: #d1fae5; line-height: 1.55; }
+    /* Bahas di Kelas (layar papan tulis) */
+    .qa-cls { position: fixed; inset: 0; z-index: 95; background: #0b1324; color: #EDE3D0; overflow-y: auto; }
+    .qa-cls-in { min-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: max(14px, env(safe-area-inset-top)) max(16px, 4vw) max(12px, env(safe-area-inset-bottom)); max-width: 1280px; margin: 0 auto; }
+    .qa-cls-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+    .qa-cls-tag { font-weight: 900; color: #0b1324; background: #F5C542; padding: 5px 12px; border-radius: 999px; font-size: 14px; }
+    .qa-cls-meta { flex: 1; min-width: 0; color: #9fb0c8; font-size: 15px; font-weight: 700; }
+    @media (max-width: 560px) { .qa-cls-meta { order: 3; flex-basis: 100%; font-size: 13px; } .qa-cls-tag { margin-right: auto; } }
+    .qa-cls-tools { display: flex; gap: 8px; } .qa-cls-tools button { width: 44px; height: 44px; border-radius: 12px; background: #16284a; color: #fff; font-size: 18px; border: 1px solid #203858; }
+    .qa-cls-body { flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+    .qa-cls-q { font-size: clamp(20px, 2.6vw, 36px); line-height: 1.3; font-weight: 800; color: #fff; }
+    .qa-cls-ar { font-family: 'Amiri', serif; font-size: clamp(30px, 4.4vw, 60px); line-height: 1.6; color: #F3E5AB; text-align: center; }
+    .qa-cls-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .qa-cls-opts { grid-template-columns: minmax(0, 1fr); } }
+    .qa-cls-opt { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "L t n" "L bar bar"; align-items: center; gap: 6px 12px; padding: 12px 16px; border-radius: 16px; background: #101D38; border: 2px solid #203858; transition: opacity .2s, border-color .2s; }
+    .qa-cls-L { grid-area: L; width: 40px; height: 40px; border-radius: 12px; background: #203858; color: #F5C542; font-weight: 900; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+    .qa-cls-t { grid-area: t; font-size: clamp(16px, 1.9vw, 26px); font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+    .qa-cls-n { grid-area: n; font-size: clamp(16px, 1.8vw, 24px); color: #F5C542; font-variant-numeric: tabular-nums; }
+    .qa-cls-bar { grid-area: bar; height: 10px; border-radius: 5px; background: #0b1324; overflow: hidden; } .qa-cls-bar i { display: block; height: 100%; border-radius: 5px; background: #7dd3fc; min-width: 2px; }
+    .qa-cls-opt.key { border-color: #34d399; background: rgba(5,150,105,.2); } .qa-cls-opt.key .qa-cls-bar i { background: #34d399; } .qa-cls-opt.key .qa-cls-L { background: #059669; color: #fff; }
+    .qa-cls-opt.dim { opacity: .55; }
+    .qa-cls-ok { position: absolute; top: -10px; right: -8px; font-size: 26px; color: #34d399; background: #0b1324; border-radius: 999px; }
+    .qa-cls-sum { text-align: center; font-size: clamp(15px, 1.6vw, 20px); font-weight: 800; color: #F3E5AB; } .qa-cls-sum.muted { color: #9fb0c8; font-weight: 600; }
+    .qa-cls-exp { padding: 14px 18px; border-radius: 16px; background: rgba(5,150,105,.16); border: 1px solid rgba(52,211,153,.4); } .qa-cls-exp b { color: #6ee7b7; font-size: 16px; } .qa-cls-exp p { margin-top: 4px; font-size: clamp(16px, 1.8vw, 24px); line-height: 1.5; color: #ecfdf5; }
+    .qa-cls-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .qa-cls-nav button { min-height: 48px; padding: 0 18px; border-radius: 14px; background: #16284a; border: 1px solid #203858; color: #fff; font-weight: 800; font-size: 15px; }
+    .qa-cls-nav button.go { background: #F5C542; color: #0b1324; border-color: #F5C542; } .qa-cls-nav button:disabled { opacity: .35; }
+    .qa-cls-hint { text-align: center; font-size: 12px; color: #64748b; }
+    @media (max-height: 500px) and (orientation: landscape) { .qa-cls-in { gap: 8px; } .qa-cls-ar { font-size: 28px; line-height: 1.4; } .qa-cls-opt { padding: 6px 10px; } .qa-cls-L { width: 30px; height: 30px; font-size: 14px; } .qa-cls-hint { display: none; } }
     .qa-table { width: 100%; border-collapse: collapse; font-size: 11.5px; white-space: nowrap; }
     .qa-table th { text-align: left; padding: 6px 8px; color: #D5A94F; border-bottom: 1px solid #203858; font-size: 10.5px; }
     .qa-table td { padding: 6px 8px; border-bottom: 1px solid rgba(32,56,88,.6); color: #EDE3D0; } .qa-table td b { color: #fff; }
@@ -33752,7 +33787,7 @@ module.exports = QRCode;
     const QBInsights = (() => {
       const esc = (v) => QBUtil.escapeHtml(v);
       const norm = (v) => QBUtil.normText(String(v || "")).trim();
-      const af = { kelas: "", gedung: "", jenis: "all", hari: 0, src: "local" };  // filter analisis
+      const af = { kelas: "", gedung: "", jenis: "all", hari: 0, src: "local", semua: false };  // filter analisis (semua=true: ikut hitung latih ulang & 50:50)
       const aon = { data: null, recs: [], err: "", loading: false, code: "", at: 0 };  // data Kelas Online (Google Sheets)
       const rf = { kelas: "", by: "poin" };                               // filter peringkat (guru)
       let bf = { kelas: "", by: "poin", scope: "local" };                 // filter papan murid
@@ -33769,9 +33804,10 @@ module.exports = QRCode;
       // ===================== ANALISIS =====================
       function online() { return af.src === "online" && aon.data; }
       function sourceRecs() { return online() ? aon.recs : history(); }
-      function filtered() {
+      function filtered(withRetry) {
         const now = Date.now();
         return sourceRecs().filter(h => !isMini(h)
+          && (withRetry || af.semua || !h.retryWrong)
           && (online() || !af.kelas || norm(cls(h)) === norm(af.kelas))
           && (!af.gedung || h.buildingId === af.gedung)
           && (af.jenis === "all" || (af.jenis === "ujian" ? isExam(h) : !isExam(h)))
@@ -33779,6 +33815,8 @@ module.exports = QRCode;
       }
       function analyze() {
         const recs = filtered();
+        const skipRetry = af.semua ? 0 : filtered(true).length - recs.length;
+        let skipFifty = 0;
         const items = {}, perB = {};
         recs.forEach(h => {
           const bId = h.buildingId || "";
@@ -33792,16 +33830,30 @@ module.exports = QRCode;
           }
           (h.snapshots || []).forEach(s => {
             if (!s || (!s.q && !s.questionId)) return;
+            // jawaban yang dibantu 50:50 tidak ikut dihitung (pilihannya tinggal 2, jadi lebih mudah)
+            if (s.fifty && !af.semua) { skipFifty++; return; }
             const id = s.questionId || ("t:" + norm(s.q));
-            const bq = !s.q ? QBUtil.questionById(s.questionId) : null;
-            const I = items[id] = items[id] || { id, q: s.q || (bq && bq.q) || s.qShort || "(soal tidak ada di bank soal)", arabic: s.arabic || (bq && bq.arabic) || "", bId, key: s.correctText || s.correctKey || "", keyL: s.correctKey || "", n: 0, ok: 0, timeout: 0, picks: {}, scores: [] };
-            I.n++; B.ans++;
-            if (s.isCorrect) { I.ok++; B.ok++; }
-            else {
-              if (s.timedOut || /^Waktu habis|^Tidak dijawab/i.test(s.studentText || "")) I.timeout++;
-              else { const t = String(s.studentText || s.studentKey || "-"); I.picks[t] = (I.picks[t] || 0) + 1; }
+            let I = items[id];
+            if (!I) {
+              const bq = s.questionId ? QBUtil.questionById(s.questionId) : null;
+              I = items[id] = { id, q: s.q || (bq && bq.q) || s.qShort || "(soal tidak ada di bank soal)", arabic: s.arabic || (bq && bq.arabic) || "", bId, key: s.correctText || s.correctKey || "", keyL: s.correctKey || "", n: 0, ok: 0, timeout: 0, picks: {}, scores: [], exp: (bq && bq.exp) || "", bq, studs: {}, perK: {} };
             }
+            if (!I.exp && s.exp) I.exp = s.exp;
+            if (!I.key && (s.correctText || s.correctKey)) I.key = s.correctText || s.correctKey;
+            I.n++; B.ans++;
+            const tOut = !s.isCorrect && (s.timedOut || /^Waktu habis|^Tidak dijawab/i.test(s.studentText || ""));
+            const pick = s.isCorrect || tOut ? "" : String(s.studentText || s.studentKey || "-");
+            if (s.isCorrect) { I.ok++; B.ok++; }
+            else if (tOut) I.timeout++;
+            else I.picks[pick] = (I.picks[pick] || 0) + 1;
             I.scores.push({ s: Number(h.score) || 0, ok: !!s.isCorrect });
+            // per murid: simpan jawaban terakhir & apakah pernah salah
+            const sk = keyOf(who(h), cls(h)), t = when(h), prev = I.studs[sk];
+            const wrongBefore = !!(prev && (prev.wrongBefore || !prev.ok));
+            if (!prev || t >= prev.t) I.studs[sk] = { name: who(h), kelas: cls(h), ok: !!s.isCorrect, pick: tOut ? "tidak dijawab" : pick, t, wrongBefore };
+            else I.studs[sk].wrongBefore = I.studs[sk].wrongBefore || !s.isCorrect;
+            const K = I.perK[cls(h) || "-"] = I.perK[cls(h) || "-"] || { n: 0, ok: 0 };
+            K.n++; if (s.isCorrect) K.ok++;
           });
         });
         const list = Object.values(items).map(I => {
@@ -33813,9 +33865,13 @@ module.exports = QRCode;
             D = pu - pl;
           }
           const picks = Object.entries(I.picks).sort((a, b) => b[1] - a[1]);
-          return Object.assign(I, { p, D, picks });
+          const st = Object.values(I.studs);
+          const wrongNow = st.filter(x => !x.ok).sort((a, b) => a.kelas.localeCompare(b.kelas, "id", { numeric: true }) || a.name.localeCompare(b.name, "id"));
+          const fixed = st.filter(x => x.ok && x.wrongBefore).length;
+          const perK = Object.entries(I.perK).map(([k, v]) => ({ k, n: v.n, p: v.n ? v.ok / v.n : 0 })).sort((a, b) => a.k.localeCompare(b.k, "id", { numeric: true }));
+          return Object.assign(I, { p, D, picks, nStud: st.length, wrongNow, fixed, perK });
         });
-        return { recs, list, perB: Object.values(perB) };
+        return { recs, list, perB: Object.values(perB), skipRetry, skipFifty };
       }
       const pLabel = (p) => p >= 0.7 ? ["Mudah", "ok"] : p >= 0.3 ? ["Sedang", "mid"] : ["Sulit", "bad"];
       const dLabel = (d) => d === null ? ["Data belum cukup", "na"] : d >= 0.4 ? ["Sangat baik", "ok"] : d >= 0.3 ? ["Baik", "ok"] : d >= 0.2 ? ["Cukup", "mid"] : ["Perlu revisi", "bad"];
@@ -33871,7 +33927,8 @@ module.exports = QRCode;
         host.innerHTML = `${sourceCard()}
           <div class="ts-card space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold text-white text-sm"><i class="fa-solid fa-chart-pie text-[#F5C542] mr-1"></i> Analisis Soal & Penguasaan Materi${online() ? ` <span class="qa-pill ok">Kelas Online ${esc(aon.data.className || "")}</span>` : ""}</h4>
-              <button type="button" class="ts-btn emerald" onclick="QBInsights.exportItems()" ${A.list.length ? "" : "disabled"}><i class="fa-solid fa-file-excel"></i> Ekspor CSV</button></div>
+              <div class="ts-row"><button type="button" class="ts-btn gold" onclick="QBInsights.openClass()" ${A.list.length ? "" : "disabled"}><i class="fa-solid fa-person-chalkboard"></i> Bahas di Kelas</button>
+              <button type="button" class="ts-btn emerald" onclick="QBInsights.exportItems()" ${A.list.length ? "" : "disabled"}><i class="fa-solid fa-file-excel"></i> Ekspor CSV</button></div></div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div><label class="ts-label">Kelas</label><select class="ts-input" onchange="QBInsights.setA('kelas', this.value)" ${online() ? "disabled" : ""}>${online() ? `<option>${esc(aon.data.className || "")}</option>` : opt(classes(H).map(c => [c, c]), af.kelas, "Semua kelas")}</select></div>
               <div><label class="ts-label">Gedung / Bab</label><select class="ts-input" onchange="QBInsights.setA('gedung', this.value)">${opt(bList, af.gedung, "Semua gedung")}</select></div>
@@ -33882,6 +33939,8 @@ module.exports = QRCode;
               <div><b>${A.recs.length}</b><span>Sesi</span></div><div><b>${studs}</b><span>Murid</span></div>
               <div><b>${exams.length ? avg : "-"}</b><span>Rata-rata ujian</span></div><div><b>${exams.length ? pct(tuntas) : "-"}</b><span>Ketuntasan ujian</span></div>
             </div>
+            ${A.skipRetry || A.skipFifty || af.semua ? `<p class="qa-fair"><i class="fa-solid fa-scale-balanced"></i> ${af.semua ? "Semua jawaban ikut dihitung, termasuk latih ulang soal yang salah dan jawaban yang dibantu 50:50." : `Agar adil, ${[A.skipRetry ? `${A.skipRetry} sesi latih ulang soal yang salah` : "", A.skipFifty ? `${A.skipFifty} jawaban yang dibantu 50:50` : ""].filter(Boolean).join(" dan ")} tidak dihitung.`}
+              <button type="button" onclick="QBInsights.setA('semua', ${!af.semua})">${af.semua ? "Kembalikan" : "Ikut hitung"}</button></p>` : ""}
             ${weakest ? `<div class="ts-warn"><i class="fa-solid fa-lightbulb"></i> Saran: materi <b>${esc(bName(weakest.id))}</b> baru dikuasai ${pct(weakest.ok / weakest.ans)}. Pertimbangkan untuk mengulang materi ini atau memberi remedial.</div>` : ""}
           </div>
           ${!A.recs.length ? `<div class="ts-card text-center text-[#D9BE96] text-xs py-8"><i class="fa-solid fa-inbox text-2xl mb-2 block"></i>Belum ada data Latihan/Ujian untuk filter ini. Analisis muncul setelah murid mengerjakan soal di gedung.</div>` : `
@@ -33904,11 +33963,16 @@ module.exports = QRCode;
                   ${I.arabic ? `<p class="qa-ar" dir="rtl">${esc(I.arabic)}</p>` : ""}
                   <p><b>${esc(bName(I.bId))}</b> • dijawab ${I.n}× • benar ${I.ok}× ${I.timeout ? `• tidak dijawab/waktu habis ${I.timeout}×` : ""}</p>
                   <p>Kunci: <b class="text-[#6ee7b7]">${esc(I.key)}</b></p>
+                  ${I.perK.length > 1 ? `<div class="qa-kls">${I.perK.map(K => `<span class="qa-pill ${K.n < 3 ? "na" : pLabel(K.p)[1]}">${esc(K.k)}: ${pct(K.p)} <small>(${K.n}×)</small></span>`).join("")}</div>` : ""}
+                  ${I.nStud ? `<div class="qa-who"><p><i class="fa-solid fa-users"></i> ${I.wrongNow.length ? `<b class="text-[#fda4af]">${I.wrongNow.length} dari ${I.nStud} murid</b> masih salah di jawaban terakhirnya` : `<b class="text-[#6ee7b7]">Semua ${I.nStud} murid</b> sudah benar di jawaban terakhirnya`}${I.fixed ? ` • <span class="text-[#6ee7b7]">${I.fixed} murid sudah memperbaiki</span>` : ""}</p>
+                    ${I.wrongNow.length ? `<ul>${I.wrongNow.map(x => `<li><b>${esc(x.name)}</b> <small>${esc(x.kelas || "-")}</small> <span dir="auto">→ ${esc(x.pick || "-")}</span></li>`).join("")}</ul>` : ""}</div>` : ""}
                   <p>Daya pembeda: <span class="qa-pill ${dc}">${I.D === null ? "-" : I.D.toFixed(2)} • ${dl}</span></p>
                   ${top ? `<p>Pengecoh terbanyak: <b class="text-[#fda4af]">${esc(top[0])}</b> (${top[1]}× dari ${I.n - I.ok} jawaban salah)</p>
                     <div class="qa-picks">${I.picks.slice(0, 4).map(([t, c]) => `<div><span>${esc(t)}</span><i style="width:${Math.round(c / Math.max(1, I.n) * 100)}%"></i><em>${c}×</em></div>`).join("")}</div>` : `<p class="text-[#6ee7b7]">Belum ada jawaban salah.</p>`}
                   ${I.D !== null && I.D < 0.2 ? `<p class="qa-tip"><i class="fa-solid fa-screwdriver-wrench"></i> Soal ini kurang membedakan murid yang paham dan yang belum. Periksa kunci dan kalimat soalnya, atau ganti pengecoh yang terlalu mirip/terlalu mudah.</p>` : ""}
                   ${I.p < 0.3 && I.n >= 3 ? `<p class="qa-tip"><i class="fa-solid fa-person-chalkboard"></i> Sebagian besar murid belum menguasai soal ini. Bahas ulang di kelas${top ? `, terutama kenapa "${esc(top[0])}" kurang tepat` : ""}.</p>` : ""}
+                  ${I.exp ? `<p class="qa-exp"><i class="fa-solid fa-book-open"></i> <b>Pembahasan:</b> ${esc(I.exp)}</p>` : ""}
+                  <div><button type="button" class="ts-btn" onclick="QBInsights.openClass(${esc(JSON.stringify(I.id))})"><i class="fa-solid fa-tv"></i> Tampilkan di layar kelas</button></div>
                 </div></details>`;
             }).join("")}
             ${items.length > showN ? `<button type="button" class="ts-btn" onclick="QBInsights.setA('all', true)"><i class="fa-solid fa-angles-down"></i> Tampilkan semua ${items.length} soal</button>` : ""}
@@ -33917,11 +33981,100 @@ module.exports = QRCode;
       function setA(k, v) { af[k] = k === "hari" ? Number(v) || 0 : v; if (k !== "all") af.all = false; renderAnalysisTab(); }
       function exportItems() {
         const c = QBUtil.csvCell, A = analyze();
-        const rows = [["No", "Gedung", "Soal", "Dijawab", "Benar", "Tingkat Kesukaran (p)", "Kategori", "Daya Pembeda (D)", "Keterangan D", "Kunci", "Pengecoh Terbanyak", "Jumlah Dipilih", "Tidak Dijawab/Waktu Habis"].map(c).join(",")];
+        const rows = [["No", "Gedung", "Soal", "Dijawab", "Benar", "Tingkat Kesukaran (p)", "Kategori", "Daya Pembeda (D)", "Keterangan D", "Kunci", "Pengecoh Terbanyak", "Jumlah Dipilih", "Tidak Dijawab/Waktu Habis", "Jumlah Murid", "Murid Masih Salah", "Nama Murid Masih Salah (Kelas)", "Persen Benar per Kelas", "Pembahasan"].map(c).join(",")];
         A.list.slice().sort((a, b) => a.p - b.p).forEach((I, i) => {
-          rows.push([i + 1, bName(I.bId), I.q, I.n, I.ok, I.p.toFixed(2), pLabel(I.p)[0], I.D === null ? "" : I.D.toFixed(2), dLabel(I.D)[0], I.key, I.picks[0] ? I.picks[0][0] : "", I.picks[0] ? I.picks[0][1] : 0, I.timeout].map(c).join(","));
+          rows.push([i + 1, bName(I.bId), I.q, I.n, I.ok, I.p.toFixed(2), pLabel(I.p)[0], I.D === null ? "" : I.D.toFixed(2), dLabel(I.D)[0], I.key, I.picks[0] ? I.picks[0][0] : "", I.picks[0] ? I.picks[0][1] : 0, I.timeout,
+            I.nStud, I.wrongNow.length, I.wrongNow.map(x => `${x.name} (${x.kelas || "-"})`).join("; "), I.perK.map(K => `${K.k}: ${pct(K.p)}`).join("; "), I.exp || ""].map(c).join(","));
         });
         QBUtil.downloadFile("﻿" + rows.join("\r\n"), `Analisis_Soal_Tuntasia_City_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8;");
+      }
+
+      // ===================== BAHAS DI KELAS =====================
+      // Tampilan layar penuh untuk papan tulis pintar / proyektor: soal tersulit satu per satu,
+      // sebaran pilihan murid (tanpa nama), lalu kunci & pembahasan. Tahap: 0 soal, 1 pilihan murid, 2 kunci.
+      const cm = { list: [], i: 0, step: 0 };
+      function optText(o) { return typeof o === "string" ? o.trim() : o ? String(o.text || o.label || o.value || "").trim() : ""; }
+      function classRows(I) {
+        const used = {}, rows = [];
+        const add = (L, t, c, key) => rows.push({ L, t, c, key });
+        if (I.bq && Array.isArray(I.bq.opts) && I.bq.opts.length) {
+          I.bq.opts.forEach((o, k) => {
+            const t = optText(o), isKey = o && o.key ? o.key === I.bq.ans : norm(t) === norm(I.key);
+            let c = isKey ? I.ok : 0;
+            if (!isKey) I.picks.forEach(([pt, n]) => { if (!used[pt] && norm(pt) === norm(t)) { c += n; used[pt] = 1; } });
+            add(String.fromCharCode(65 + k), t, c, isKey);
+          });
+          if (!rows.some(r => r.key)) rows.push({ L: "✓", t: I.key, c: I.ok, key: true });
+        } else {
+          add("", I.key, I.ok, true);
+          I.picks.forEach(([pt, n]) => { used[pt] = 1; add("", pt, n, false); });
+        }
+        I.picks.forEach(([pt, n]) => { if (!used[pt]) add("", pt + " (pilihan lama)", n, false); });
+        if (I.timeout) add("", "Tidak menjawab / waktu habis", I.timeout, false);
+        if (!rows.some(r => r.L)) rows.forEach((r, k) => { r.L = String.fromCharCode(65 + k); });
+        return rows;
+      }
+      function openClass(id) {
+        const all = analyze().list.filter(I => I.n > 0);
+        let list = all.filter(I => I.n >= 3 && I.p < 0.7).sort((a, b) => a.p - b.p || b.n - a.n);
+        if (!list.length) list = all.slice().sort((a, b) => a.p - b.p);
+        if (id && !list.some(I => I.id === id)) { const one = all.find(I => I.id === id); if (one) list = [one].concat(list); }
+        if (!list.length) return;
+        cm.list = list; cm.i = Math.max(0, id ? list.findIndex(I => I.id === id) : 0); cm.step = 0;
+        let el = document.getElementById("qaClass");
+        if (!el) {
+          el = document.createElement("div"); el.id = "qaClass"; el.className = "qa-cls"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Bahas di Kelas");
+          document.body.appendChild(el);
+        }
+        el.hidden = false;
+        document.addEventListener("keydown", classKey, true);
+        renderClass();
+      }
+      function closeClass() {
+        const el = document.getElementById("qaClass"); if (el) el.hidden = true;
+        document.removeEventListener("keydown", classKey, true);
+        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+      }
+      function classKey(e) {
+        const el = document.getElementById("qaClass"); if (!el || el.hidden) return;
+        const k = e.key;
+        if (k === "Escape") closeClass();
+        else if (k === "ArrowRight" || k === "PageDown") classNav(1);
+        else if (k === "ArrowLeft" || k === "PageUp") classNav(-1);
+        else if (k === " " || k === "Enter") { if (e.target && e.target.tagName === "BUTTON") return; classStep(); }
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      }
+      function classNav(d) { const n = cm.i + d; if (n < 0 || n >= cm.list.length) return; cm.i = n; cm.step = 0; renderClass(); }
+      function classStep() { if (cm.step < 2) { cm.step++; renderClass(); } else classNav(1); }
+      function classFull() {
+        const el = document.getElementById("qaClass"); if (!el) return;
+        try { if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {}
+      }
+      function renderClass() {
+        const el = document.getElementById("qaClass"), I = cm.list[cm.i]; if (!el || !I) return;
+        const rows = classRows(I), st = cm.step, max = Math.max(1, I.n);
+        const last = cm.i >= cm.list.length - 1;
+        const stepBtn = st === 0 ? `<i class="fa-solid fa-chart-column"></i> Lihat pilihan murid` : st === 1 ? `<i class="fa-solid fa-key"></i> Tampilkan kunci & pembahasan` : "";
+        el.innerHTML = `<div class="qa-cls-in">
+          <header class="qa-cls-top"><span class="qa-cls-tag"><i class="fa-solid fa-person-chalkboard"></i> Bahas di Kelas</span>
+            <span class="qa-cls-meta">Soal ${cm.i + 1} dari ${cm.list.length} • ${esc(bName(I.bId))}</span>
+            <span class="qa-cls-tools"><button type="button" onclick="QBInsights.classFull()" title="Layar penuh" aria-label="Layar penuh"><i class="fa-solid fa-expand"></i></button><button type="button" onclick="QBInsights.closeClass()" title="Tutup (Esc)" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></span></header>
+          <main class="qa-cls-body">
+            <h2 class="qa-cls-q">${esc(I.q)}</h2>
+            ${I.arabic ? `<p class="qa-cls-ar" dir="rtl">${esc(I.arabic)}</p>` : ""}
+            <div class="qa-cls-opts">${rows.map(r => `<div class="qa-cls-opt${st >= 2 ? (r.key ? " key" : " dim") : ""}">
+              <span class="qa-cls-L">${esc(r.L)}</span><span class="qa-cls-t" dir="auto">${esc(r.t)}</span>
+              ${st >= 1 ? `<span class="qa-cls-bar"><i style="width:${Math.round(r.c / max * 100)}%"></i></span><b class="qa-cls-n">${Math.round(r.c / max * 100)}%</b>` : ""}
+              ${st >= 2 && r.key ? `<i class="fa-solid fa-circle-check qa-cls-ok" aria-label="Kunci"></i>` : ""}</div>`).join("")}</div>
+            ${st >= 1 ? `<p class="qa-cls-sum">${pct(I.p)} jawaban benar • dijawab ${I.n}×${I.nStud ? ` oleh ${I.nStud} murid` : ""}</p>` : `<p class="qa-cls-sum muted">Minta murid memilih jawaban dulu, lalu tekan tombol di bawah.</p>`}
+            ${st >= 2 ? (I.exp ? `<div class="qa-cls-exp"><b><i class="fa-solid fa-book-open"></i> Pembahasan</b><p>${esc(I.exp)}</p></div>` : `<div class="qa-cls-exp"><b><i class="fa-solid fa-book-open"></i> Pembahasan</b><p>Belum ada pembahasan di bank soal. Ibu/Bapak dapat menambahkannya di tab Bank Soal &amp; Editor.</p></div>`) : ""}
+          </main>
+          <footer class="qa-cls-nav"><button type="button" onclick="QBInsights.classNav(-1)" ${cm.i ? "" : "disabled"}><i class="fa-solid fa-arrow-left"></i> Sebelumnya</button>
+            ${stepBtn ? `<button type="button" class="go" onclick="QBInsights.classStep()">${stepBtn}</button>` : ""}
+            ${last ? (st >= 2 ? `<button type="button" class="go" onclick="QBInsights.closeClass()"><i class="fa-solid fa-flag-checkered"></i> Selesai</button>` : "") : `<button type="button" class="${st >= 2 ? "go" : ""}" onclick="QBInsights.classNav(1)">${st >= 2 ? "Soal berikutnya" : "Lewati"} <i class="fa-solid fa-arrow-right"></i></button>`}</footer>
+          <p class="qa-cls-hint">Tombol panah ← → untuk pindah soal, Spasi untuk langkah berikutnya, Esc untuk keluar. Nama murid tidak ditampilkan di layar ini.</p>
+        </div>`;
       }
 
       // ===================== LAPORAN KEMAJUAN =====================
@@ -34342,7 +34495,7 @@ module.exports = QRCode;
           </tbody></table></div><p class="text-[10.5px] text-[#9fb0c8]">Kelas ${esc(r.className || "")} • ${rows.length} murid terdaftar • diambil ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p>` : `<div class="ts-warn">Belum ada murid aktif di kelas ini.</div>`) : ""}
         </div>`;
       }
-      return { renderAnalysisTab, renderRankTab, renderProgressTab, setP, setNote, exportProgress, printProgress, setA, setR, setB, exportItems, exportRank, openBoard, closeBoard, refreshBoard, teacherFetch, pushStats, fetchAnalysis, _analyze: analyze, _board: board, _statsOf: statsOf };
+      return { openClass, closeClass, classNav, classStep, classFull, renderAnalysisTab, renderRankTab, renderProgressTab, setP, setNote, exportProgress, printProgress, setA, setR, setB, exportItems, exportRank, openBoard, closeBoard, refreshBoard, teacherFetch, pushStats, fetchAnalysis, _analyze: analyze, _board: board, _statsOf: statsOf };
     })();
     if (typeof window !== "undefined") window.QBInsights = QBInsights;
 
