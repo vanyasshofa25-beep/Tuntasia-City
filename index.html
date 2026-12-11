@@ -1294,6 +1294,48 @@
     .qa-table { width: 100%; border-collapse: collapse; font-size: 11.5px; white-space: nowrap; }
     .qa-table th { text-align: left; padding: 6px 8px; color: #D5A94F; border-bottom: 1px solid #203858; font-size: 10.5px; }
     .qa-table td { padding: 6px 8px; border-bottom: 1px solid rgba(32,56,88,.6); color: #EDE3D0; } .qa-table td b { color: #fff; }
+    /* Laporan Kemajuan */
+    .pr-table th, .pr-table td { text-align: center; }
+    .pr-table .pr-name { text-align: left; position: sticky; left: 0; background: #0b1324; z-index: 1; }
+    .pr-table .pr-name button { display: flex; flex-direction: column; align-items: flex-start; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; text-align: left; }
+    .pr-table .pr-name button:hover b, .pr-table tr.sel .pr-name b { color: #F5C542; text-decoration: underline; }
+    .pr-table .pr-name small { color: #9fb0c8; font-size: 10px; }
+    .pr-table tr.sel td { background: rgba(213,169,79,.12); }
+    .pr-c { font-weight: 800; min-width: 44px; }
+    .pr-c small { display: block; font-size: 9px; letter-spacing: 1px; color: #F5C542; line-height: 1; }
+    td.pr-c.ok, span.pr-c.ok { background: rgba(52,211,153,.18); color: #6ee7b7; }
+    td.pr-c.bad, span.pr-c.bad { background: rgba(244,63,94,.18); color: #fda4af; }
+    td.pr-c.mid, span.pr-c.mid { background: rgba(245,197,66,.14); color: #F5C542; }
+    td.pr-c.na, span.pr-c.na { color: #64748b; }
+    .pr-legend { font-size: 10.5px; color: #9fb0c8; line-height: 2; }
+    .pr-legend .pr-c { display: inline-block; min-width: 30px; text-align: center; padding: 0 6px; border-radius: 6px; margin: 0 2px 0 8px; }
+    .pr-legend .pr-c small { display: inline; margin-left: 1px; }
+    #qbPrintArea { display: none; }
+    @media print {
+      body.qb-printing > *:not(#qbPrintArea) { display: none !important; }
+      body.qb-printing { background: #fff !important; }
+      body.qb-printing #qbPrintArea { display: block; color: #111; font: 12px/1.45 Arial, Helvetica, sans-serif; }
+      .qp-page { page-break-after: always; break-after: page; padding: 4mm 2mm; }
+      .qp-page:last-child { page-break-after: auto; break-after: auto; }
+      .qp-page header { border-bottom: 2px solid #111; margin-bottom: 10px; padding-bottom: 6px; }
+      .qp-page h1 { font-size: 20px; margin: 0; }
+      .qp-page header p { margin: 2px 0 0; color: #444; }
+      .qp-page p { margin: 6px 0; }
+      .qp-id, .qp-t { width: 100%; border-collapse: collapse; margin: 8px 0 10px; }
+      .qp-id td { padding: 4px 6px; border: 1px solid #999; }
+      .qp-t th, .qp-t td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
+      .qp-t th { background: #eee; }
+      .qp-land .qp-t th, .qp-land .qp-t td { text-align: center; font-size: 11px; }
+      .qp-land .qp-t td:nth-child(2), .qp-land .qp-t td:nth-child(3) { text-align: left; }
+      .qp-tuntas { background: #d1fae5 !important; }
+      .qp-remedial { background: #fee2e2 !important; }
+      .qp-latihan { background: #fef3c7 !important; }
+      .qp-legend { font-size: 10.5px; color: #333; }
+      .qp-note { border: 1px solid #999; padding: 6px 8px; min-height: 60px; margin-top: 8px; }
+      .qp-page footer { display: flex; justify-content: space-between; margin-top: 18px; font-size: 11px; }
+      .qp-sign { text-align: center; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
     .qa-table tr.top td { background: rgba(213,169,79,.08); }
     .rk-card { position: relative; width: 100%; max-width: 560px; margin: auto; border-radius: 24px; padding: 18px; color: #EDE3D0; background: linear-gradient(160deg, #1B2D55, #101D38); border: 2px solid rgba(245,197,66,.6); box-shadow: 0 20px 50px rgba(0,0,0,.5); }
     .rk-title { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 22px; color: #fff; padding-right: 36px; } .rk-title i { color: #F5C542; }
@@ -2967,6 +3009,9 @@
         <button id="tabBtn_rank" onclick="TeacherAndSync.switchTab('rank')" class="px-4 py-2 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white flex items-center gap-2 whitespace-nowrap">
           <i class="fa-solid fa-ranking-star"></i> Peringkat
         </button>
+        <button id="tabBtn_progress" onclick="TeacherAndSync.switchTab('progress')" class="px-4 py-2 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white flex items-center gap-2 whitespace-nowrap">
+          <i class="fa-solid fa-clipboard-user"></i> Laporan Kemajuan
+        </button>
         <button id="tabBtn_structure" onclick="TeacherAndSync.switchTab('structure')" class="px-4 py-2 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white flex items-center gap-2 whitespace-nowrap">
           <i class="fa-solid fa-city"></i> Gedung &amp; Mapel
         </button>
@@ -3180,6 +3225,7 @@
         <div id="tabContent_tasks" class="space-y-4 hidden"></div>
         <div id="tabContent_analysis" class="space-y-4 hidden"></div>
         <div id="tabContent_rank" class="space-y-4 hidden"></div>
+        <div id="tabContent_progress" class="space-y-4 hidden"></div>
         <div id="tabContent_structure" class="space-y-4 hidden"></div>
 
         <!-- Tab 2: Kelola Materi (rendered by TeacherStudioPro) -->
@@ -24222,7 +24268,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
       }
 
       function switchTab(tabId) {
-        ['history', 'tasks', 'analysis', 'rank', 'structure', 'buildings', 'qbank', 'quizcfg', 'ai', 'npcquiz', 'finale', 'online', 'backup', 'security'].forEach(t => {
+        ['history', 'tasks', 'analysis', 'rank', 'progress', 'structure', 'buildings', 'qbank', 'quizcfg', 'ai', 'npcquiz', 'finale', 'online', 'backup', 'security'].forEach(t => {
           const content = document.getElementById(`tabContent_${t}`);
           const btn = document.getElementById(`tabBtn_${t}`);
           if (content && btn) {
@@ -24240,6 +24286,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         if (tabId === 'analysis' && typeof QBInsights !== 'undefined') QBInsights.renderAnalysisTab();
         if (tabId === 'tasks' && typeof QBTasks !== 'undefined') QBTasks.renderTab();
         if (tabId === 'rank' && typeof QBInsights !== 'undefined') QBInsights.renderRankTab();
+        if (tabId === 'progress' && typeof QBInsights !== 'undefined') QBInsights.renderProgressTab();
         if (tabId === 'structure') { TeacherStudioPro.renderStructureTab(); if (typeof TeacherFinale !== 'undefined') TeacherFinale.renderPackVersionCard(); }
         if (tabId === 'finale' && typeof TeacherFinale !== 'undefined') TeacherFinale.render();
         if (tabId === 'online' && typeof OnlineUI !== 'undefined') OnlineUI.renderTeacherTab();
@@ -33044,15 +33091,16 @@ module.exports = QRCode;
             correctText: a[2], isCorrect: a[3] === 1, timedOut: a[4] === 1, qShort: a[5] }))
         }));
       }
-      async function fetchAnalysis() {
-        const code = (document.getElementById("anOnCode") || {}).value || "", key = (document.getElementById("anOnKey") || {}).value || "";
-        if (!code.trim() || !key.trim()) { aon.err = "Isi kode kelas dan kode guru."; renderAnalysisTab(); return; }
-        aon.loading = true; aon.err = ""; aon.code = code.trim().toUpperCase(); renderAnalysisTab();
+      async function fetchAnalysis(target) {
+        const pr = target === "progress", rerender = pr ? () => renderProgressTab() : () => renderAnalysisTab();
+        const code = (document.getElementById(pr ? "prOnCode" : "anOnCode") || {}).value || "", key = (document.getElementById(pr ? "prOnKey" : "anOnKey") || {}).value || "";
+        if (!code.trim() || !key.trim()) { aon.err = "Isi kode kelas dan kode guru."; rerender(); return; }
+        aon.loading = true; aon.err = ""; aon.code = code.trim().toUpperCase(); rerender();
         try {
           const r = await BackendClient.sheetsCall("teacherAnalysis", { teacherCode: key.trim(), classCode: code.trim(), days: 0 }, 60000);
           aon.data = r; aon.recs = fromSheet(r); aon.at = Date.now();
         } catch (e) { aon.err = e.message || String(e); }
-        aon.loading = false; renderAnalysisTab();
+        aon.loading = false; rerender();
       }
       function sourceCard() {
         let sheets = false; try { sheets = BackendConfig.isSheets(); } catch (e) {}
@@ -33135,6 +33183,211 @@ module.exports = QRCode;
           rows.push([i + 1, bName(I.bId), I.q, I.n, I.ok, I.p.toFixed(2), pLabel(I.p)[0], I.D === null ? "" : I.D.toFixed(2), dLabel(I.D)[0], I.key, I.picks[0] ? I.picks[0][0] : "", I.picks[0] ? I.picks[0][1] : 0, I.timeout].map(c).join(","));
         });
         QBUtil.downloadFile("﻿" + rows.join("\r\n"), `Analisis_Soal_Tuntasia_City_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8;");
+      }
+
+      // ===================== LAPORAN KEMAJUAN =====================
+      // Peta ketuntasan murid × bab, rapor per murid, cetak & ekspor
+      const pf = { kelas: "", src: "local", sel: "" };
+      function pOnline() { return pf.src === "online" && aon.data; }
+      function progressRecs() {
+        if (pOnline()) return aon.recs;
+        let dW = null; try { dW = StorageManager.getData(); } catch (e) {}
+        return history().filter(h => { try { return !dW || QBStars.inCurrentWorld(dW, h); } catch (e) { return true; } });
+      }
+      function chapterList() {
+        let list = [];
+        try { list = ContentManager.listBuildings(); } catch (e) {}
+        return list.map((b, i) => ({ id: b.id, name: bName(b.id), short: String(b.chapter || `Gedung ${i + 1}`).replace(/^Bab\s+/i, "Bab ") }));
+      }
+      function progress() {
+        const chaps = chapterList(), ids = new Set(chaps.map(c => c.id));
+        const S = {};
+        const add = (name, kelas) => {
+          const k = keyOf(name, kelas);
+          return S[k] = S[k] || { k, name, kelas, per: {}, last: 0, sesi: 0 };
+        };
+        progressRecs().forEach(h => {
+          if (isMini(h) || !ids.has(h.buildingId)) return;
+          if (!pOnline() && pf.kelas && norm(cls(h)) !== norm(pf.kelas)) return;
+          const s = add(who(h), cls(h));
+          s.sesi++; s.last = Math.max(s.last, when(h));
+          const c = s.per[h.buildingId] = s.per[h.buildingId] || { exams: 0, prac: 0, best: null, last: null, lastT: -1, passed: false, ok: 0, ans: 0 };
+          const sc = Number(h.score) || 0;
+          if (isExam(h)) {
+            c.exams++;
+            if (c.best === null || sc > c.best) c.best = sc;
+            if (h.status === "LULUS") c.passed = true;
+            if (when(h) >= c.lastT) { c.lastT = when(h); c.last = sc; }
+          } else c.prac++;
+          c.ok += Number(h.correctCount) || 0;
+          c.ans += Number(h.totalQuestions) || 0;
+        });
+        // Murid yang terdaftar di perangkat ini tetap tampil walau belum mengerjakan apa pun
+        if (!pOnline()) {
+          try {
+            StorageManager.getData().players.forEach(p => {
+              if (!p || !p.name || (pf.kelas && norm(p.class) !== norm(pf.kelas))) return;
+              add(p.name, p.class || "");
+            });
+          } catch (e) {}
+        }
+        const studs = Object.values(S).map(s => {
+          const st = {};
+          chaps.forEach(ch => {
+            const c = s.per[ch.id];
+            st[ch.id] = !c ? "belum" : c.passed ? "tuntas" : c.exams ? "remedial" : "latihan";
+          });
+          const tuntas = chaps.filter(ch => st[ch.id] === "tuntas");
+          const bests = chaps.map(ch => s.per[ch.id]).filter(c => c && c.best !== null).map(c => c.best);
+          return Object.assign(s, {
+            st, tuntas: tuntas.length,
+            rata: bests.length ? Math.round(bests.reduce((a, b) => a + b, 0) / bests.length) : null,
+            perhatian: chaps.some(ch => st[ch.id] === "remedial") || (s.sesi === 0)
+          });
+        }).sort((a, b) => a.name.localeCompare(b.name, "id"));
+        return { chaps, studs };
+      }
+      const ST = {
+        tuntas: ["Tuntas", "ok"], remedial: ["Remedial", "bad"], latihan: ["Baru latihan", "mid"], belum: ["Belum dikerjakan", "na"]
+      };
+      function starsOf(score) { return score >= 100 ? 3 : score >= 90 ? 2 : 1; }
+      function cellHtml(s, ch) {
+        const v = s.st[ch.id], c = s.per[ch.id];
+        const tip = `${ch.name}: ${ST[v][0]}${c && c.best !== null ? `, nilai terbaik ${c.best}` : ""}`;
+        if (v === "tuntas") return `<td class="pr-c ok" title="${esc(tip)}">${c.best}<small>${"★".repeat(starsOf(c.best))}</small></td>`;
+        if (v === "remedial") return `<td class="pr-c bad" title="${esc(tip)}">${c.best}</td>`;
+        if (v === "latihan") return `<td class="pr-c mid" title="${esc(tip)}">L</td>`;
+        return `<td class="pr-c na" title="${esc(tip)}">–</td>`;
+      }
+      function noteOf(k) { try { return ((StorageManager.getData().progressNotes || {})[k]) || ""; } catch (e) { return ""; } }
+      function setNote(k, v) {
+        try { const d = StorageManager.getData(); d.progressNotes = d.progressNotes || {}; d.progressNotes[k] = String(v || "").slice(0, 600); StorageManager.setData(d); } catch (e) {}
+      }
+      // Kalimat ringkas untuk rapor
+      function summaryOf(s, chaps) {
+        const by = (v) => chaps.filter(ch => s.st[ch.id] === v).map(ch => ch.name);
+        const ok = by("tuntas"), rem = by("remedial"), lat = by("latihan"), bel = by("belum");
+        const lines = [];
+        if (ok.length) lines.push(["ok", "Sudah menguasai", ok]);
+        if (rem.length) lines.push(["bad", "Perlu bimbingan (belum mencapai KKM)", rem]);
+        if (lat.length) lines.push(["mid", "Baru latihan, belum ujian", lat]);
+        if (bel.length) lines.push(["na", "Belum dikerjakan", bel]);
+        let saran;
+        if (!s.sesi) saran = "Belum ada kegiatan belajar tercatat. Ajak murid mulai dari bab pertama.";
+        else if (rem.length) saran = `Ulangi materi ${rem[0]} bersama murid, lalu minta ia mengulang Ujian Tantangan.`;
+        else if (lat.length) saran = `Murid sudah berlatih ${lat[0]}. Dorong ia mencoba Ujian Tantangan.`;
+        else if (bel.length) saran = `Lanjutkan ke ${bel[0]}.`;
+        else saran = "Semua bab sudah tuntas. Tawarkan Mode Master atau minta ia membantu teman.";
+        return { lines, saran };
+      }
+      function detailHtml(s, chaps) {
+        const sum = summaryOf(s, chaps);
+        return `<div class="ts-card space-y-3" id="prDetail">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h5 class="font-bold text-white text-sm"><i class="fa-solid fa-id-card text-[#F5C542] mr-1"></i> Rapor Kemajuan: ${esc(s.name)} <span class="text-[#D9BE96] font-normal">(${esc(s.kelas || "-")})</span></h5>
+            <div class="ts-row"><button type="button" class="ts-btn gold" onclick="QBInsights.printProgress('one')"><i class="fa-solid fa-print"></i> Cetak Rapor</button>
+              <button type="button" class="ts-btn" onclick="QBInsights.setP('sel','')"><i class="fa-solid fa-xmark"></i> Tutup</button></div>
+          </div>
+          <div class="qa-stats"><div><b>${s.tuntas}/${chaps.length}</b><span>Bab tuntas</span></div><div><b>${s.rata === null ? "-" : s.rata}</b><span>Rata-rata nilai terbaik</span></div><div><b>${s.sesi}</b><span>Sesi belajar</span></div><div><b>${s.last ? new Date(s.last).toLocaleDateString("id-ID") : "-"}</b><span>Terakhir main</span></div></div>
+          <div class="overflow-x-auto"><table class="qa-table"><thead><tr><th>Bab / Gedung</th><th>Status</th><th>Nilai terbaik</th><th>Nilai terakhir</th><th>Ujian</th><th>Latihan</th><th>Jawaban benar</th></tr></thead>
+            <tbody>${chaps.map(ch => { const c = s.per[ch.id], v = s.st[ch.id]; return `<tr><td><b>${esc(ch.name)}</b></td><td><span class="qa-pill ${ST[v][1]}">${ST[v][0]}</span></td><td>${c && c.best !== null ? c.best + (v === "tuntas" ? " " + "★".repeat(starsOf(c.best)) : "") : "-"}</td><td>${c && c.last !== null ? c.last : "-"}</td><td>${c ? c.exams + "×" : "-"}</td><td>${c ? c.prac + "×" : "-"}</td><td>${c && c.ans ? Math.round(c.ok / c.ans * 100) + "%" : "-"}</td></tr>`; }).join("")}</tbody></table></div>
+          <div class="space-y-1.5">${sum.lines.map(l => `<p class="text-[11.5px] text-[#EDE3D0]"><span class="qa-pill ${l[0]}">${l[1]}</span> ${l[2].map(esc).join(", ")}</p>`).join("")}
+            <p class="ts-ok"><i class="fa-solid fa-lightbulb"></i> Saran: ${esc(sum.saran)}</p></div>
+          <div><label class="ts-label" for="prNote">Catatan guru (ikut tercetak di rapor)</label>
+            <textarea id="prNote" class="ts-input" rows="2" maxlength="600" placeholder="Contoh: Sudah lancar membaca, perlu latihan waqaf." onchange="QBInsights.setNote(${esc(JSON.stringify(s.k))}, this.value)">${esc(noteOf(s.k))}</textarea></div>
+        </div>`;
+      }
+      function renderProgressTab() {
+        const host = document.getElementById("tabContent_progress"); if (!host) return;
+        const P = progress(), chaps = P.chaps, studs = P.studs;
+        const kelasList = classes(progressRecs().filter(h => !isMini(h)).concat((() => { try { return StorageManager.getData().players.filter(p => p && p.name).map(p => ({ playerClass: p.class })); } catch (e) { return []; } })()));
+        const cells = studs.length * chaps.length;
+        const okCells = studs.reduce((a, s) => a + s.tuntas, 0);
+        const perlu = studs.filter(s => s.perhatian);
+        const sel = studs.find(s => s.k === pf.sel);
+        let sheets = false; try { sheets = BackendConfig.isSheets(); } catch (e) {}
+        const src = !sheets ? "" : `<div class="ts-card space-y-2" style="border-color:rgba(125,211,252,.45)">
+          <div class="qa-src"><button type="button" class="${pf.src === "local" ? "on" : ""}" onclick="QBInsights.setP('src','local')"><i class="fa-solid fa-mobile-screen"></i> Perangkat ini</button><button type="button" class="${pf.src === "online" ? "on" : ""}" onclick="QBInsights.setP('src','online')"><i class="fa-solid fa-globe"></i> Kelas Online (Google Sheets)</button></div>
+          ${pf.src === "online" ? `<div class="ts-row"><input id="prOnCode" class="ts-input" style="max-width:170px" placeholder="Kode kelas" value="${esc(aon.code || "")}"><input id="prOnKey" type="password" class="ts-input" style="max-width:170px" placeholder="Kode guru" autocomplete="off">
+              <button type="button" class="ts-btn gold" onclick="QBInsights.fetchAnalysis('progress')">${aon.loading ? `<i class="fa-solid fa-spinner fa-spin"></i>` : `<i class="fa-solid fa-cloud-arrow-down"></i>`} Ambil Data Kelas</button></div>
+            ${aon.err ? `<div class="ts-warn">${esc(aon.err)}</div>` : ""}
+            ${aon.data ? `<div class="ts-ok"><i class="fa-solid fa-circle-check"></i> Kelas <b>${esc(aon.data.className || aon.code)}</b> • ${aon.recs.length} sesi</div>` : `<p class="text-[10.5px] text-[#9fb0c8]">Gabungan hasil semua murid yang Masuk Kelas Online dari perangkat masing-masing.</p>`}` : ""}
+        </div>`;
+        host.innerHTML = `${src}
+          <div class="ts-card space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold text-white text-sm"><i class="fa-solid fa-clipboard-user text-[#F5C542] mr-1"></i> Laporan Kemajuan Murid${pOnline() ? ` <span class="qa-pill ok">Kelas Online</span>` : ""}</h4>
+              <div class="ts-row"><button type="button" class="ts-btn gold" onclick="QBInsights.printProgress('class')" ${studs.length ? "" : "disabled"}><i class="fa-solid fa-print"></i> Cetak Rekap</button>
+                <button type="button" class="ts-btn" onclick="QBInsights.printProgress('all')" ${studs.length ? "" : "disabled"}><i class="fa-solid fa-copy"></i> Cetak Semua Rapor</button>
+                <button type="button" class="ts-btn emerald" onclick="QBInsights.exportProgress()" ${studs.length ? "" : "disabled"}><i class="fa-solid fa-file-excel"></i> Ekspor CSV</button></div></div>
+            <div class="grid grid-cols-2 gap-2"><div><label class="ts-label">Kelas</label><select class="ts-input" onchange="QBInsights.setP('kelas', this.value)" ${pOnline() ? "disabled" : ""}>${pOnline() ? `<option>${esc(aon.data.className || "")}</option>` : opt(kelasList.map(c => [c, c]), pf.kelas, "Semua kelas")}</select></div>
+              <div><label class="ts-label">Mapel / paket</label><div class="ts-input" style="opacity:.85">${esc((GAME_DATA.activePack && GAME_DATA.activePack.subjectName) || "-")} • ${chaps.length} bab</div></div></div>
+            <div class="qa-stats">
+              <div><b>${studs.length}</b><span>Murid</span></div>
+              <div><b>${cells ? pct(okCells / cells) : "-"}</b><span>Ketuntasan kelas</span></div>
+              <div><b>${studs.length ? (okCells / studs.length).toFixed(1).replace(".", ",") : "-"}</b><span>Rata-rata bab tuntas</span></div>
+              <div><b>${perlu.length}</b><span>Perlu perhatian</span></div>
+            </div>
+            ${perlu.length ? `<div class="ts-warn"><i class="fa-solid fa-user-clock"></i> Perlu perhatian: ${perlu.slice(0, 8).map(s => `<b>${esc(s.name)}</b>`).join(", ")}${perlu.length > 8 ? ` dan ${perlu.length - 8} lainnya` : ""} — masih remedial atau belum mulai.</div>` : ""}
+            <p class="pr-legend"><span class="pr-c ok">85<small>★</small></span> Tuntas (nilai terbaik, bintang) <span class="pr-c bad">60</span> Remedial <span class="pr-c mid">L</span> Baru latihan <span class="pr-c na">–</span> Belum dikerjakan. Ketuk nama murid untuk melihat rapornya.</p>
+          </div>
+          ${sel ? detailHtml(sel, chaps) : ""}
+          ${!studs.length ? `<div class="ts-card text-center text-[#D9BE96] text-xs py-8"><i class="fa-solid fa-users text-2xl mb-2 block"></i>Belum ada data murid. Laporan terisi setelah murid berlatih atau mengerjakan ujian di gedung.</div>` : `
+          <div class="ts-card"><div class="overflow-x-auto"><table class="qa-table pr-table"><thead><tr><th class="pr-name">Murid</th>${chaps.map(ch => `<th title="${esc(ch.name)}">${esc(ch.short)}</th>`).join("")}<th>Tuntas</th><th>Rata-rata</th><th>Terakhir</th></tr></thead>
+            <tbody>${studs.map(s => `<tr class="${s.k === pf.sel ? "sel" : ""}"><td class="pr-name"><button type="button" onclick="QBInsights.setP('sel', ${esc(JSON.stringify(s.k))})"><b>${esc(s.name)}</b><small>${esc(s.kelas || "-")}</small></button></td>${chaps.map(ch => cellHtml(s, ch)).join("")}<td><b>${s.tuntas}/${chaps.length}</b></td><td>${s.rata === null ? "-" : s.rata}</td><td>${s.last ? new Date(s.last).toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-"}</td></tr>`).join("")}</tbody></table></div></div>`}`;
+      }
+      function setP(k, v) {
+        pf[k] = v;
+        renderProgressTab();
+        if (k === "sel" && v) { const el = document.getElementById("prDetail"); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} } }
+      }
+      function exportProgress() {
+        const c = QBUtil.csvCell, P = progress();
+        const head = ["Nama", "Kelas"].concat(P.chaps.map(ch => ch.name), ["Bab Tuntas", "Jumlah Bab", "Rata-rata Nilai Terbaik", "Sesi", "Terakhir Main", "Catatan Guru"]);
+        const rows = [head.map(c).join(",")];
+        P.studs.forEach(s => rows.push([s.name, s.kelas].concat(P.chaps.map(ch => {
+          const v = s.st[ch.id], b = s.per[ch.id];
+          return v === "tuntas" ? `Tuntas (${b.best})` : v === "remedial" ? `Remedial (${b.best})` : v === "latihan" ? "Baru latihan" : "Belum";
+        }), [s.tuntas, P.chaps.length, s.rata === null ? "" : s.rata, s.sesi, s.last ? new Date(s.last).toLocaleDateString("id-ID") : "", noteOf(s.k)]).map(c).join(",")));
+        QBUtil.downloadFile("﻿" + rows.join("\r\n"), `Laporan_Kemajuan_Tuntasia_City_${pf.kelas || "Semua"}_${new Date().toISOString().slice(0, 10)}.csv`.replace(/\s+/g, "_"), "text/csv;charset=utf-8;");
+      }
+      // Cetak: isi lembar putih khusus cetak, sembunyikan aplikasi saat mencetak
+      function printProgress(mode) {
+        const P = progress(), chaps = P.chaps;
+        const pack = (GAME_DATA.activePack && GAME_DATA.activePack.subjectName) || "";
+        const today = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+        const kelas = pOnline() ? (aon.data.className || "") : (pf.kelas || "Semua kelas");
+        const lab = { tuntas: "Tuntas", remedial: "Remedial", latihan: "Baru latihan", belum: "Belum" };
+        const one = (s) => {
+          const sum = summaryOf(s, chaps), note = noteOf(s.k);
+          return `<section class="qp-page"><header><h1>Rapor Kemajuan Belajar</h1><p>Tuntasia City${pack ? " • " + esc(pack) : ""}</p></header>
+            <table class="qp-id"><tr><td>Nama</td><td><b>${esc(s.name)}</b></td><td>Kelas</td><td><b>${esc(s.kelas || "-")}</b></td></tr>
+              <tr><td>Bab tuntas</td><td><b>${s.tuntas} dari ${chaps.length}</b></td><td>Rata-rata nilai</td><td><b>${s.rata === null ? "-" : s.rata}</b></td></tr></table>
+            <table class="qp-t"><thead><tr><th>No</th><th>Bab / Gedung</th><th>Status</th><th>Nilai terbaik</th><th>Ujian</th><th>Latihan</th></tr></thead>
+              <tbody>${chaps.map((ch, i) => { const c = s.per[ch.id], v = s.st[ch.id]; return `<tr><td>${i + 1}</td><td>${esc(ch.name)}</td><td class="qp-${v}">${lab[v]}</td><td>${c && c.best !== null ? c.best : "-"}</td><td>${c ? c.exams : 0}×</td><td>${c ? c.prac : 0}×</td></tr>`; }).join("")}</tbody></table>
+            ${sum.lines.map(l => `<p><b>${l[1]}:</b> ${l[2].map(esc).join(", ")}</p>`).join("")}
+            <p><b>Saran:</b> ${esc(sum.saran)}</p>
+            <div class="qp-note"><b>Catatan guru:</b><div>${note ? esc(note) : "&nbsp;"}</div></div>
+            <footer><span>Dicetak ${today}</span><span class="qp-sign">Guru,<br><br><br>( ........................................ )</span></footer></section>`;
+        };
+        let html;
+        if (mode === "class") {
+          html = `<section class="qp-page qp-land"><header><h1>Rekap Ketuntasan Kelas</h1><p>Tuntasia City${pack ? " • " + esc(pack) : ""} • ${esc(kelas)} • ${today}</p></header>
+            <table class="qp-t"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th>${chaps.map(ch => `<th>${esc(ch.short)}</th>`).join("")}<th>Tuntas</th><th>Rata-rata</th></tr></thead>
+            <tbody>${P.studs.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${esc(s.kelas || "-")}</td>${chaps.map(ch => { const v = s.st[ch.id], c = s.per[ch.id]; return `<td class="qp-${v}">${v === "tuntas" || v === "remedial" ? c.best : v === "latihan" ? "L" : "–"}</td>`; }).join("")}<td>${s.tuntas}/${chaps.length}</td><td>${s.rata === null ? "-" : s.rata}</td></tr>`).join("")}</tbody></table>
+            <p class="qp-legend">Angka = nilai ujian terbaik. Hijau = tuntas (≥ KKM), merah = remedial, L = baru latihan, – = belum dikerjakan.</p>
+            <p class="qp-legend">${chaps.map(ch => esc(ch.name)).join(" • ")}</p></section>`;
+        } else if (mode === "one") {
+          const s = P.studs.find(x => x.k === pf.sel); if (!s) return;
+          html = one(s);
+        } else html = P.studs.map(one).join("");
+        let area = document.getElementById("qbPrintArea");
+        if (!area) { area = document.createElement("div"); area.id = "qbPrintArea"; document.body.appendChild(area); }
+        area.innerHTML = html;
+        document.body.classList.add("qb-printing");
+        const done = () => { document.body.classList.remove("qb-printing"); window.removeEventListener("afterprint", done); };
+        window.addEventListener("afterprint", done);
+        try { window.print(); } catch (e) {}
+        setTimeout(() => { if (!window.matchMedia || !window.matchMedia("print").matches) done(); }, 1500);
       }
 
       // ===================== PERINGKAT =====================
@@ -33350,7 +33603,7 @@ module.exports = QRCode;
           </tbody></table></div><p class="text-[10.5px] text-[#9fb0c8]">Kelas ${esc(r.className || "")} • ${rows.length} murid terdaftar • diambil ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p>` : `<div class="ts-warn">Belum ada murid aktif di kelas ini.</div>`) : ""}
         </div>`;
       }
-      return { renderAnalysisTab, renderRankTab, setA, setR, setB, exportItems, exportRank, openBoard, closeBoard, refreshBoard, teacherFetch, pushStats, fetchAnalysis, _analyze: analyze, _board: board, _statsOf: statsOf };
+      return { renderAnalysisTab, renderRankTab, renderProgressTab, setP, setNote, exportProgress, printProgress, setA, setR, setB, exportItems, exportRank, openBoard, closeBoard, refreshBoard, teacherFetch, pushStats, fetchAnalysis, _analyze: analyze, _board: board, _statsOf: statsOf };
     })();
     if (typeof window !== "undefined") window.QBInsights = QBInsights;
 
