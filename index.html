@@ -10808,13 +10808,22 @@ ${errMsg}`);
           const pivot = new THREE.Group();
           pivot.position.set(isRight ? 0.58 : -0.58, 2.1, 0);
 
-          const legMesh = createBeveledBlock(0.84, 1.95, 0.84, legMat, 0.05);
-          legMesh.position.y = -0.95;
-          pivot.add(legMesh);
+          // Paha + betis dengan sendi lutut (lurus saat berdiri, menekuk saat duduk/berjalan)
+          const KNEE_Y = -0.98;
+          const thigh = createBeveledBlock(0.84, 1.02, 0.84, legMat, 0.05);
+          thigh.position.y = -0.49;
+          pivot.add(thigh);
+          const knee = new THREE.Group();
+          knee.position.y = KNEE_Y;
+          pivot.add(knee);
+          pivot.userData.knee = knee;
+          const shin = createBeveledBlock(0.82, 0.98, 0.82, legMat, 0.05);
+          shin.position.y = -0.46;
+          knee.add(shin);
 
           // Footwear Group (Bottom sits cleanly at y = -2.1 relative to hip -> world y = 0.0)
           const shoeGroup = new THREE.Group();
-          shoeGroup.position.set(0, -1.92, 0.14);
+          shoeGroup.position.set(0, -1.92 - KNEE_Y, 0.14);
 
           const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.44, 1.18), shoeMat);
           shoeUpper.castShadow = true;
@@ -10831,25 +10840,27 @@ ${errMsg}`);
           }
           if (itemBawahan && itemBawahan.trim !== undefined && !isLongGamis) {
             const cuffTrim = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.14, 0.9), new THREE.MeshStandardMaterial({ color: itemBawahan.trim, metalness: 0.7, roughness: 0.3 }));
-            cuffTrim.position.y = -1.62;
-            pivot.add(cuffTrim);
+            cuffTrim.position.y = -1.62 - KNEE_Y;
+            knee.add(cuffTrim);
           }
-          pivot.add(shoeGroup);
+          knee.add(shoeGroup);
           if (skirtSitSpec) {
-            // Kain rok yang menutupi paha saat duduk (tersembunyi saat berdiri).
-            // Lebar 1.16 dari pusat kaki: kiri & kanan bertemu tepat di tengah.
-            const lap = new THREE.Group();
-            const sleeve = createBeveledBlock(1.16, 1.98, 1.12, skirtSitSpec.mat, 0.06);
-            sleeve.position.set(0, -0.84, 0);
-            // Ujung kain jatuh menjuntai ke bawah di depan lutut (sumbu -z kaki = bawah saat duduk)
-            const drape = createBeveledBlock(1.16, 0.26, 0.62, skirtSitSpec.mat, 0.05);
-            drape.position.set(0, -1.7, -0.84);
-            const hem = new THREE.Mesh(new THREE.BoxGeometry(1.17, 0.3, 0.1), skirtSitSpec.trim);
-            hem.position.set(0, -1.7, -1.16);
-            lap.add(sleeve, drape, hem);
+            // Kain rok saat duduk (tersembunyi saat berdiri). Lebar 1.16 dari pusat kaki:
+            // kiri & kanan bertemu tepat di tengah. Bagian paha ikut paha, bagian betis
+            // menjuntai dari lutut ke mata kaki mengikuti betis.
+            const lap = createBeveledBlock(1.16, 1.18, 1.12, skirtSitSpec.mat, 0.06);
+            lap.position.set(0, -0.44, 0);
             lap.visible = false;
             pivot.add(lap);
-            skirtSitSpec.sit.push(lap);
+            const fall = new THREE.Group();
+            const cloth = createBeveledBlock(1.16, 1.0, 1.1, skirtSitSpec.mat, 0.06);
+            cloth.position.set(0, -0.42, 0.02);
+            const hem = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.1, 1.12), skirtSitSpec.trim);
+            hem.position.set(0, -0.92, 0.02);
+            fall.add(cloth, hem);
+            fall.visible = false;
+            knee.add(fall);
+            skirtSitSpec.sit.push(lap, fall);
           }
           return pivot;
         }
@@ -10905,6 +10916,11 @@ ${errMsg}`);
       }
 
       // wave (0..1): warga melambaikan tangan kanan untuk menyapa pemain
+      function kneeTo(leg, target, k) {
+        const kn = leg && leg.userData && leg.userData.knee;
+        if (kn) approach(kn.rotation, "x", target, k);
+      }
+
       // Tukar rok berdiri (menjuntai lurus) <-> rok duduk (menutupi paha)
       function setSitSkirt(u, on) {
         if (!u || !u.skirtSit || u.sitSkirtOn === on) return;
@@ -10953,6 +10969,10 @@ ${errMsg}`);
         approach(u.rightArm.rotation, "z", raz, k);
         if (u.leftLeg) approach(u.leftLeg.rotation, "x", ll, k);
         if (u.rightLeg) approach(u.rightLeg.rotation, "x", rl, k);
+        // lutut: menekuk saat kaki terayun ke belakang & saat melompat, lurus saat diam
+        const kneeOf = (legRot) => airborne ? 0.55 : isMoving ? Math.max(0, legRot) * 1.1 + 0.08 : 0;
+        kneeTo(u.leftLeg, kneeOf(ll), k);
+        kneeTo(u.rightLeg, kneeOf(rl), k);
         if (u.torso) {
           u.torso.position.y = u.baseTorsoY + bob;
           approach(u.torso.rotation, "y", twist, k);
@@ -10995,6 +11015,9 @@ ${errMsg}`);
         approach(u.leftArm.rotation, "z", -0.1, k); approach(u.rightArm.rotation, "z", 0.1, k);
         if (u.leftLeg) approach(u.leftLeg.rotation, "x", -1.5, k);
         if (u.rightLeg) approach(u.rightLeg.rotation, "x", -1.5, k);
+        // lutut menekuk: betis turun ke bawah, sedikit maju agar santai
+        kneeTo(u.leftLeg, 1.38, k);
+        kneeTo(u.rightLeg, 1.38, k);
         if (u.torso) { u.torso.position.y = u.baseTorsoY + Math.sin(t * 2.4) * 0.03; approach(u.torso.rotation, "y", 0, k); }
         if (u.head) {
           u.head.position.y = (u.baseHeadY || 4.45);
