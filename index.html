@@ -10032,6 +10032,8 @@ ${errMsg}`);
 
         // Lower Tunic / Abaya Skirt Drape (Soft transition from waist to legs)
         const isLongGamis = (gender === "putri" || equipped.bawahan === "bot_gamis_labuh" || equipped.bawahan === "bot_rok_syari" || equipped.atasan === "top_jubah_amir" || Boolean(itemAtasan && itemAtasan.long));
+        // Rok/gamis versi duduk: dipasang pada kaki agar ikut menekuk saat duduk
+        let skirtSitSpec = null;
         if (isLongGamis) {
           const isOfficialLong = Boolean(itemAtasan && itemAtasan.long);
           const skirtColor = isOfficialLong ? colorAtasan : ((gender === "putri" && equipped.atasan === "top_tunik_ivory") ? colorAtasan : colorBawahan);
@@ -10051,6 +10053,7 @@ ${errMsg}`);
             under.position.y = -2.18;
             under.scale.set(1.0, 1.0, 0.74);
             torsoGroup.add(under);
+            skirtSitSpec = { stand: [under] };
           }
 
           // Golden hem trim at bottom of tunic/skirt
@@ -10058,6 +10061,7 @@ ${errMsg}`);
           hemTrim.position.y = girlUni ? -2.39 : (isOfficialLong ? -2.1 : -2.22);
           hemTrim.scale.set(1.0, 1.0, 0.72);
           torsoGroup.add(hemTrim);
+          skirtSitSpec = { stand: [skirtMesh, hemTrim].concat(skirtSitSpec ? skirtSitSpec.stand : []), mat: skirtMat, trim: hemTrim.material, sit: [] };
         }
 
         // Collar & Neck Cylinder
@@ -10765,6 +10769,22 @@ ${errMsg}`);
             pivot.add(cuffTrim);
           }
           pivot.add(shoeGroup);
+          if (skirtSitSpec) {
+            // Kain rok yang menutupi paha saat duduk (tersembunyi saat berdiri).
+            // Lebar 1.16 dari pusat kaki: kiri & kanan bertemu tepat di tengah.
+            const lap = new THREE.Group();
+            const sleeve = createBeveledBlock(1.16, 1.98, 1.12, skirtSitSpec.mat, 0.06);
+            sleeve.position.set(0, -0.84, 0);
+            // Ujung kain jatuh menjuntai ke bawah di depan lutut (sumbu -z kaki = bawah saat duduk)
+            const drape = createBeveledBlock(1.16, 0.26, 0.62, skirtSitSpec.mat, 0.05);
+            drape.position.set(0, -1.7, -0.84);
+            const hem = new THREE.Mesh(new THREE.BoxGeometry(1.17, 0.3, 0.1), skirtSitSpec.trim);
+            hem.position.set(0, -1.7, -1.16);
+            lap.add(sleeve, drape, hem);
+            lap.visible = false;
+            pivot.add(lap);
+            skirtSitSpec.sit.push(lap);
+          }
           return pivot;
         }
 
@@ -10787,7 +10807,10 @@ ${errMsg}`);
           cape: capeGroup,
           baseTorsoY: 2.4,
           baseHeadY: 4.45,
-          topY: measureTopY(group)
+          topY: measureTopY(group),
+          skirtStand: skirtSitSpec ? skirtSitSpec.stand : null,
+          skirtSit: skirtSitSpec ? skirtSitSpec.sit : null,
+          sitSkirtOn: false
         };
         // Ditambahkan setelah topY diukur agar papan nama tidak ikut naik
         group.userData.sparkle = (config.sparkle === true && rareItems.length) ? addSparkle(group, rareItems.some(it => it.awardOnly || it.rarity === "prestasi")) : null;
@@ -10816,10 +10839,20 @@ ${errMsg}`);
       }
 
       // wave (0..1): warga melambaikan tangan kanan untuk menyapa pemain
+      // Tukar rok berdiri (menjuntai lurus) <-> rok duduk (menutupi paha)
+      function setSitSkirt(u, on) {
+        if (!u || !u.skirtSit || u.sitSkirtOn === on) return;
+        u.sitSkirtOn = on;
+        u.skirtStand.forEach(m => { m.visible = !on; });
+        u.skirtSit.forEach(m => { m.visible = on; });
+      }
+
       function updateWalkAnimation(avatarGroup, isMoving, cycleTime, airborne, wave) {
         if (!avatarGroup || !avatarGroup.userData) return;
         const u = avatarGroup.userData;
         if (!u.leftArm || !u.rightArm) return;
+        // kembalikan rok berdiri setelah kaki hampir lurus agar kaki tidak menembus rok
+        if (u.sitSkirtOn && (!u.leftLeg || u.leftLeg.rotation.x > -0.55)) setSitSkirt(u, false);
         const k = 0.22;
         let la = 0, ra = 0, laz = -0.06, raz = 0.06, ll = 0, rl = 0, bob = 0, twist = 0, headZ = 0, headY = 0, capeX = 0.12;
 
@@ -10890,6 +10923,7 @@ ${errMsg}`);
       function updateSitPose(avatarGroup, t) {
         const u = avatarGroup && avatarGroup.userData;
         if (!u || !u.leftArm || !u.rightArm) return;
+        setSitSkirt(u, true);
         const k = 0.25;
         approach(u.leftArm.rotation, "x", -0.6, k); approach(u.rightArm.rotation, "x", -0.6, k);
         approach(u.leftArm.rotation, "z", -0.1, k); approach(u.rightArm.rotation, "z", 0.1, k);
