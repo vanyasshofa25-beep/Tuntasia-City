@@ -10108,25 +10108,26 @@ ${errMsg}`);
           const skirtMat = clothMat(skirtColor, skirtItem, 0.62);
           // Rok seragam: lipit plisket tegas; gamis/rok panjang: lipatan kain yang lembut
           // ring vertikal lebih rapat agar rok bisa melentur mengikuti langkah kaki
-          const skirtGeo = girlUni ? pleatGeometry(1.1, 1.46, 1.44, 48, 12, 0.045, 10) : pleatGeometry(1.12, 1.36, isOfficialLong ? 1.3 : 1.45, 32, 7, 0.03, 10);
+          // Panjang rok: sampai mata kaki, ujungnya tepat di atas sepatu (±0.45 dari lantai)
+          const skirtGeo = girlUni ? pleatGeometry(1.1, 1.39, 1.14, 48, 12, 0.045, 10) : pleatGeometry(1.12, 1.3, isOfficialLong ? 0.95 : 1.125, 32, 7, 0.03, 10);
           const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
-          skirtMesh.position.y = girlUni ? -1.53 : (isOfficialLong ? -1.48 : -1.55);
+          skirtMesh.position.y = girlUni ? -1.38 : (isOfficialLong ? -1.305 : -1.3875);
           skirtMesh.scale.set(1.0, 1.0, 0.72);
           skirtMesh.castShadow = true;
           torsoGroup.add(skirtMesh);
 
           if (isOfficialLong && garmentStyle !== "longcoat") {
             // Under-skirt peeking below the gamis (white / mint layer like the poster)
-            const under = new THREE.Mesh(pleatGeometry(1.26, 1.42, 0.42, 32, 9, 0.03), clothMat(colorBawahan, itemBawahan, 0.62));
-            under.position.y = -2.18;
+            const under = new THREE.Mesh(pleatGeometry(1.24, 1.36, 0.3, 32, 9, 0.03), clothMat(colorBawahan, itemBawahan, 0.62));
+            under.position.y = -1.8;
             under.scale.set(1.0, 1.0, 0.74);
             torsoGroup.add(under);
             skirtSitSpec = { stand: [under] };
           }
 
           // Golden hem trim at bottom of tunic/skirt
-          const hemTrim = new THREE.Mesh(girlUni ? new THREE.CylinderGeometry(1.49, 1.5, 0.1, 32) : new THREE.CylinderGeometry(1.39, 1.4, 0.12, 24), isOfficialLong ? trimMat : (uni ? new THREE.MeshStandardMaterial({ color: darkenColor(colorBawahan, 0.7), roughness: 0.6 }) : goldMat));
-          hemTrim.position.y = girlUni ? -2.21 : (isOfficialLong ? -2.1 : -2.22);
+          const hemTrim = new THREE.Mesh(girlUni ? new THREE.CylinderGeometry(1.42, 1.43, 0.1, 32) : new THREE.CylinderGeometry(1.33, 1.34, 0.12, 24), isOfficialLong ? trimMat : (uni ? new THREE.MeshStandardMaterial({ color: darkenColor(colorBawahan, 0.7), roughness: 0.6 }) : goldMat));
+          hemTrim.position.y = girlUni ? -1.91 : (isOfficialLong ? -1.75 : -1.895);
           hemTrim.scale.set(1.0, 1.0, 0.72);
           torsoGroup.add(hemTrim);
           skirtSitSpec = { stand: [skirtMesh, hemTrim].concat(skirtSitSpec ? skirtSitSpec.stand : []), mat: skirtMat, trim: hemTrim.material, sit: [] };
@@ -10852,16 +10853,16 @@ ${errMsg}`);
           if (skirtSitSpec) {
             // Kain rok saat duduk (tersembunyi saat berdiri). Lebar 1.16 dari pusat kaki:
             // kiri & kanan bertemu tepat di tengah. Bagian paha ikut paha, bagian betis
-            // menjuntai dari lutut ke mata kaki mengikuti betis.
+            // menjuntai dari lutut sampai di atas sepatu mengikuti betis.
             const lap = createBeveledBlock(1.16, 1.18, 1.12, skirtSitSpec.mat, 0.06);
             lap.position.set(0, -0.44, 0);
             lap.visible = false;
             pivot.add(lap);
             const fall = new THREE.Group();
-            const cloth = createBeveledBlock(1.16, 1.0, 1.1, skirtSitSpec.mat, 0.06);
-            cloth.position.set(0, -0.42, 0.02);
+            const cloth = createBeveledBlock(1.16, 0.72, 1.1, skirtSitSpec.mat, 0.06);
+            cloth.position.set(0, -0.28, 0.02);
             const hem = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.1, 1.12), skirtSitSpec.trim);
-            hem.position.set(0, -0.92, 0.02);
+            hem.position.set(0, -0.64, 0.02);
             fall.add(cloth, hem);
             fall.visible = false;
             knee.add(fall);
@@ -10962,9 +10963,9 @@ ${errMsg}`);
         for (let mi = 0; mi < list.length; mi++) {
           const m = list[mi], pos = m.geometry.attributes.position;
           const base = m.userData.flexBase || (m.userData.flexBase = Float32Array.from(pos.array));
-          const arr = pos.array, oy = m.position.y, sz = m.scale.z || 1;
+          const arr = pos.array, oy = m.position.y, sy = m.scale.y || 1, sz = m.scale.z || 1;
           for (let i = 0; i < arr.length; i += 3) {
-            const x = base[i], yt = base[i + 1] + oy, zt = base[i + 2] * sz;
+            const x = base[i], yt = base[i + 1] * sy + oy, zt = base[i + 2] * sz;
             const d = hipT - yt;
             if (d <= 0.3) { arr[i] = x; arr[i + 1] = base[i + 1]; arr[i + 2] = base[i + 2]; continue; }
             // posisi maju/mundur kaki kiri & kanan pada kedalaman ini (paha lalu betis)
@@ -10976,7 +10977,7 @@ ${errMsg}`);
             const env = Math.min(zL, zR) + (Math.max(zL, zR) - Math.min(zL, zR)) * e;
             const dz = (side * 0.35 + env * 0.65) * 0.92 * flexSmooth(0.3, 1.2, d);
             arr[i] = x;
-            arr[i + 1] = base[i + 1] + dz * dz / (2 * d) * 0.6;
+            arr[i + 1] = base[i + 1] + dz * dz / (2 * d) * 0.6 / sy;
             arr[i + 2] = (zt + dz) / sz;
           }
           pos.needsUpdate = true;
