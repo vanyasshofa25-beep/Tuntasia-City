@@ -9585,8 +9585,8 @@ ${errMsg}`);
         } catch (e) { return null; }
       }
       // Lipit rok/gamis: jari-jari bergelombang, makin dalam ke arah bawah
-      function pleatGeometry(rTop, rBot, h, seg, waves, amp) {
-        const geo = new THREE.CylinderGeometry(rTop, rBot, h, seg, 3);
+      function pleatGeometry(rTop, rBot, h, seg, waves, amp, hSeg) {
+        const geo = new THREE.CylinderGeometry(rTop, rBot, h, seg, hSeg || 3);
         const p = geo.attributes.position;
         for (let i = 0; i < p.count; i++) {
           const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -10107,9 +10107,10 @@ ${errMsg}`);
           const skirtItem = (skirtColor === colorAtasan) ? itemAtasan : itemBawahan;
           const skirtMat = clothMat(skirtColor, skirtItem, 0.62);
           // Rok seragam: lipit plisket tegas; gamis/rok panjang: lipatan kain yang lembut
-          const skirtGeo = girlUni ? pleatGeometry(1.1, 1.5, 1.62, 48, 12, 0.045) : pleatGeometry(1.12, 1.36, isOfficialLong ? 1.3 : 1.45, 32, 7, 0.03);
+          // ring vertikal lebih rapat agar rok bisa melentur mengikuti langkah kaki
+          const skirtGeo = girlUni ? pleatGeometry(1.1, 1.46, 1.44, 48, 12, 0.045, 10) : pleatGeometry(1.12, 1.36, isOfficialLong ? 1.3 : 1.45, 32, 7, 0.03, 10);
           const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
-          skirtMesh.position.y = girlUni ? -1.62 : (isOfficialLong ? -1.48 : -1.55);
+          skirtMesh.position.y = girlUni ? -1.53 : (isOfficialLong ? -1.48 : -1.55);
           skirtMesh.scale.set(1.0, 1.0, 0.72);
           skirtMesh.castShadow = true;
           torsoGroup.add(skirtMesh);
@@ -10124,11 +10125,12 @@ ${errMsg}`);
           }
 
           // Golden hem trim at bottom of tunic/skirt
-          const hemTrim = new THREE.Mesh(girlUni ? new THREE.CylinderGeometry(1.53, 1.54, 0.1, 32) : new THREE.CylinderGeometry(1.39, 1.4, 0.12, 24), isOfficialLong ? trimMat : (uni ? new THREE.MeshStandardMaterial({ color: darkenColor(colorBawahan, 0.7), roughness: 0.6 }) : goldMat));
-          hemTrim.position.y = girlUni ? -2.39 : (isOfficialLong ? -2.1 : -2.22);
+          const hemTrim = new THREE.Mesh(girlUni ? new THREE.CylinderGeometry(1.49, 1.5, 0.1, 32) : new THREE.CylinderGeometry(1.39, 1.4, 0.12, 24), isOfficialLong ? trimMat : (uni ? new THREE.MeshStandardMaterial({ color: darkenColor(colorBawahan, 0.7), roughness: 0.6 }) : goldMat));
+          hemTrim.position.y = girlUni ? -2.21 : (isOfficialLong ? -2.1 : -2.22);
           hemTrim.scale.set(1.0, 1.0, 0.72);
           torsoGroup.add(hemTrim);
           skirtSitSpec = { stand: [skirtMesh, hemTrim].concat(skirtSitSpec ? skirtSitSpec.stand : []), mat: skirtMat, trim: hemTrim.material, sit: [] };
+          skirtSitSpec.flex = skirtSitSpec.stand.slice();
         }
 
         // Collar & Neck Cylinder
@@ -10891,6 +10893,7 @@ ${errMsg}`);
           skirtStand: skirtSitSpec ? skirtSitSpec.stand : null,
           skirtSit: skirtSitSpec ? skirtSitSpec.sit : null,
           longSkirt: !!skirtSitSpec,
+          skirtFlex: skirtSitSpec ? skirtSitSpec.flex : null,
           backGear: (() => { const a = []; torsoGroup.traverse(o => { if (o.userData && o.userData.backGear) a.push(o); }); return a; })(),
           sitSkirtOn: false
         };
@@ -10936,6 +10939,51 @@ ${errMsg}`);
         (u.backGear || []).forEach(m => { m.visible = !on; });
       }
 
+      // Rok lentur: sisi kiri rok ikut ayunan kaki kiri, sisi kanan ikut kaki kanan.
+      // Pinggang rok tetap menempel pada baju; makin ke bawah makin mengikuti paha, lalu betis.
+      const SKIRT_HIP_Y = 2.1, SKIRT_LEG_X = 0.58, SKIRT_KNEE_D = 0.98;
+      const flexSmooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      function legZ(a, k, d) {
+        if (d <= SKIRT_KNEE_D) return -d * Math.sin(a);
+        return -SKIRT_KNEE_D * Math.sin(a) - (d - SKIRT_KNEE_D) * Math.sin(a + k);
+      }
+      function flexSkirt(u) {
+        const list = u.skirtFlex;
+        if (!list || !u.torso || !u.leftLeg || !u.rightLeg) return;
+        const cl = v => Math.max(-0.9, Math.min(0.9, v));
+        const aL = cl(u.leftLeg.rotation.x), aR = cl(u.rightLeg.rotation.x);
+        const kL = u.leftLeg.userData.knee ? u.leftLeg.userData.knee.rotation.x : 0;
+        const kR = u.rightLeg.userData.knee ? u.rightLeg.userData.knee.rotation.x : 0;
+        const ty = u.torso.position.y;
+        const f = u.skirtFlexLast;
+        if (f && Math.abs(f[0] - aL) + Math.abs(f[1] - aR) + Math.abs(f[2] - kL) + Math.abs(f[3] - kR) + Math.abs(f[4] - ty) < 0.004) return;
+        u.skirtFlexLast = [aL, aR, kL, kR, ty];
+        const hipT = SKIRT_HIP_Y - ty;
+        for (let mi = 0; mi < list.length; mi++) {
+          const m = list[mi], pos = m.geometry.attributes.position;
+          const base = m.userData.flexBase || (m.userData.flexBase = Float32Array.from(pos.array));
+          const arr = pos.array, oy = m.position.y, sz = m.scale.z || 1;
+          for (let i = 0; i < arr.length; i += 3) {
+            const x = base[i], yt = base[i + 1] + oy, zt = base[i + 2] * sz;
+            const d = hipT - yt;
+            if (d <= 0.3) { arr[i] = x; arr[i + 1] = base[i + 1]; arr[i + 2] = base[i + 2]; continue; }
+            // posisi maju/mundur kaki kiri & kanan pada kedalaman ini (paha lalu betis)
+            const zL = legZ(aL, kL, d), zR = legZ(aR, kR, d);
+            const w = flexSmooth(-SKIRT_LEG_X * 1.3, SKIRT_LEG_X * 1.3, x);
+            const side = zL + (zR - zL) * w;
+            // kain depan didorong kaki yang paling depan, kain belakang oleh kaki yang paling belakang
+            const e = flexSmooth(-0.35, 0.35, zt);
+            const env = Math.min(zL, zR) + (Math.max(zL, zR) - Math.min(zL, zR)) * e;
+            const dz = (side * 0.35 + env * 0.65) * 0.92 * flexSmooth(0.3, 1.2, d);
+            arr[i] = x;
+            arr[i + 1] = base[i + 1] + dz * dz / (2 * d) * 0.6;
+            arr[i + 2] = (zt + dz) / sz;
+          }
+          pos.needsUpdate = true;
+          m.geometry.computeVertexNormals();
+          m.geometry.computeBoundingSphere();
+        }
+      }
       function updateWalkAnimation(avatarGroup, isMoving, cycleTime, airborne, wave) {
         if (!avatarGroup || !avatarGroup.userData) return;
         const u = avatarGroup.userData;
@@ -10946,12 +10994,12 @@ ${errMsg}`);
         let la = 0, ra = 0, laz = -0.06, raz = 0.06, ll = 0, rl = 0, bob = 0, twist = 0, headZ = 0, headY = 0, capeX = 0.12;
 
         if (airborne) {
-          la = -0.55; ra = -0.55; laz = -0.42; raz = 0.42; ll = u.longSkirt ? 0.14 : 0.32; rl = u.longSkirt ? -0.1 : -0.18; bob = 0.05; capeX = 0.45;
+          la = -0.55; ra = -0.55; laz = -0.42; raz = 0.42; ll = u.longSkirt ? 0.22 : 0.32; rl = u.longSkirt ? -0.14 : -0.18; bob = 0.05; capeX = 0.45;
         } else if (isMoving) {
           const speed = 9.5;
           const s = Math.sin(cycleTime * speed);
           // rok/gamis panjang: langkah lebih kecil agar kaki tetap di dalam rok
-          const stride = u.longSkirt ? 0.3 : 0.76;
+          const stride = u.longSkirt ? 0.5 : 0.76;
           la = s * 0.7; ra = -s * 0.7; ll = -s * stride; rl = s * stride;
           bob = Math.abs(s) * 0.13;
           twist = s * 0.06;
@@ -10979,7 +11027,7 @@ ${errMsg}`);
         if (u.leftLeg) approach(u.leftLeg.rotation, "x", ll, k);
         if (u.rightLeg) approach(u.rightLeg.rotation, "x", rl, k);
         // lutut: menekuk saat kaki terayun ke belakang & saat melompat, lurus saat diam
-        const kneeOf = (legRot) => airborne ? (u.longSkirt ? 0.2 : 0.55) : isMoving ? Math.max(0, legRot) * (u.longSkirt ? 0.6 : 1.1) + 0.08 : 0;
+        const kneeOf = (legRot) => airborne ? (u.longSkirt ? 0.3 : 0.55) : isMoving ? Math.max(0, legRot) * (u.longSkirt ? 0.8 : 1.1) + 0.08 : 0;
         kneeTo(u.leftLeg, kneeOf(ll), k);
         kneeTo(u.rightLeg, kneeOf(rl), k);
         if (u.torso) {
@@ -10992,6 +11040,7 @@ ${errMsg}`);
           approach(u.head.rotation, "y", headY, k * 0.6);
         }
         if (u.cape) approach(u.cape.rotation, "x", capeX, 0.15);
+        if (u.skirtFlex && !u.sitSkirtOn) flexSkirt(u);
         tickSparkle(avatarGroup, cycleTime);
       }
       // Kilau barang Langka berputar pelan dan berkelip
