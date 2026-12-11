@@ -5380,6 +5380,18 @@
         { id: "bag_bola_basket", name: "Bola Basket", cost: 35, color: 0xEA580C, bagStyle: "ball", icon: "fa-basketball", desc: "Bola basket yang dibawa di tangan, siap bertanding." },
         { id: "bag_tabung_gambar", name: "Tabung Gambar Teknik", cost: 30, color: 0x1D4ED8, trim: 0xE5E7EB, bagStyle: "tube", icon: "fa-compass-drafting", desc: "Tabung biru penyimpan gambar teknik, diselempangkan di punggung." }
       ]);
+      // Busana bawaan karakter di awal permainan tampil polos & sederhana (tanpa motif dan kilau).
+      // Busana bermotif/berkilau hanya didapat dari Lemari Gaya.
+      const starterIds = new Set();
+      try {
+        AVATARS_DATA.forEach(av => ["qurani", "sekolah"].forEach(w => {
+          const eq = QBWorld.defaultOutfit(av, av.gender, w);
+          Object.keys(eq || {}).forEach(k => { if (eq[k] && !String(eq[k]).endsWith("_none")) starterIds.add(eq[k]); });
+        }));
+      } catch (e) { console.warn("starter outfit", e); }
+      Object.keys(WARDROBE_CATALOG).forEach(cat => WARDROBE_CATALOG[cat].forEach(it => {
+        if (starterIds.has(it.id)) { it.starter = true; it.rarity = "biasa"; }
+      }));
       // Jenis barang untuk busana lama: hadiah = prestasi, mahal = langka
       Object.keys(WARDROBE_CATALOG).forEach(cat => WARDROBE_CATALOG[cat].forEach(it => {
         if (it.rarity) return;
@@ -9330,6 +9342,7 @@ ${errMsg}`);
       }
       function patternOf(item) {
         if (!item) return "weave";
+        if (item.starter && !(item.uniform && item.uniform.batik !== undefined)) return "plain";
         if (item.pattern) return item.pattern;
         if (PATTERN_BY_ID[item.id]) return PATTERN_BY_ID[item.id];
         if (item.uniform && item.uniform.batik !== undefined) return "batik";
@@ -9424,7 +9437,7 @@ ${errMsg}`);
       // Bahan kain: warna dasar + motif. Warna tekstur dibaca linear agar sama terangnya dengan warna polos lama.
       function clothMat(color, item, roughness) {
         const kind = patternOf(item);
-        const tex = fabricTexture(kind, color, accentOf(item, kind));
+        const tex = kind === "plain" ? null : fabricTexture(kind, color, accentOf(item, kind));
         const m = new THREE.MeshStandardMaterial(tex ? { color: 0xFFFFFF, map: tex, roughness } : { color, roughness });
         m.userData.fabric = !!tex;
         return m;
@@ -9470,6 +9483,7 @@ ${errMsg}`);
       // Barang "Langka": harga 55 koin ke atas, hadiah, atau ditandai langsung
       function isRareItem(it) {
         if (!it || (typeof it.id === "string" && it.id.endsWith("_none"))) return false;
+        if (it.starter) return false;
         if (it.rarity) return it.rarity === "langka" || it.rarity === "prestasi";
         return !!it.awardOnly || (Number(it.cost) || 0) >= 55;
       }
@@ -10143,11 +10157,18 @@ ${errMsg}`);
           } else if (accStyle === "whistle") {
             accCentered = true;
             const cordMat = new THREE.MeshStandardMaterial({ color: itemAcc.cord || 0xDC2626, roughness: 0.7 });
-            [-1, 1].forEach(sd => {
-              const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6), cordMat);
-              c.position.set(sd * 0.26, 0.58, 0.69); c.rotation.z = sd * 0.5;
+            if (hijabOn) {
+              // Tali tunggal dari bawah selendang jilbab ke peluit
+              const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 6), cordMat);
+              c.position.set(0.02, 0.62, 0.72);
               accGrp.add(c);
-            });
+            } else {
+              [-1, 1].forEach(sd => {
+                const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6), cordMat);
+                c.position.set(sd * 0.26, 0.58, 0.69); c.rotation.z = sd * 0.5;
+                accGrp.add(c);
+              });
+            }
             const wMat = new THREE.MeshStandardMaterial({ color: itemAcc.color || 0xCBD5E1, metalness: 0.9, roughness: 0.2 });
             const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 14), wMat);
             body.rotation.z = Math.PI / 2; body.position.set(0.02, 0.1, 0.8);
@@ -10341,39 +10362,18 @@ ${errMsg}`);
           chin.position.set(0, -0.9, 0.12);
           headGroup.add(chin);
 
-          // 6. Kain menjuntai menutup bahu & dada: melengkung, bagian depan lebih panjang dan membulat
-          //    (menggantikan balok "celemek" yang lama), dengan lipatan kain yang lembut.
-          const DR_H = 1.0;
-          const drapeGeo = new THREE.CylinderGeometry(1.05, 1.38, DR_H, 48, 6, true);
-          {
-            const p = drapeGeo.attributes.position;
-            for (let i = 0; i < p.count; i++) {
-              const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-              const r = Math.hypot(x, z);
-              if (r < 1e-4) continue;
-              const th = Math.atan2(x, z);
-              const f = 0.5 - y / DR_H;                       // 0 di atas, 1 di bawah
-              const front = Math.pow((1 + Math.cos(th)) / 2, 2.2);  // ujung depan membulat (bukan lancip)
-              const k = 1 + 0.03 * Math.sin(th * 11) * f;     // lipatan halus
-              p.setX(i, x * k); p.setZ(i, z * k);
-              p.setY(i, y - 0.58 * f * front);                 // depan menjuntai lebih panjang
-            }
-            drapeGeo.computeVertexNormals();
-          }
-          const drapeMat = hijabMat.clone();
-          drapeMat.side = THREE.DoubleSide;
-          const drape = new THREE.Mesh(drapeGeo, drapeMat);
-          drape.scale.set(1, 1, 0.8);
-          drape.position.set(0, -1.28, 0.02);
-          drape.castShadow = true;
-          headGroup.add(drape);
+          // 6. Selendang menutup bahu & dada: rata mengikuti badan, sudut bawah membulat
+          //    (tidak menonjol ke depan dada, tanpa ujung lancip)
+          const shawl = roundedBox(2.26, 1.02, 1.5, 0.34, hijabMat);
+          shawl.position.set(0, -1.32, 0.0);
+          const hem = roundedBox(2.3, 0.1, 1.54, 0.05, hijabDark);
+          hem.position.set(0, -1.8, 0.0);
+          headGroup.add(shawl, hem);
 
-          // 7. Bros kecil di bawah dagu
-          const brooch = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), goldMat);
-          brooch.position.set(0, -0.98, 0.86);
-          const broochRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.035, 6, 16), goldMat);
-          broochRing.position.copy(brooch.position);
-          headGroup.add(brooch, broochRing);
+          // 7. Bros kecil di tengah dada
+          const brooch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), goldMat);
+          brooch.position.set(0, -1.12, 0.86);
+          headGroup.add(brooch);
 
           // Official hijab head ornaments (flower crown / crescent tiara / star crown)
           const crownType = itemJilbab && itemJilbab.crown;
