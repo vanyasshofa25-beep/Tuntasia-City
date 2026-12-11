@@ -10925,6 +10925,58 @@ ${errMsg}`);
           m.transparent, m.opacity, m.side, m.flatShading, m.depthWrite, m.depthTest, m.alphaTest, id(m.normalMap), id(m.alphaMap),
           id(m.emissiveMap), m.wireframe, m.polygonOffset, m.blending, m.toneMapped, m.visible].join("|");
       }
+      // Gabungkan daftar mesh berbahan sejenis menjadi satu mesh dalam ruang `inv` (matriks dunia pemilik, terbalik).
+      // Mesh asli tidak diubah/dilepas; pemanggil yang memutuskan.
+      function mergeMeshList(list, inv) {
+        _bakeInv.copy(inv);
+        let count = 0;
+        const parts = list.map(m => {
+          let g = m.geometry; if (g.index) g = g.toNonIndexed();
+          count += g.attributes.position.count;
+          return { m, g };
+        });
+        const plain = bakeMatKey(list[0].material).charAt(0) === "P";
+        const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = new Float32Array(count * 2);
+        const col = plain ? new Float32Array(count * 3) : null;
+        let off = 0;
+        parts.forEach(({ m, g }) => {
+          _bakeM.multiplyMatrices(_bakeInv, m.matrixWorld);
+          _bakeN.getNormalMatrix(_bakeM);
+          const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv;
+          // potongan cermin (skala negatif): urutan sudut segitiga dibalik agar sisi depan tetap benar
+          const flip = _bakeM.determinant() < 0;
+          const c = plain ? m.material.color : null;
+          const C = plain && m.material.vertexColors ? g.attributes.color : null;
+          for (let j = 0; j < P.count; j++) {
+            const i = flip ? (j % 3 === 1 ? j + 1 : (j % 3 === 2 ? j - 1 : j)) : j;
+            const o = off + j;
+            _bakeV.fromBufferAttribute(P, i).applyMatrix4(_bakeM);
+            pos[o * 3] = _bakeV.x; pos[o * 3 + 1] = _bakeV.y; pos[o * 3 + 2] = _bakeV.z;
+            _bakeV.fromBufferAttribute(N, i).applyMatrix3(_bakeN).normalize();
+            nor[o * 3] = _bakeV.x; nor[o * 3 + 1] = _bakeV.y; nor[o * 3 + 2] = _bakeV.z;
+            if (T) { uv[o * 2] = T.getX(i); uv[o * 2 + 1] = T.getY(i); }
+            if (c) {
+              col[o * 3] = c.r * (C ? C.getX(i) : 1); col[o * 3 + 1] = c.g * (C ? C.getY(i) : 1); col[o * 3 + 2] = c.b * (C ? C.getZ(i) : 1);
+            }
+          }
+          off += P.count;
+        });
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+        geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        let mat = list[0].material;
+        if (col) {
+          geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+          mat = mat.clone(); mat.color.setRGB(1, 1, 1); mat.vertexColors = true;
+          mat.roughness = q5(mat.roughness); mat.metalness = q5(mat.metalness);
+        }
+        geo.computeBoundingSphere();
+        const first = list[0];
+        const merged = new THREE.Mesh(geo, mat);
+        merged.castShadow = list.some(m => m.castShadow); merged.receiveShadow = list.some(m => m.receiveShadow); merged.renderOrder = first.renderOrder;
+        return { merged, parts };
+      }
       // opts.rigidLegs: untuk warga (NPC) yang tidak pernah berjalan/duduk — kaki & lutut digabung ke badan.
       function bakeAvatar(group, opts) {
         if (!group || (typeof window !== "undefined" && window.QB_NO_BAKE)) return;
@@ -10963,52 +11015,7 @@ ${errMsg}`);
           _bakeInv.copy(owner.matrixWorld).invert();
           buckets.forEach(list => {
             if (list.length < 2) return;
-            let count = 0;
-            const parts = list.map(m => {
-              let g = m.geometry; if (g.index) g = g.toNonIndexed();
-              count += g.attributes.position.count;
-              return { m, g };
-            });
-            const plain = bakeMatKey(list[0].material).charAt(0) === "P";
-            const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = new Float32Array(count * 2);
-            const col = plain ? new Float32Array(count * 3) : null;
-            let off = 0;
-            parts.forEach(({ m, g }) => {
-              _bakeM.multiplyMatrices(_bakeInv, m.matrixWorld);
-              _bakeN.getNormalMatrix(_bakeM);
-              const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv;
-              // potongan cermin (skala negatif): urutan sudut segitiga dibalik agar sisi depan tetap benar
-              const flip = _bakeM.determinant() < 0;
-              const c = plain ? m.material.color : null;
-              const C = plain && m.material.vertexColors ? g.attributes.color : null;
-              for (let j = 0; j < P.count; j++) {
-                const i = flip ? (j % 3 === 1 ? j + 1 : (j % 3 === 2 ? j - 1 : j)) : j;
-                const o = off + j;
-                _bakeV.fromBufferAttribute(P, i).applyMatrix4(_bakeM);
-                pos[o * 3] = _bakeV.x; pos[o * 3 + 1] = _bakeV.y; pos[o * 3 + 2] = _bakeV.z;
-                _bakeV.fromBufferAttribute(N, i).applyMatrix3(_bakeN).normalize();
-                nor[o * 3] = _bakeV.x; nor[o * 3 + 1] = _bakeV.y; nor[o * 3 + 2] = _bakeV.z;
-                if (T) { uv[o * 2] = T.getX(i); uv[o * 2 + 1] = T.getY(i); }
-                if (c) {
-                  col[o * 3] = c.r * (C ? C.getX(i) : 1); col[o * 3 + 1] = c.g * (C ? C.getY(i) : 1); col[o * 3 + 2] = c.b * (C ? C.getZ(i) : 1);
-                }
-              }
-              off += P.count;
-            });
-            const geo = new THREE.BufferGeometry();
-            geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-            geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
-            geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-            let mat = list[0].material;
-            if (col) {
-              geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-              mat = mat.clone(); mat.color.setRGB(1, 1, 1); mat.vertexColors = true;
-              mat.roughness = q5(mat.roughness); mat.metalness = q5(mat.metalness);
-            }
-            geo.computeBoundingSphere();
-            const first = list[0];
-            const merged = new THREE.Mesh(geo, mat);
-            merged.castShadow = list.some(m => m.castShadow); merged.receiveShadow = list.some(m => m.receiveShadow); merged.renderOrder = first.renderOrder;
+            const { merged, parts } = mergeMeshList(list, _bakeInv);
             merged.name = "baked";
             owner.add(merged);
             list.forEach(m => { if (m.parent) m.parent.remove(m); });
@@ -11024,6 +11031,52 @@ ${errMsg}`);
           }
         };
         prune(group);
+      }
+
+      // Versi ringkas untuk dilihat dari jauh (warga): seluruh avatar dalam pose saat ini digabung menjadi
+      // beberapa mesh saja. Bagian asli dipindah ke grup "detail"; keduanya bergantian tampil menurut jarak (setLod).
+      function attachLod(group) {
+        if (!group || (typeof window !== "undefined" && window.QB_NO_LOD)) return null;
+        const u = group.userData || (group.userData = {});
+        if (u.lodFar) return u.lodFar;
+        const detail = new THREE.Group(); detail.name = "lodDetail";
+        group.children.slice().forEach(ch => detail.add(ch));
+        group.add(detail);
+        group.updateMatrixWorld(true);
+        const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+        const far = new THREE.Group(); far.name = "lodFar";
+        const buckets = new Map();
+        detail.traverseVisible(o => {
+          if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return;
+          const g = o.geometry, a = g.attributes || {};
+          const ok = g.isBufferGeometry && a.position && a.normal && !(g.morphAttributes && g.morphAttributes.position) &&
+            !Object.keys(a).some(n => n !== "position" && n !== "normal" && n !== "uv" && n !== "color");
+          const key = ok ? bakeMatKey(o.material) : null;
+          if (!key) {
+            // tak bisa digabung: salinan ringan (geometri & bahan dipakai bersama) pada posisi yang sama
+            const c = new THREE.Mesh(g, o.material);
+            c.matrixAutoUpdate = false; c.matrix.multiplyMatrices(inv, o.matrixWorld);
+            c.renderOrder = o.renderOrder; c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow;
+            far.add(c); return;
+          }
+          const bk = key + "|" + o.renderOrder;
+          if (!buckets.has(bk)) buckets.set(bk, []);
+          buckets.get(bk).push(o);
+        });
+        buckets.forEach(list => {
+          const { merged, parts } = mergeMeshList(list, inv);
+          merged.name = "lod"; far.add(merged);
+          parts.forEach(({ m, g }) => { if (g !== m.geometry) g.dispose(); });
+        });
+        far.visible = false;
+        group.add(far);
+        u.lodDetail = detail; u.lodFar = far; u.lodOn = false;
+        return far;
+      }
+      function setLod(group, on) {
+        const u = group && group.userData;
+        if (!u || !u.lodFar || u.lodOn === on) return;
+        u.lodOn = on; u.lodFar.visible = on; u.lodDetail.visible = !on;
       }
 
       // Measures the true top of the avatar (incl. peci, crown, hijab ornaments) BEFORE
@@ -11211,6 +11264,8 @@ ${errMsg}`);
       return {
         createAvatarMesh,
         bakeAvatar,
+        attachLod,
+        setLod,
         disposeAvatar,
         updateSitPose,
         updateWalkAnimation,
@@ -11224,10 +11279,85 @@ ${errMsg}`);
        Ikon 2D bawaan bergaya Kota Qurani (peci/jilbab warna-warni). Di Kota Sekolah,
        ikon dibuat dari foto 3D avatar dengan busana yang sebenarnya dipakai.
        ======================================================================= */
+    // Simpanan gambar buatan game (potret, gambar barang lemari) di perangkat (IndexedDB), terpisah dari data game.
+    // Kunci diberi sidik kode game: setelah game diperbarui, gambar lama dibuang dan dibuat ulang sekali.
+    const QBImgCache = (() => {
+      const mem = new Map();
+      let db = null, ver = "", done = false;
+      const waiters = [];
+      function codeVersion() {
+        try {
+          let src = "";
+          for (const sc of document.scripts) { const t = sc.text || ""; if (t.length > src.length) src = t; }
+          let h = 2166136261;
+          for (let i = 0; i < src.length; i += 7) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); }
+          return src.length.toString(36) + "-" + (h >>> 0).toString(36);
+        } catch (e) { return "x"; }
+      }
+      function finish() {
+        if (done) return;
+        done = true;
+        waiters.splice(0).forEach(f => { try { f(); } catch (e) {} });
+      }
+      try {
+        if (typeof indexedDB === "undefined" || (typeof window !== "undefined" && window.QB_NO_IMGCACHE)) finish();
+        else {
+          ver = codeVersion();
+          setTimeout(finish, 2500); // penyimpanan lambat/terkunci: jangan menunggu lebih lama
+          const rq = indexedDB.open("tuntasia_images", 1);
+          rq.onupgradeneeded = () => { try { rq.result.createObjectStore("img"); } catch (e) {} };
+          rq.onerror = rq.onblocked = () => finish();
+          rq.onsuccess = () => {
+            db = rq.result;
+            try {
+              const cur = db.transaction("img", "readwrite").objectStore("img").openCursor();
+              cur.onsuccess = () => {
+                const c = cur.result;
+                if (!c) return finish();
+                const k = String(c.key), bar = k.indexOf("|");
+                if (k.slice(0, bar) === ver) mem.set(k.slice(bar + 1), c.value);
+                else c.delete(); // gambar versi lama dibuang
+                c.continue();
+              };
+              cur.onerror = () => finish();
+            } catch (e) { finish(); }
+          };
+        }
+      } catch (e) { finish(); }
+      return {
+        ready(f) { if (done) f(); else waiters.push(f); },
+        has: (ns, k) => mem.has(ns + ":" + k),
+        get: (ns, k) => mem.get(ns + ":" + k),
+        put(ns, k, v) {
+          if (!v) return;
+          mem.set(ns + ":" + k, v);
+          if (!db) return;
+          try { db.transaction("img", "readwrite").objectStore("img").put(v, ver + "|" + ns + ":" + k); } catch (e) {}
+        }
+      };
+    })();
+    if (typeof window !== "undefined") window.QBImgCache = QBImgCache;
+
     const AvatarIcons = (() => {
       const cache = new Map();
       let r = null, scene = null, cam = null, failed = false;
       const SIZE = 256;
+      // Potret yang sudah pernah dibuat disimpan di perangkat (QBImgCache), jadi tidak dibuat ulang setiap kali game dibuka.
+      let diskReady = false;
+      const disk = { has: k => QBImgCache.has("icon", k), get: k => QBImgCache.get("icon", k) };
+      function diskDone() {
+        if (diskReady) return;
+        diskReady = true;
+        pending.forEach((job, key) => {
+          if (!disk.has(key)) return;
+          cache.set(key, disk.get(key));
+          pending.delete(key);
+          fill(job.id, disk.get(key));
+        });
+        pump();
+      }
+      const diskLoad = () => QBImgCache.ready(diskDone);
+      const diskSave = (key, url) => QBImgCache.put("icon", key, url);
       function ensure() {
         if (r || failed) return !!r;
         try {
@@ -11264,6 +11394,7 @@ ${errMsg}`);
       function snapshot(cfg, theme) {
         const key = JSON.stringify([cfg.gender, cfg.skinColor, cfg.eyeColor, cfg.equipped, theme]);
         if (cache.has(key)) return cache.get(key);
+        if (disk.has(key)) { cache.set(key, disk.get(key)); return disk.get(key); }
         if (!ensure()) return null;
         let url = null;
         try {
@@ -11286,6 +11417,7 @@ ${errMsg}`);
           AvatarFactory.disposeAvatar(m);
         } catch (e) { url = null; }
         cache.set(key, url);
+        diskSave(key, url);
         return url;
       }
       const imgTag = (src) => `<img src="${src}" alt="" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:999px;">`;
@@ -11293,16 +11425,18 @@ ${errMsg}`);
       // terutama di HP sederhana. Sementara itu tampil ikon 2D bawaan, lalu diganti otomatis.
       const pending = new Map(); // key -> { id, cfg, theme }
       let nextId = 1, pumping = false;
+      function fill(id, url) {
+        if (url) document.querySelectorAll(`[data-qbicon="${id}"]`).forEach(el => { el.innerHTML = imgTag(url); el.removeAttribute("data-qbicon"); });
+      }
       function pump() {
-        if (pumping || !pending.size) return;
+        if (pumping || !pending.size || !diskReady) return;
         pumping = true;
         const step = () => {
           const it = pending.entries().next();
           if (it.done) { pumping = false; return; }
           const [key, job] = it.value;
           pending.delete(key);
-          const url = snapshot(job.cfg, job.theme);
-          if (url) document.querySelectorAll(`[data-qbicon="${job.id}"]`).forEach(el => { el.innerHTML = imgTag(url); el.removeAttribute("data-qbicon"); });
+          fill(job.id, snapshot(job.cfg, job.theme));
           if (!pending.size) { pumping = false; return; }
           if (window.requestIdleCallback) window.requestIdleCallback(step, { timeout: 1200 }); else setTimeout(step, 60);
         };
@@ -11317,12 +11451,14 @@ ${errMsg}`);
         const cfg = { gender: g, skinColor: av.skinColor, eyeColor: av.eyeColor, equipped: eq };
         const theme = QBWorld.charInfo(av).theme;
         const key = JSON.stringify([cfg.gender, cfg.skinColor, cfg.eyeColor, cfg.equipped, theme]);
+        if (!cache.has(key) && disk.has(key)) cache.set(key, disk.get(key));
         if (cache.has(key)) { const url = cache.get(key); return url ? imgTag(url) : (av.svg || ""); }
         let job = pending.get(key);
         if (!job) { job = { id: nextId++, cfg, theme }; pending.set(key, job); }
         pump();
         return `<span data-qbicon="${job.id}" style="display:block;width:100%;height:100%;">${av.svg || ""}</span>`;
       }
+      diskLoad();
       return { html, snapshot };
     })();
     if (typeof window !== "undefined") window.AvatarIcons = AvatarIcons;
@@ -14926,6 +15062,8 @@ ${errMsg}`);
           }
           // warga tidak berjalan/duduk: kaki digabung ke badan, properti peran ikut digabung (hemat draw call)
           try { AvatarFactory.bakeAvatar(npcMesh, { rigidLegs: true }); } catch (e) {}
+          // versi ringkas untuk dilihat dari jauh (3-5 bagian, bukan ±20)
+          try { AvatarFactory.attachLod(npcMesh); } catch (e) {}
 
           // Floating Role-Themed Nameplate Billboard
           const tagCanvas = document.createElement("canvas");
@@ -15039,6 +15177,7 @@ ${errMsg}`);
         }
         return { p: best, d: bd };
       }
+      const NPC_LOD_FAR = 72, NPC_LOD_NEAR = 62; // jarak beralih ke/dari versi ringkas (dengan jeda agar tak berkedip)
       function updateCitizens(delta, elapsed) {
         const live = !isShowcaseMode && !cinematicHook;
         for (let i = 0; i < npcs3DList.length; i++) {
@@ -15048,13 +15187,18 @@ ${errMsg}`);
           if (u.baseYaw === undefined) u.baseYaw = m.rotation.y;
           const np = live ? nearestPlayerTo(m.position.x, m.position.z) : { p: null, d: Infinity };
           const near = !!np.p && np.d < (u.greetOn ? GREET_LEAVE_R : GREET_R);
+          // warga jauh dari kamera & pemain: tampilkan versi ringkas, tanpa animasi tubuh (tak terlihat dari jauh)
+          if (u.lodFar) {
+            const dc = Math.min(np.d, Math.hypot(camera.position.x - m.position.x, camera.position.z - m.position.z));
+            AvatarFactory.setLod(m, u.lodOn ? dc > NPC_LOD_NEAR : dc > NPC_LOD_FAR);
+          }
           if (near && !u.greetOn) { u.greetOn = true; u.waveT = 2.8; }
           else if (!near && u.greetOn) u.greetOn = false;
           const target = near ? Math.atan2(np.p.position.x - m.position.x, np.p.position.z - m.position.z) : u.baseYaw;
           m.rotation.y += wrapAngle(target - m.rotation.y) * Math.min(1, delta * (near ? 5 : 1.6));
           if (u.waveT > 0) u.waveT = Math.max(0, u.waveT - delta);
           const wave = u.waveT > 0 ? Math.min(1, u.waveT * 2.2, (2.8 - u.waveT) * 4) : 0;
-          AvatarFactory.updateWalkAnimation(m, false, elapsed + i * 0.7, false, wave);
+          if (!u.lodOn) AvatarFactory.updateWalkAnimation(m, false, elapsed + i * 0.7, false, wave);
           if (u.waveT > 0 || u.greetBubble) {
             const b = greetBubbleOf(m);
             const show = u.waveT > 0;
@@ -20378,6 +20522,7 @@ ${errMsg}`);
           const badge = rar === "langka" ? '<span class="lg2-badge langka">Langka</span>' : rar === "prestasi" ? '<span class="lg2-badge prestasi">Prestasi</span>' : "";
           const dot = fresh.includes(it.id) ? '<span class="lg2-dot" aria-label="baru"></span>' : "";
           const key = thumbKey(it, cat, look.gender);
+          if (!THUMBS.has(key)) { const sv = QBImgCache.get("thumb", key); if (sv && typeof Blob !== "undefined" && sv instanceof Blob) { try { THUMBS.set(key, URL.createObjectURL(sv)); } catch (e) {} } }
           const src = THUMBS.get(key);
           const thumb = it.id.endsWith("_none")
             ? `<i class="fa-solid fa-ban"></i>`
@@ -20649,6 +20794,9 @@ ${errMsg}`);
       }
       // done(url): gambar diubah ke PNG di belakang layar (toBlob) agar layar HP tidak tersendat
       function renderThumb(job, done) {
+        // sudah pernah dibuat di perangkat ini: langsung pakai
+        const saved = QBImgCache.get("thumb", job.key);
+        if (saved && typeof Blob !== "undefined" && saved instanceof Blob && window.URL && URL.createObjectURL) { done(URL.createObjectURL(saved)); return; }
         const S = 192;
         if (!thumbR) {
           thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -20685,7 +20833,7 @@ ${errMsg}`);
         thumbScene.remove(av);
         AvatarFactory.disposeAvatar(av);
         if (cv.toBlob && window.URL && URL.createObjectURL) {
-          cv.toBlob(b => { try { done(b ? URL.createObjectURL(b) : ""); } catch (e) { done(""); } }, "image/png");
+          cv.toBlob(b => { try { if (b) QBImgCache.put("thumb", job.key, b); done(b ? URL.createObjectURL(b) : ""); } catch (e) { done(""); } }, "image/png");
         } else done(cv.toDataURL("image/png"));
       }
 
