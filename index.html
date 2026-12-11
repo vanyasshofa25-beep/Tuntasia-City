@@ -994,6 +994,75 @@
       #sessionContentArea { padding-top: .5rem !important; padding-bottom: .5rem !important; -webkit-overflow-scrolling: touch; }
     }
 
+    /* ===== Kenyamanan belajar (tahap 1) ===== */
+    /* Kepala jendela belajar menjadi ringkas saat materi digulir / saat mengerjakan soal di layar pendek */
+    #sessionModalShell.qb-compact { padding-top: .7rem; padding-bottom: .7rem; }
+    #sessionModalShell.qb-compact #sessionAccentBar, #sessionModalShell.qb-compact #sessionAcademyName,
+    #sessionModalShell.qb-compact #sessionBuildingIcon, #sessionModalShell.qb-compact .qb-sess-meta { display: none !important; }
+    #sessionModalShell.qb-compact #sessionHeaderRow { flex-wrap: nowrap !important; align-items: center; padding-bottom: .45rem !important; gap: .5rem; }
+    #sessionModalShell.qb-compact #sessionHeaderRow > .qb-sess-title { flex: 1 1 0; min-width: 0; }
+    #sessionModalShell.qb-compact #sessionHeaderRow > .qb-sess-title > div { min-width: 0; }
+    #sessionModalShell.qb-compact #sessionHeaderRow > .qb-read-tools { order: 0 !important; width: auto !important; gap: .3rem; }
+    #sessionModalShell.qb-compact .qb-tool-btn { min-width: 2rem; height: 2rem; padding: 0 .4rem; }
+    #sessionModalShell.qb-compact .qb-tool-btn > span:not(.qb-tr-cur) { display: none !important; }
+    #sessionModalShell.qb-compact #sessionBuildingTitle { font-size: 1rem !important; margin-top: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #sessionModalShell.qb-compact #sessionTabsRow { padding-top: .4rem !important; padding-bottom: .4rem !important; gap: .4rem; }
+    #sessionModalShell.qb-compact .qb-tab { padding: .4rem .45rem !important; font-size: 11px !important; border-radius: .75rem; }
+    #sessionModalShell.qb-compact .qb-tab > i { display: none; }
+    /* Layar lebar (laptop/smartboard): jendela belajar lebih lega */
+    @media (min-width: 1200px) { #sessionModalShell { max-width: 54rem; } }
+    /* Huruf materi & soal lebih besar; tulisan Arab lebih lega (A−/A+ tetap berlaku) */
+    #sessionMateriBody { font-size: 15px; line-height: 1.75; }
+    @media (min-width: 768px) { #sessionMateriBody { font-size: 16px; } }
+    #sessionMateriBody .qb-materi-title { font-size: 1.1rem; }
+    #sessionMateriBody .qb-materi-sub { font-size: .85rem; }
+    #sessionMateriBody .qb-materi-example-label { font-size: .7rem; }
+    #sessionMateriBody .arabic-inline, #quizQuestionCardWrap .arabic-inline, #quizFeedbackBox .arabic-inline, #resultReview .arabic-inline { font-size: 1.45em !important; line-height: 2 !important; }
+    #sessionContent_quiz #quizQuestionText { font-size: 16px; line-height: 1.6; }
+    #sessionContent_quiz .qb-opt { font-size: 15px; }
+    #sessionContent_quiz #quizFeedbackTitle { font-size: 15px; }
+    #sessionContent_quiz #quizFeedbackExplanation { font-size: 14px; line-height: 1.65; }
+    /* HP miring: soal (kiri) tetap terlihat di samping pilihan jawaban (kanan); pembahasan muncul di bawah soal */
+    @media (max-height: 520px) and (orientation: landscape) {
+      #sessionContent_quiz:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); column-gap: .75rem; row-gap: .5rem; align-items: start; }
+      #sessionContent_quiz:not(.hidden) > * { margin-top: 0 !important; margin-bottom: 0 !important; grid-column: 1 / -1; }
+      #sessionContent_quiz #quizQuestionCardWrap { display: contents; }
+      #sessionContent_quiz #quizQuestionText { grid-column: 1; grid-row: 2; margin: 0; padding: .65rem .8rem; border-radius: 1rem; background: linear-gradient(180deg, rgba(255,247,225,.07), rgba(11,19,36,.86)); border: 1px solid rgba(213,169,79,.3); font-size: 15px; }
+      #sessionContent_quiz #quizArabicSnippet { grid-column: 1; grid-row: 3; margin: 0; padding: .5rem .7rem; }
+      #sessionContent_quiz #quizFeedbackBox { grid-column: 1; grid-row: 4; padding: .7rem .8rem; }
+      #sessionContent_quiz #quizOptionsContainer { grid-column: 2; grid-row: 2 / span 4; gap: .45rem; position: sticky; top: 0; align-self: start; }
+      #sessionContent_quiz .qb-opt { padding: .55rem .75rem; font-size: 14px; }
+      #sessionContent_quiz .qb-opt .qb-opt-key { width: 1.7rem; height: 1.7rem; }
+    }
+    /* Tinjau Jawaban di layar hasil */
+    .qb-rv { text-align: left; max-width: 42rem; margin-left: auto; margin-right: auto; }
+    .qb-rv-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+    .qb-rv-head b { font-family: Fredoka, system-ui, sans-serif; font-size: 1.1rem; color: #F3E5AB; }
+    .qb-rv-head span { font-size: 12px; color: #D9BE96; font-weight: 700; }
+    .qb-rv-card { border-radius: 1rem; padding: .8rem .9rem; margin-bottom: .55rem; background: rgba(11,19,36,.85); border: 1px solid rgba(45,72,112,1); }
+    .qb-rv-card.bad { border-color: rgba(251,113,133,.5); background: linear-gradient(180deg, rgba(136,19,55,.2), rgba(11,19,36,.88)); }
+    .qb-rv-card.ok { border-color: rgba(110,231,183,.4); }
+    .qb-rv-num { display: inline-flex; align-items: center; gap: .35rem; font-size: 11px; font-weight: 900; padding: .15rem .55rem; border-radius: 999px; margin-bottom: .35rem; }
+    .qb-rv-card.bad .qb-rv-num { background: rgba(190,18,60,.3); color: #fda4af; }
+    .qb-rv-card.ok .qb-rv-num { background: rgba(36,123,105,.3); color: #6ee7b7; }
+    .qb-rv-q { color: #fff; font-weight: 700; font-size: 15px; line-height: 1.6; }
+    .qb-rv-ar { margin: .4rem 0; padding: .4rem .7rem; border-radius: .8rem; background: rgba(16,29,56,.9); border: 1px solid rgba(213,169,79,.3); font-family: 'Scheherazade New', 'Amiri', serif; font-size: 1.5rem; line-height: 2; color: #D5A94F; text-align: center; }
+    .qb-rv-ans { display: flex; gap: .5rem; align-items: baseline; font-size: 14px; line-height: 1.55; margin-top: .35rem; }
+    .qb-rv-ans > i { flex: 0 0 auto; width: 1.1rem; text-align: center; }
+    .qb-rv-ans.you { color: #fda4af; } .qb-rv-ans.key { color: #6ee7b7; }
+    .qb-rv-ans small { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
+    .qb-rv-exp { margin-top: .5rem; padding: .55rem .7rem; border-radius: .8rem; background: rgba(16,29,56,.9); border: 1px solid #203858; color: #EDE3D0; font-size: 14px; line-height: 1.65; }
+    .qb-rv-exp b { color: #F5C542; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: .1rem; }
+    .qb-rv details { margin-top: .25rem; }
+    .qb-rv summary { cursor: pointer; font-size: 13px; font-weight: 800; color: #7dd3fc; padding: .45rem .1rem; list-style: none; }
+    .qb-rv summary::-webkit-details-marker { display: none; }
+    .qb-rv-all-ok { padding: .75rem .9rem; border-radius: 1rem; background: rgba(36,123,105,.22); border: 1px solid rgba(110,231,183,.5); color: #6ee7b7; font-weight: 800; font-size: 14px; }
+    .qb-rv-read { margin-top: .5rem; display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .95rem; border-radius: .9rem; background: #203858; color: #F3E5AB; font-weight: 800; font-size: 13px; border: 1px solid rgba(213,169,79,.4); }
+    .qb-rv-read:hover { background: #2c4c78; color: #fff; }
+    /* Notifikasi saat jendela belajar terbuka: di bawah, satu per satu (tidak menutupi judul & tombol tutup) */
+    body.qb-learning #qbNotices { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); width: min(340px, calc(100vw - 24px)); }
+    body.qb-learning #sessionContent_result { padding-bottom: 5.5rem; }
+
     /* ===== Mini-game Lari Kilat ===== */
     .lk-root { position: fixed; inset: 0; z-index: 70; background: #0b1324; touch-action: none; -webkit-user-select: none; user-select: none; }
     .lk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -3332,7 +3401,7 @@
             <i class="fa-solid fa-book-open"></i>
           </div>
           <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="qb-sess-meta flex flex-wrap items-center gap-2">
               <span id="sessionChapterBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#247B69]/25 text-[#6ee7b7] border border-[#247B69]/40 uppercase">BAB 1</span>
               <span id="sessionPlayerChip" class="qb-chip hidden"><i class="fa-solid fa-user-graduate"></i><span id="sessionPlayerChipText">Santri</span></span>
               <span id="sessionStars" class="hidden"></span>
@@ -3353,7 +3422,7 @@
       </div>
 
       <!-- Learning Mode Switcher -->
-      <div class="flex gap-2 py-3 border-b border-[#D5A94F]/20">
+      <div id="sessionTabsRow" class="flex gap-2 py-3 border-b border-[#D5A94F]/20">
         <button id="sessionTabBtn_materi" type="button" onclick="GameApp.switchSessionTab('materi')" class="qb-tab is-active">
           <i class="fa-solid fa-book-open"></i> <span id="sessionTabMateriLabel">Materi Tajwid</span>
         </button>
@@ -3468,6 +3537,8 @@
             <div class="qb-stat"><b id="resultXp" class="text-[#c4b5fd]">+0</b><span>XP</span></div>
             <div class="qb-stat"><b id="resultRewardCoin" class="text-[#F5C542]">+0</b><span>Koin Emas</span></div>
           </div>
+
+          <div id="resultReview" class="qb-rv hidden" aria-label="Tinjau jawaban"></div>
 
           <div id="sessionResultActionsPractice" class="hidden flex flex-wrap items-center justify-center gap-2.5 pt-3 border-t border-[#203858]">
             <button id="btnRetryPractice" type="button" onclick="GameApp.switchSessionTab('practice')" class="btn-3d btn-3d-navy px-4 sm:px-5 py-2.5 rounded-xl font-display font-bold text-xs flex items-center gap-2 shadow">
@@ -4275,6 +4346,24 @@
         if (!el || el._gone) return; el._gone = true; clearTimeout(el._t);
         el.classList.add("out"); setTimeout(() => { try { el.remove(); } catch (e) {} }, 230);
       }
+      // Saat murid membaca materi / mengerjakan soal, notifikasi perayaan (info/ok) ditahan dulu;
+      // di layar hasil ditampilkan satu per satu di bawah agar tidak menutupi judul & tombol tutup.
+      let policy = { hold: () => false, learning: () => false };
+      const held = [];
+      function setPolicy(p) { policy = Object.assign(policy, p || {}); }
+      function visibleCount(except) {
+        const b = document.getElementById("qbNotices");
+        if (!b) return 0;
+        return Array.from(b.children).filter(x => x !== except && !x._gone && !x.classList.contains("hidden")).length;
+      }
+      function isHeld() { try { return !!policy.hold(); } catch (e) { return false; } }
+      function isLearning() { try { return !!policy.learning(); } catch (e) { return false; } }
+      // true bila notifikasi berikutnya sebaiknya menunggu
+      function busy(except) { return isHeld() || (isLearning() && visibleCount(except) >= 1); }
+      function release() {
+        if (!held.length || busy()) return;
+        show(Object.assign({}, held.shift(), { _released: true }));
+      }
       // show("teks") atau show({ title, body, html, kind, icon, ms, action: { label, fn } })
       function show(arg) {
         const o = typeof arg === "string" ? { text: arg } : (arg || {});
@@ -4290,6 +4379,10 @@
         }
         const plain = (o.html ? String(o.html).replace(/<[^>]+>/g, " ") : (title || "") + " " + (body || "")).trim();
         const kind = o.kind || kindOf(plain);
+        if ((kind === "info" || kind === "ok") && (held.length && !o._released || busy())) {
+          held.push(Object.assign({}, o, { title, body, kind, text: undefined }));
+          return null;
+        }
         const el = document.createElement("div");
         el.className = "qb-nt " + kind;
         const txt = o.html != null ? String(o.html) : `<b>${esc(title)}</b>${body ? `<span>${esc(body)}</span>` : ""}`;
@@ -4302,14 +4395,15 @@
         });
         b.appendChild(el);
         const items = Array.from(b.querySelectorAll(".qb-nt")).filter(x => !x._gone);
-        const MAX = (window.innerWidth || 800) < 600 ? 2 : 3;
+        const MAX = isLearning() ? 1 : (window.innerWidth || 800) < 600 ? 2 : 3;
         if (items.length > MAX) items.slice(0, items.length - MAX).forEach(hide);
         const ms = o.ms || Math.min(7000, 2600 + plain.length * 40);
         el._t = setTimeout(() => hide(el), ms);
         return el;
       }
       function clear() { const b = document.getElementById("qbNotices"); if (b) Array.from(b.querySelectorAll(".qb-nt")).forEach(hide); }
-      return { show, clear, hide, box };
+      setInterval(release, 400);
+      return { show, clear, hide, box, setPolicy, busy, heldCount: () => held.length };
     })();
     if (typeof window !== "undefined") {
       window.QBNotice = QBNotice;
@@ -24552,6 +24646,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         }
         const btnCoopResult = document.getElementById("btnCoopTurnResult");
         if (btnCoopResult) btnCoopResult.classList.toggle("hidden", !r.isCoop);
+        try { renderResultReview(quizSession && quizSession.snapshots); } catch (e) { console.warn("Tinjau jawaban", e); }
         // Bintang gedung (hanya Ujian Tantangan)
         const starsEl = document.getElementById("resultStars");
         if (starsEl) {
@@ -24567,6 +24662,34 @@ Silakan berikan perangkat kepada ${p.name}.`);
             starsEl.classList.add("hidden");
           }
         }
+      }
+
+      // Tinjau Jawaban: soal yang belum tepat lengkap dengan jawaban murid, kunci, dan pembahasan
+      function renderResultReview(snaps) {
+        const box = document.getElementById("resultReview");
+        if (!box) return;
+        const list = Array.isArray(snaps) ? snaps : [];
+        if (!list.length) { box.innerHTML = ""; box.classList.add("hidden"); return; }
+        const U = QBUtil;
+        const txt = v => U.formatInline(String(v == null ? "" : v));
+        const card = (sn, ok) => `
+          <div class="qb-rv-card ${ok ? "ok" : "bad"}">
+            <span class="qb-rv-num"><i class="fa-solid ${ok ? "fa-circle-check" : "fa-circle-xmark"}"></i> Soal ${U.escapeHtml(sn.num)} • ${ok ? "Tepat" : (sn.studentKey === "-" ? "Tidak dijawab" : "Belum tepat")}</span>
+            <div class="qb-rv-q">${txt(sn.q)}</div>
+            ${sn.arabic ? `<div class="qb-rv-ar" dir="rtl" lang="ar">${U.escapeHtml(sn.arabic)}</div>` : ""}
+            ${ok ? "" : `<div class="qb-rv-ans you"><i class="fa-solid fa-xmark"></i><div><small>Jawabanmu</small>${sn.studentKey && sn.studentKey !== "-" ? `<b>${U.escapeHtml(sn.studentKey)}.</b> ` : ""}${txt(sn.studentText)}</div></div>`}
+            <div class="qb-rv-ans key"><i class="fa-solid fa-check"></i><div><small>Jawaban benar</small><b>${U.escapeHtml(sn.correctKey)}.</b> ${txt(sn.correctText)}</div></div>
+            ${sn.exp ? `<div class="qb-rv-exp"><b><i class="fa-solid fa-lightbulb"></i> Pembahasan</b>${txt(sn.exp)}</div>` : ""}
+          </div>`;
+        const wrong = list.filter(sn => !sn.isCorrect);
+        const right = list.filter(sn => sn.isCorrect);
+        let html = `<div class="qb-rv-head"><b><i class="fa-solid fa-magnifying-glass"></i> Tinjau Jawaban</b><span>${wrong.length ? `${wrong.length} soal perlu dipelajari lagi` : "Semua tepat"}</span></div>`;
+        if (wrong.length) html += wrong.map(sn => card(sn, false)).join("");
+        else html += `<div class="qb-rv-all-ok"><i class="fa-solid fa-star"></i> MasyaAllah, semua jawabanmu tepat!</div>`;
+        if (right.length) html += `<details><summary><i class="fa-solid fa-chevron-down"></i> Lihat ${right.length} soal yang sudah tepat</summary>${right.map(sn => card(sn, true)).join("")}</details>`;
+        if (wrong.length) html += `<button type="button" class="qb-rv-read" onclick="GameApp.switchSessionTab('materi')"><i class="fa-solid fa-book-open-reader"></i> Baca lagi materinya</button>`;
+        box.innerHTML = html;
+        box.classList.remove("hidden");
       }
 
       function continueToChallenge() {
@@ -32538,8 +32661,12 @@ module.exports = QRCode;
         if (!showing) next();
       }
       function next() {
-        const it = queue.shift();
         const el = ensurePop();
+        // sedang belajar / ada notifikasi lain: lencana menunggu giliran (tidak menutupi jendela belajar)
+        if (queue.length && QBNotice.busy && (el.classList.add("hidden"), QBNotice.busy(el))) {
+          showing = true; clearTimeout(el._t); el._t = setTimeout(next, 700); return;
+        }
+        const it = queue.shift();
         if (!it) { showing = false; el.classList.add("hidden"); return; }
         showing = true;
         let html;
@@ -37128,8 +37255,45 @@ module.exports = QRCode;
     };
     if (typeof window !== "undefined") window.QBv6 = QBv6;
 
+    /* Kenyamanan belajar: kepala jendela belajar ringkas saat digulir / mengerjakan soal di layar pendek,
+       dan aturan notifikasi selama belajar (lihat QBNotice.setPolicy). */
+    const QBStudyUI = (() => {
+      let shell = null, area = null, modal = null, compact = false;
+      const shown = el => !!el && !el.classList.contains("hidden");
+      function wantCompact() {
+        if (!area) return false;
+        if (shown(document.getElementById("sessionContent_quiz")) && (window.innerHeight || 800) <= 900) return true;
+        if (compact) return area.scrollTop > 4;
+        // hanya bila materi cukup panjang; kalau tidak, header yang mengecil membuat isi muat lalu kembali membesar (berkedip)
+        return area.scrollTop > 48 && (area.scrollHeight - area.clientHeight) > 260;
+      }
+      function update() {
+        if (!shell) return;
+        const c = shown(modal) && wantCompact();
+        if (c !== compact) { compact = c; shell.classList.toggle("qb-compact", c); }
+        document.body.classList.toggle("qb-learning", shown(modal));
+      }
+      function init() {
+        shell = document.getElementById("sessionModalShell");
+        area = document.getElementById("sessionContentArea");
+        modal = document.getElementById("modalBuildingSession");
+        if (area) area.addEventListener("scroll", update, { passive: true });
+        try {
+          QBNotice.setPolicy({
+            learning: () => shown(modal),
+            // ditahan selama membaca materi / mengerjakan soal; dilepas di layar hasil atau setelah keluar
+            hold: () => shown(modal) && !shown(document.getElementById("sessionContent_result"))
+          });
+        } catch (e) {}
+        setInterval(update, 300);
+      }
+      return { init, update };
+    })();
+    if (typeof window !== "undefined") window.QBStudyUI = QBStudyUI;
+
     // Initialize application on DOM ready (v5: pulihkan dari IndexedDB bila perlu, lalu GameApp, lalu platform)
     window.addEventListener("DOMContentLoaded", async () => {
+      try { QBStudyUI.init(); } catch (e) { console.warn("QBStudyUI.init", e); }
       let pre = { checked: false, restored: false };
       try { pre = await PlatformBoot.preInit(); } catch (e) { console.warn("PlatformBoot.preInit", e); }
       GameApp.init();
