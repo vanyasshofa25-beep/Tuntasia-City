@@ -9754,7 +9754,7 @@ ${errMsg}`);
             fringe.rotation.z = Math.PI / 2; fringe.position.x = sd * 1.04;
             g.add(end, band, fringe);
           });
-          tg.add(g);
+          g.userData.backGear = true; tg.add(g);
           frontStraps();
         } else if (it.bagStyle === "guitar") {
           const g = new THREE.Group();
@@ -9782,7 +9782,7 @@ ${errMsg}`);
             str.position.set(x, 0.5, -0.17);
             g.add(str);
           });
-          tg.add(g);
+          g.userData.backGear = true; tg.add(g);
           diagStrap(0x1F2937);
         } else if (it.bagStyle === "tube") {
           const g = new THREE.Group();
@@ -9792,7 +9792,7 @@ ${errMsg}`);
           tube.castShadow = true;
           g.add(tube);
           [-1.18, 1.18].forEach(y => { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.24, 16), M(it.trim !== undefined ? it.trim : 0xE5E7EB, 0.4)); cap.position.y = y; g.add(cap); });
-          tg.add(g);
+          g.userData.backGear = true; tg.add(g);
           diagStrap(0x1F2937);
         }
       }
@@ -10074,6 +10074,7 @@ ${errMsg}`);
             capeInner.position.set(0, -1.85, 0.07);
             capeGroup.add(capeOuter, capeInner);
             capeGroup.rotation.x = 0.12;
+            capeGroup.userData.backGear = true;
             torsoGroup.add(capeGroup);
           } else if (garmentStyle === "jacket") {
             const hem = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.1, 1.34), trimMat);
@@ -10299,6 +10300,7 @@ ${errMsg}`);
         // Back / Side Gear: Tas / Ransel / Selempang / Tabung
         if (itemTas && itemTas.bagStyle === "backpack") {
           const bagGroup = new THREE.Group();
+          bagGroup.userData.backGear = true;
           bagGroup.position.set(0, 0.1, -0.88);
           const bagBody = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.85, 0.68), new THREE.MeshStandardMaterial({ color: itemTas.color || 0x2563EB, roughness: 0.6 }));
           bagBody.castShadow = true;
@@ -10317,6 +10319,7 @@ ${errMsg}`);
           torsoGroup.add(bagGroup);
         } else if (equipped.tas === "bag_ransel") {
           const bagGroup = new THREE.Group();
+          bagGroup.userData.backGear = true;
           bagGroup.position.set(0, 0.1, -0.88);
           const bagBody = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.85, 0.68), new THREE.MeshStandardMaterial({ color: 0x155E63, roughness: 0.6 }));
           const bagFlap = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.55, 0.72), goldMat);
@@ -10887,6 +10890,8 @@ ${errMsg}`);
           topY: measureTopY(group),
           skirtStand: skirtSitSpec ? skirtSitSpec.stand : null,
           skirtSit: skirtSitSpec ? skirtSitSpec.sit : null,
+          longSkirt: !!skirtSitSpec,
+          backGear: (() => { const a = []; torsoGroup.traverse(o => { if (o.userData && o.userData.backGear) a.push(o); }); return a; })(),
           sitSkirtOn: false
         };
         // Ditambahkan setelah topY diukur agar papan nama tidak ikut naik
@@ -10922,11 +10927,13 @@ ${errMsg}`);
       }
 
       // Tukar rok berdiri (menjuntai lurus) <-> rok duduk (menutupi paha)
+      // Tas punggung & jubah/cape disimpan dulu saat duduk agar tidak menembus sandaran
       function setSitSkirt(u, on) {
-        if (!u || !u.skirtSit || u.sitSkirtOn === on) return;
+        if (!u || u.sitSkirtOn === on) return;
         u.sitSkirtOn = on;
-        u.skirtStand.forEach(m => { m.visible = !on; });
-        u.skirtSit.forEach(m => { m.visible = on; });
+        (u.skirtStand || []).forEach(m => { m.visible = !on; });
+        (u.skirtSit || []).forEach(m => { m.visible = on; });
+        (u.backGear || []).forEach(m => { m.visible = !on; });
       }
 
       function updateWalkAnimation(avatarGroup, isMoving, cycleTime, airborne, wave) {
@@ -10939,11 +10946,13 @@ ${errMsg}`);
         let la = 0, ra = 0, laz = -0.06, raz = 0.06, ll = 0, rl = 0, bob = 0, twist = 0, headZ = 0, headY = 0, capeX = 0.12;
 
         if (airborne) {
-          la = -0.55; ra = -0.55; laz = -0.42; raz = 0.42; ll = 0.32; rl = -0.18; bob = 0.05; capeX = 0.45;
+          la = -0.55; ra = -0.55; laz = -0.42; raz = 0.42; ll = u.longSkirt ? 0.14 : 0.32; rl = u.longSkirt ? -0.1 : -0.18; bob = 0.05; capeX = 0.45;
         } else if (isMoving) {
           const speed = 9.5;
           const s = Math.sin(cycleTime * speed);
-          la = s * 0.7; ra = -s * 0.7; ll = -s * 0.76; rl = s * 0.76;
+          // rok/gamis panjang: langkah lebih kecil agar kaki tetap di dalam rok
+          const stride = u.longSkirt ? 0.3 : 0.76;
+          la = s * 0.7; ra = -s * 0.7; ll = -s * stride; rl = s * stride;
           bob = Math.abs(s) * 0.13;
           twist = s * 0.06;
           headZ = Math.sin(cycleTime * speed * 0.5) * 0.03;
@@ -10970,7 +10979,7 @@ ${errMsg}`);
         if (u.leftLeg) approach(u.leftLeg.rotation, "x", ll, k);
         if (u.rightLeg) approach(u.rightLeg.rotation, "x", rl, k);
         // lutut: menekuk saat kaki terayun ke belakang & saat melompat, lurus saat diam
-        const kneeOf = (legRot) => airborne ? 0.55 : isMoving ? Math.max(0, legRot) * 1.1 + 0.08 : 0;
+        const kneeOf = (legRot) => airborne ? (u.longSkirt ? 0.2 : 0.55) : isMoving ? Math.max(0, legRot) * (u.longSkirt ? 0.6 : 1.1) + 0.08 : 0;
         kneeTo(u.leftLeg, kneeOf(ll), k);
         kneeTo(u.rightLeg, kneeOf(rl), k);
         if (u.torso) {
@@ -11016,8 +11025,8 @@ ${errMsg}`);
         if (u.leftLeg) approach(u.leftLeg.rotation, "x", -1.5, k);
         if (u.rightLeg) approach(u.rightLeg.rotation, "x", -1.5, k);
         // lutut menekuk: betis turun ke bawah, sedikit maju agar santai
-        kneeTo(u.leftLeg, 1.38, k);
-        kneeTo(u.rightLeg, 1.38, k);
+        kneeTo(u.leftLeg, 1.3, k);
+        kneeTo(u.rightLeg, 1.3, k);
         if (u.torso) { u.torso.position.y = u.baseTorsoY + Math.sin(t * 2.4) * 0.03; approach(u.torso.rotation, "y", 0, k); }
         if (u.head) {
           u.head.position.y = (u.baseHeadY || 4.45);
@@ -12635,7 +12644,7 @@ ${errMsg}`);
           const b = l2w(f, 0, -1.6);
           registerOBoxCollider(h.name, b[0], b[1], 12.4, 2.6, f.yaw);
           [[-6, 2.2], [6, 2.2]].forEach(([x, z]) => { const q = l2w(f, x, z); registerCircleCollider(h.name + " tiang", q[0], q[1], 0.4); });
-          [-2.8, 0, 2.8].forEach(lx => addSeat(f, lx, -1.0, 2.45, "halte", h.id));
+          [-2.8, 0, 2.8].forEach(lx => addSeat(f, lx, -1.0, 2.45, "halte", h.id, 0.65));
         });
       }
 
@@ -12669,7 +12678,7 @@ ${errMsg}`);
           B.addL(f, new THREE.BoxGeometry(7, 2.0, 0.35), benchWood, 0, 2.9, -1.0);
           [-3, 3].forEach(x => B.addL(f, new THREE.BoxGeometry(0.4, 1.6, 2.0), poleMat, x, 0.8, 0));
           registerOBoxCollider("Bangku Taman", f.x, f.z, 7, 2.4, f.yaw);
-          [-1.7, 1.7].forEach(lx => addSeat(f, lx, -0.1, 1.95, "bench"));
+          [-1.7, 1.7].forEach(lx => addSeat(f, lx, -0.1, 1.95, "bench", null, 1.2));
         });
         // dua kolam pantul di depan masjid
         const stone = new THREE.MeshStandardMaterial({ color: 0xEDE3D0, roughness: 0.6 });
@@ -13145,7 +13154,7 @@ ${errMsg}`);
           B.addL(f, new THREE.BoxGeometry(9, 0.5, 2), bench, 0, 1.8, 0, 0, true);
           B.addL(f, new THREE.BoxGeometry(9, 1.8, 0.3), bench, 0, 2.9, -0.9);
           registerOBoxCollider("Bangku Terminal", f.x, f.z, 9, 2.2, f.yaw);
-          [-2.6, 0, 2.6].forEach(lx => addSeat(f, lx, -0.1, 2.05, "bench"));
+          [-2.6, 0, 2.6].forEach(lx => addSeat(f, lx, -0.1, 2.05, "bench", null, 1.1));
         });
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.6), new THREE.MeshBasicMaterial({ map: makeTextPlaque("🚌 TERMINAL BUS", { bg: "#1D4ED8", fg: "#FFFFFF", border: "#FACC15" }), side: THREE.DoubleSide }));
         sign.position.set(cx, 13, T.z0 + 0.5); sign.rotation.y = Math.PI; scene.add(sign);
@@ -13233,7 +13242,7 @@ ${errMsg}`);
           B.addL(f, new THREE.BoxGeometry(7, 2.0, 0.35), wood, 0, 2.9, -1.0);
           [-3, 3].forEach(lx => B.addL(f, new THREE.BoxGeometry(0.4, 1.6, 2.0), poleMat, lx, 0.8, 0));
           registerOBoxCollider("Bangku Taman", f.x, f.z, 7, 2.4, f.yaw);
-          [-1.7, 1.7].forEach(lx => addSeat(f, lx, -0.1, 1.95, "bench"));
+          [-1.7, 1.7].forEach(lx => addSeat(f, lx, -0.1, 1.95, "bench", null, 1.2));
         };
         [150, 158].forEach(z => { bench(-19, z, Math.PI / 2); bench(19, z, -Math.PI / 2); });
         bench(178, 30, -Math.PI / 2); bench(178, 56, -Math.PI / 2); bench(146, 64, Math.PI / 2); bench(178, 106, -Math.PI / 2);
@@ -15374,8 +15383,11 @@ ${errMsg}`);
       // TEMPAT DUDUK (bangku halte & bangku taman): pemain bisa duduk, berdiri lagi saat bergerak/lompat
       // =======================================================================
       const seatSpots = []; // { x, z, yaw, y, standX, standZ, kind, halteId, by }
-      function addSeat(f, lx, lz, seatTop, kind, halteId) {
-        const p = l2w(f, lx, lz), st = l2w(f, lx, lz + 3.4);
+      // front = jarak titik duduk ke tepi depan dudukan. Pemain digeser ke depan agar lutut
+      // melewati tepi dudukan (betis tidak menembus kursi) dan punggung tidak menembus sandaran.
+      function addSeat(f, lx, lz, seatTop, kind, halteId, front) {
+        const fwd = Math.max(0, (front === undefined ? 1.1 : front) - 0.7);
+        const p = l2w(f, lx, lz + fwd), st = l2w(f, lx, lz + 3.4);
         seatSpots.push({ x: p[0], z: p[1], yaw: f.yaw, y: seatTop - 1.75, standX: st[0], standZ: st[1], kind, halteId: halteId || null, by: null });
       }
       // pindah cepat ke halte (semua pemain ikut, menghadap pusat kota)
@@ -17330,7 +17342,7 @@ ${errMsg}`);
             if (slot.seats && !slot.seatsAdded) {
               slot.seatsAdded = true;
               const f = { x: slot.x, z: slot.z, yaw: slot.rotationY };
-              slot.seats.forEach(st => addSeat(f, st.lx * sc, st.lz * sc, st.top * sc, "bench"));
+              slot.seats.forEach(st => addSeat(f, st.lx * sc, st.lz * sc, st.top * sc, "bench", null, (st.front === undefined ? 0.35 : st.front) * sc));
             }
           } else if (colType === "box") {
             const aabb = calculateRotatedAABB(slot.localWidth || 3.8, slot.localDepth || 3.8, slot.rotationY, slot.scale);
