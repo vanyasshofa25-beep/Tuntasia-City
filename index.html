@@ -378,6 +378,12 @@
     .qb-opt.is-wrong { background: linear-gradient(135deg, rgba(190,18,60,.45), rgba(16,29,56,.9)); border-color: #fb7185; color: #ffe4e6; }
     .qb-opt.is-wrong .qb-opt-key { background: #be123c; color: #fff; border-color: #fb7185; }
     .qb-opt.is-dim { opacity: .45; }
+    .qb-opt.is-gone { opacity: .22; filter: grayscale(1); text-decoration: line-through; box-shadow: none; pointer-events: none; }
+    .qb-5050 { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border-radius: 999px; font-size: 12px; font-weight: 900; background: linear-gradient(180deg, #8b5cf6, #6d28d9); color: #fff; border: 1px solid #c4b5fd; min-height: 32px; box-shadow: 0 2px 0 #4c1d95; white-space: nowrap; }
+    .qb-5050 span { font-weight: 800; font-size: 11px; color: #F5C542; display: inline-flex; align-items: center; gap: .2rem; }
+    .qb-5050:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+    .qb-5050.used { background: #203858; border-color: #2d4870; }
+    .qb-5050.used span { color: #94a3b8; }
     .qb-feedback { border-radius: 1.1rem; padding: 1rem 1.1rem; animation: qbFadeUp .3s ease both; }
     .qb-feedback.ok { background: rgba(36,123,105,.3); border: 1px solid rgba(110,231,183,.55); color: #6ee7b7; }
     .qb-feedback.bad { background: rgba(136,19,55,.35); border: 1px solid rgba(251,113,133,.55); color: #fda4af; }
@@ -1140,6 +1146,24 @@
     .qb-hf-empty i { display: block; font-size: 1.8rem; color: #D5A94F; margin-bottom: .4rem; }
     .qb-hf-open { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .95rem; border-radius: .9rem; background: #203858; color: #F3E5AB; font-weight: 800; font-size: 13px; border: 1px solid rgba(213,169,79,.4); }
 
+    #qbRest { position: fixed; inset: 0; z-index: 130; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(6,12,26,.82); backdrop-filter: blur(6px); }
+    #qbRest.hidden { display: none; }
+    .qb-rest-card { width: min(26rem, 100%); text-align: center; padding: 1.4rem 1.3rem 1.2rem; border-radius: 1.5rem; background: linear-gradient(180deg, #123f3a, #0f1b33); border: 1px solid rgba(110,231,183,.45); color: #EDE3D0; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+    .qb-rest-card h3 { font-family: Fredoka, system-ui, sans-serif; font-size: 1.35rem; font-weight: 700; color: #fff; margin: .6rem 0 .35rem; }
+    .qb-rest-card p { font-size: 15px; line-height: 1.65; margin: 0 0 1rem; }
+    .qb-rest-card p b { color: #6ee7b7; }
+    .qb-rest-ring { position: relative; width: 112px; height: 112px; margin: 0 auto; }
+    .qb-rest-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .qb-rest-ring circle { fill: none; stroke-width: 9; }
+    .qb-rest-ring .bg { stroke: rgba(110,231,183,.15); }
+    .qb-rest-ring .fg { stroke: #6ee7b7; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+    .qb-rest-ring span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Fredoka, system-ui, sans-serif; font-size: 2.1rem; font-weight: 700; color: #fff; }
+    .qb-rest-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+    .qb-rest-actions button { min-height: 46px; padding: .6rem 1rem; border-radius: 1rem; font-weight: 900; font-size: 14px; }
+    .qb-rest-later { background: #203858; color: #D9BE96; border: 1px solid #2d4870; }
+    .qb-rest-done { background: linear-gradient(180deg, #6ee7b7, #2fbf8f); color: #062a22; border: 1px solid #bbf7d0; flex: 1 1 12rem; }
+    .qb-rest-done:disabled { background: #1e3a36; color: #6ee7b7; border-color: rgba(110,231,183,.3); }
+    @media (prefers-reduced-motion: reduce) { .qb-rest-ring .fg { transition: none; } }
     /* ===== Mini-game Lari Kilat ===== */
     .lk-root { position: fixed; inset: 0; z-index: 70; background: #0b1324; touch-action: none; -webkit-user-select: none; user-select: none; }
     .lk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -24437,11 +24461,52 @@ Silakan berikan perangkat kepada ${p.name}.`);
         } else if (quizSession.mode === "challenge") {
           updateQuizTimerUi();
         }
+        if (quizSession.mode === "challenge") updateSoloFx();
       }
 
       function updateSoloFx() {
         const box = document.getElementById("quizFxBox");
-        if (box) box.innerHTML = quizSession ? (QuizFX.heartsHtml(quizSession) + QuizFX.comboHtml(quizSession)) : "";
+        if (box) box.innerHTML = quizSession ? (QuizFX.heartsHtml(quizSession) + QuizFX.comboHtml(quizSession) + fiftyHtml()) : "";
+      }
+      // Bantuan 50:50 (Ujian Tantangan): 1x per ujian, bayar koin, sisakan 2 pilihan (kunci + 1 pengecoh)
+      const FIFTY_COST = 20;
+      function fiftyHtml() {
+        const qs = quizSession;
+        if (!qs || qs.mode !== "challenge" || qs.finished) return "";
+        const used = !!qs.used5050;
+        const q = qs.questions[qs.idx];
+        let coins = 0;
+        try { const d = StorageManager.getData(); const pl = d.players.find(x => x.id === qs.playerId) || d.players[qs.playerIdx || 0]; coins = Number(pl && pl.coins) || 0; } catch (e) {}
+        const can = !used && !qs.answered && q && Array.isArray(q.opts) && q.opts.length >= 3 && coins >= FIFTY_COST;
+        const tip = used ? "Bantuan 50:50 sudah dipakai di ujian ini" : (coins < FIFTY_COST ? `Koin belum cukup untuk 50:50 (butuh ${FIFTY_COST} koin)` : `Hapus pilihan yang salah sampai tersisa 2 (${FIFTY_COST} koin, 1 kali per ujian)`);
+        return `<button type="button" id="btnFifty" class="qb-5050${used ? " used" : ""}" ${can ? "" : "disabled"} onclick="GameApp.useFifty()" title="${QBUtil.escapeHtml(tip)}" aria-label="${QBUtil.escapeHtml(tip)}"><b>50:50</b><span>${used ? "terpakai" : `<i class="fa-solid fa-coins"></i>${FIFTY_COST}`}</span></button>`;
+      }
+      function useFifty() {
+        const qs = quizSession;
+        if (!qs || qs.mode !== "challenge" || qs.finished || qs.answered || qs.used5050 || !activeSession) return;
+        const q = qs.questions[qs.idx];
+        if (!q || !Array.isArray(q.opts) || q.opts.length < 3) return;
+        const data = StorageManager.getData();
+        const pl = data.players.find(x => x.id === qs.playerId) || data.players[qs.playerIdx || 0];
+        if (!pl || (Number(pl.coins) || 0) < FIFTY_COST) { updateSoloFx(); return; }
+        pl.coins = (Number(pl.coins) || 0) - FIFTY_COST;
+        StorageManager.setData(data);
+        qs.used5050 = qs.idx + 1;
+        qs.spent5050 = FIFTY_COST;
+        const wrongIdx = q.opts.map((o, i) => i).filter(i => i !== q.ansIdx);
+        const keep = wrongIdx[Math.floor(Math.random() * wrongIdx.length)];
+        const btns = document.querySelectorAll("#quizOptionsContainer button");
+        wrongIdx.filter(i => i !== keep).forEach(i => {
+          const b = btns[i];
+          if (!b) return;
+          b.disabled = true;
+          b.classList.add("is-gone");
+          b.setAttribute("aria-hidden", "true");
+          b.tabIndex = -1;
+        });
+        try { GameAudio.playClick(); } catch (e) {}
+        updateSoloFx();
+        try { updateHudStats(); } catch (e) {}
       }
       function soloAfterAnswer(isCorrect) {
         QuizFX.onAnswer(quizSession, isCorrect);
@@ -24471,6 +24536,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
           originalCorrectKey: q.origAns || "",
           isCorrect: Boolean(isCorrect),
           timedOut: Boolean(timedOut),
+          fifty: !!quizSession.used5050 && quizSession.used5050 === quizSession.idx + 1 && (q === quizSession.questions[quizSession.idx]),
           exp: q.exp || ""
         });
         if (isCorrect) quizSession.correct++;
@@ -24623,6 +24689,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
           }
         }
 
+        if (isChallenge && qs.used5050) rewardStatusNote += ` Bantuan 50:50 dipakai pada soal ${qs.used5050} (−${qs.spent5050 || FIFTY_COST} koin).`;
         const histRecord = {
           id: qs.sessionId,
           sessionId: qs.sessionId,
@@ -24660,6 +24727,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
           round: s.round || ReplayManager.currentRound(pIdx),
           questionIds: qs.questions.map(q => q.srcId || q.id),
           retryWrong: !!qs.retryWrong,
+          used5050: qs.used5050 || 0,
           snapshots: qs.snapshots.slice()
         };
         if (!Array.isArray(data.history)) data.history = [];
@@ -24772,7 +24840,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         const txt = v => U.formatInline(String(v == null ? "" : v));
         const card = (sn, ok) => `
           <div class="qb-rv-card ${ok ? "ok" : "bad"}">
-            <span class="qb-rv-num"><i class="fa-solid ${ok ? "fa-circle-check" : "fa-circle-xmark"}"></i> Soal ${U.escapeHtml(sn.num)} • ${ok ? "Tepat" : (sn.studentKey === "-" ? "Tidak dijawab" : "Belum tepat")}</span>
+            <span class="qb-rv-num"><i class="fa-solid ${ok ? "fa-circle-check" : "fa-circle-xmark"}"></i> Soal ${U.escapeHtml(sn.num)} • ${ok ? "Tepat" : (sn.studentKey === "-" ? "Tidak dijawab" : "Belum tepat")}${sn.fifty ? " • memakai 50:50" : ""}</span>
             <div class="qb-rv-q">${txt(sn.q)}</div>
             ${sn.arabic ? `<div class="qb-rv-ar" dir="rtl" lang="ar">${U.escapeHtml(sn.arabic)}</div>` : ""}
             ${ok ? "" : `<div class="qb-rv-ans you"><i class="fa-solid fa-xmark"></i><div><small>Jawabanmu</small>${sn.studentKey && sn.studentKey !== "-" ? `<b>${U.escapeHtml(sn.studentKey)}.</b> ` : ""}${txt(sn.studentText)}</div></div>`}
@@ -24852,6 +24920,8 @@ Silakan berikan perangkat kepada ${p.name}.`);
         getBuildingDisplayName,
         switchSessionTab,
         retryWrong,
+        useFifty,
+        isExamRunning: () => !!(quizSession && quizSession.mode === "challenge" && !quizSession.finished),
         continueToChallenge,
         answerQuestion,
         nextQuizQuestion,
@@ -37777,6 +37847,87 @@ module.exports = QRCode;
       return { setup, go, answer, toggleTajwid, togglePart, openCards, closeCards, askRemove, countHere, reset, findRanges, cards };
     })();
     if (typeof window !== "undefined") window.QBStudy = QBStudy;
+
+    /* =======================================================================
+       QBRest — pengingat istirahat mata (setiap ±30 menit bermain aktif)
+       - Waktu dihitung hanya saat layar terlihat & ada sentuhan/ketukan dalam 2 menit terakhir.
+       - Tidak muncul saat Ujian Tantangan berjalan (ditunda sampai ujian selesai).
+       - Layar tertutup/aplikasi ditinggal ≥ 5 menit = sudah istirahat (hitungan diulang).
+       ======================================================================= */
+    const QBRest = (() => {
+      const LIMIT = 30 * 60, SNOOZE = 5 * 60, REST_SEC = 20, IDLE_MS = 2 * 60 * 1000, AWAY_MS = 5 * 60 * 1000;
+      const KEY = "tuntasia_rest_v1";
+      let active = 0, lastInput = Date.now(), hiddenAt = 0, open = false, cdTimer = null;
+      try {
+        const v = JSON.parse(localStorage.getItem(KEY) || "null");
+        if (v && Date.now() - (v.at || 0) < AWAY_MS) active = Math.max(0, Math.min(LIMIT, Number(v.active) || 0));
+      } catch (e) {}
+      function persist() { try { localStorage.setItem(KEY, JSON.stringify({ active, at: Date.now() })); } catch (e) {} }
+      function examRunning() { try { return !!(typeof GameApp !== "undefined" && GameApp.isExamRunning && GameApp.isExamRunning()); } catch (e) { return false; } }
+      function tick() {
+        if (open) return;
+        if (document.hidden) { if (!hiddenAt) hiddenAt = Date.now(); return; }
+        if (hiddenAt) { if (Date.now() - hiddenAt >= AWAY_MS) active = 0; hiddenAt = 0; }
+        if (Date.now() - lastInput > IDLE_MS) return;
+        active += 5;
+        if (active % 30 === 0) persist();
+        if (active >= LIMIT && !examRunning()) show();
+      }
+      function el() {
+        let o = document.getElementById("qbRest");
+        if (!o) {
+          o = document.createElement("div");
+          o.id = "qbRest";
+          o.className = "hidden";
+          o.setAttribute("role", "dialog");
+          o.setAttribute("aria-modal", "true");
+          o.setAttribute("aria-labelledby", "qbRestTitle");
+          document.body.appendChild(o);
+        }
+        return o;
+      }
+      function show() {
+        open = true;
+        const o = el();
+        const mins = Math.round(active / 60);
+        o.innerHTML = `<div class="qb-rest-card">
+          <div class="qb-rest-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="qbRestArc"/></svg><span id="qbRestNum">${REST_SEC}</span></div>
+          <h3 id="qbRestTitle">Istirahatkan matamu sebentar</h3>
+          <p>Kamu sudah belajar sekitar <b>${mins} menit</b>. Lihat benda yang jauh (sekitar 6 meter) selama <b>20 detik</b>, lalu kedipkan mata pelan beberapa kali.</p>
+          <div class="qb-rest-actions">
+            <button type="button" class="qb-rest-later" onclick="QBRest.later()">Nanti 5 menit lagi</button>
+            <button type="button" class="qb-rest-done" id="qbRestDone" onclick="QBRest.done()" disabled>Tunggu 20 detik…</button>
+          </div>
+        </div>`;
+        o.classList.remove("hidden");
+        let left = REST_SEC;
+        const arc = document.getElementById("qbRestArc"), num = document.getElementById("qbRestNum"), btn = document.getElementById("qbRestDone");
+        const C = 2 * Math.PI * 52;
+        if (arc) { arc.style.strokeDasharray = String(C); arc.style.strokeDashoffset = "0"; }
+        clearInterval(cdTimer);
+        cdTimer = setInterval(() => {
+          left = Math.max(0, left - 1);
+          if (num) num.textContent = String(left);
+          if (arc) arc.style.strokeDashoffset = String(C * (1 - left / REST_SEC));
+          if (!left) {
+            clearInterval(cdTimer);
+            if (num) num.innerHTML = '<i class="fa-solid fa-check"></i>';
+            if (btn) { btn.disabled = false; btn.textContent = "Mata segar, lanjut belajar"; try { btn.focus({ preventScroll: true }); } catch (e) {} }
+          }
+        }, 1000);
+      }
+      function close() { clearInterval(cdTimer); open = false; el().classList.add("hidden"); lastInput = Date.now(); persist(); }
+      function done() { active = 0; close(); }
+      function later() { active = LIMIT - SNOOZE; close(); }
+      function input() { lastInput = Date.now(); }
+      if (typeof window !== "undefined") {
+        ["pointerdown", "keydown", "touchstart", "wheel"].forEach(ev => window.addEventListener(ev, input, { passive: true, capture: true }));
+        document.addEventListener("visibilitychange", () => { if (document.hidden) { hiddenAt = Date.now(); persist(); } });
+        setInterval(tick, 5000);
+      }
+      return { show, done, later, get active() { return active; }, _set(v) { active = v; } };
+    })();
+    if (typeof window !== "undefined") window.QBRest = QBRest;
 
     const QBStudyUI = (() => {
       let shell = null, area = null, modal = null, compact = false;
