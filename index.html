@@ -11986,7 +11986,7 @@ ${errMsg}`);
         // pengaman: bila Pengatur Warga gagal, warga bawaan tetap dibangun.
         const cm = (typeof window !== "undefined") ? window.CitizenManager : null;
         if (cm && cm.isInited && !cm.isInited()) {
-          setTimeout(() => { if (!npcs3DList.length) { try { buildInteractiveNpcs(); applyQualityToObject(scene); } catch (e) {} } }, 0);
+          setTimeout(() => { if (!npcs3DList.length && !npcBuiltSig) { try { buildInteractiveNpcs({ gradual: true }); } catch (e) {} } }, 2500);
         } else buildInteractiveNpcs();
         try { buildTraffic(); if (IS_SEKOLAH) traffic.vehicles.forEach(v => gradeSekolahColors(v.mesh)); } catch (trafficErr) { console.warn("Lalu lintas notice", trafficErr); }
         buildScatteredTajwidBooks();
@@ -12007,13 +12007,6 @@ ${errMsg}`);
 
         startupDiagnostics.sceneStatus = "BUILT & READY";
 
-        // Initial single render verification
-        try {
-          renderer.render(scene, camera);
-        } catch (firstRenderErr) {
-          console.warn("QURABLOX: Initial render verification notice:", firstRenderErr);
-        }
-
         // 8. Start Loop cleanly (Guaranteed single loop)
         isAnimationRunning = true;
         startupDiagnostics.loopStatus = "RUNNING";
@@ -12021,7 +12014,19 @@ ${errMsg}`);
           cancelAnimationFrame(animationFrameId);
           animationFrameId = null;
         }
-        animate();
+        // Gambar pertama (menyiapkan shader) di giliran tersendiri, lalu putaran dimulai di bingkai berikutnya:
+        // pemuatan dipecah agar layar depan tetap bisa disentuh di HP sederhana
+        const bootRenderer = renderer;
+        setTimeout(() => {
+          if (!isAnimationRunning || renderer !== bootRenderer) return;
+          try {
+            renderer.render(scene, camera);
+          } catch (firstRenderErr) {
+            console.warn("QURABLOX: Initial render verification notice:", firstRenderErr);
+          }
+          if (animationFrameId) cancelAnimationFrame(animationFrameId);
+          animationFrameId = requestAnimationFrame(animate);
+        }, 0);
       }
 
       // --- ENVIRONMENT BUILDERS ---
@@ -15017,10 +15022,26 @@ ${errMsg}`);
         }
       }
 
-      let npcBuiltSig = "";
-      function buildInteractiveNpcs() {
+      let npcBuiltSig = "", npcBuildToken = 0;
+      // opts.gradual: saat game baru dibuka, warga dibangun satu per satu di sela gambar agar layar tetap bisa disentuh
+      function buildInteractiveNpcs(opts) {
+        const token = ++npcBuildToken;
         npcBuiltSig = npcDataSig();
-        NPC_DATA.forEach(n => {
+        if (!opts || !opts.gradual) { NPC_DATA.forEach(n => buildOneNpc(n)); return; }
+        const queue = NPC_DATA.slice();
+        const step = () => {
+          // sebanyak mungkin dalam ±40 ms (HP cepat: sekali jalan; HP sederhana: satu per giliran)
+          const t0 = performance.now();
+          while (token === npcBuildToken && queue.length) {
+            const m = buildOneNpc(queue.shift());
+            try { applyQualityToObject(m); } catch (e) {}
+            if (performance.now() - t0 > 40) break;
+          }
+          if (token === npcBuildToken && queue.length) setTimeout(step, 0);
+        };
+        step();
+      }
+      function buildOneNpc(n) {
           const app = n.appearance || {};
           const isClear = isNpcSpawnPositionClear(n.posX, n.posZ, n.id);
           if (!isClear) {
@@ -15116,7 +15137,7 @@ ${errMsg}`);
 
           // Register NPC Circle Collider scaled to citizen body
           registerCircleCollider("NPC " + n.name, n.posX, n.posZ, 1.1 * vScale);
-        });
+          return npcMesh;
       }
 
       // =======================================================================
@@ -19558,6 +19579,8 @@ ${errMsg}`);
           if (String(worldColliders[i].name || "").indexOf("NPC ") === 0) worldColliders.splice(i, 1);
         }
         currentNearNpc = null;
+        // pembangunan pertama (game baru dibuka): bertahap; selanjutnya langsung
+        if (!npcBuiltSig) { buildInteractiveNpcs({ gradual: true }); return NPC_DATA.length; }
         buildInteractiveNpcs();
         try { applyQualityToObject(scene); } catch (e) {}
         return npcs3DList.length;
@@ -20397,22 +20420,24 @@ ${errMsg}`);
         return Object.assign({}, p.equipped || {}, tryOn);
       }
 
+      let previewKey = "";
       function updatePreviewModel() {
         if (!previewScene) return;
         const p = targetPlayer();
+        // tampilan sama dengan yang sedang dipajang: tidak perlu membangun ulang
+        if (previewAvatar) {
+          const look = playerLook(p);
+          if (JSON.stringify({ gender: look.gender, skinColor: look.skin, eyeColor: look.avDef.eyeColor, equipped: previewEquipped(p), sparkle: true }) === previewKey) { renderPreviewOnce(); return; }
+        }
         if (previewAvatar) {
           previewScene.remove(previewAvatar);
           AvatarFactory.disposeAvatar(previewAvatar);
           previewAvatar = null;
         }
         const look = playerLook(p);
-        previewAvatar = AvatarFactory.createAvatarMesh({
-          gender: look.gender,
-          skinColor: look.skin,
-          eyeColor: look.avDef.eyeColor,
-          equipped: previewEquipped(p),
-          sparkle: true
-        });
+        const cfg = { gender: look.gender, skinColor: look.skin, eyeColor: look.avDef.eyeColor, equipped: previewEquipped(p), sparkle: true };
+        previewAvatar = AvatarFactory.createAvatarMesh(cfg);
+        previewKey = JSON.stringify(cfg);
         previewAvatar.position.set(0, 0, 0);
         previewScene.add(previewAvatar);
         renderPreviewOnce();
@@ -21850,9 +21875,14 @@ Silakan berikan perangkat kepada ${p.name}.`);
         WardrobeEngine.setTargetPlayer(targetPlayerIdx);
         WardrobeEngine.onOpen();
         document.getElementById("modalWardrobe").classList.remove("hidden");
-        WardrobeEngine.initPreview();
-        WardrobeEngine.updatePreviewModel();
+        // daftar barang tampil dulu; model 3D disiapkan di giliran berikutnya agar lemari langsung terbuka
         WardrobeEngine.switchCategory("atasan");
+        const prep = () => {
+          if (document.getElementById("modalWardrobe").classList.contains("hidden")) return;
+          WardrobeEngine.initPreview();
+          WardrobeEngine.updatePreviewModel();
+        };
+        requestAnimationFrame(() => setTimeout(prep, 0));
       }
 
       function openWardrobeForPlayer(playerIdx) {
@@ -37104,6 +37134,8 @@ module.exports = QRCode;
       try { pre = await PlatformBoot.preInit(); } catch (e) { console.warn("PlatformBoot.preInit", e); }
       GameApp.init();
       PlatformBoot.afterInit(pre);
+      // jeda singkat: layar sempat digambar & menerima sentuhan sebelum warga dan fitur v6 disiapkan
+      await new Promise(r => setTimeout(r, 0));
       try { QBv6.init(); } catch (e) { console.warn("QBv6.init", e); }
     });
   </script>
