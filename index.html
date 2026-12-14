@@ -1438,6 +1438,78 @@
       .mm-read { min-height: 38px; padding: 5px 10px; font-size: 12px; } .mm-read-txt { max-height: 44px; }
       .mm-pcard { padding: 12px; } .mm-hero { font-size: 32px; } .mm-pcard h3 { font-size: 20px; } .mm-levels { margin: 8px 0; }
     }
+    /* ===== Cerdas Cermat Kelas ===== */
+    .cc-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .cc-set { grid-template-columns: minmax(0, 1fr); } }
+    .cc-set section { display: grid; gap: 8px; align-content: start; padding: 10px 12px; border-radius: 14px; background: #101D38; border: 1px solid #203858; }
+    .cc-set h5 { display: flex; align-items: center; gap: 6px; font-weight: 800; color: #fff; font-size: 12.5px; } .cc-set h5 > i { color: #F5C542; }
+    .cc-step { display: inline-flex; width: 20px; height: 20px; border-radius: 999px; background: #F5C542; color: #0b1324; font-size: 11px; font-weight: 900; align-items: center; justify-content: center; }
+    .cc-name { display: flex; align-items: center; gap: 8px; } .cc-name span { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; color: #0b1324; font-weight: 900; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+    .cc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .cc-num { display: flex; align-items: center; gap: 6px; } .cc-num input { min-width: 0; } .cc-num span { flex: 0 0 auto; font-size: 11px; color: #9fb0c8; font-weight: 700; }
+    .cc { position: fixed; inset: 0; z-index: 96; background: radial-gradient(ellipse at 50% -10%, #1b3266 0%, #0b1324 60%); color: #EDE3D0; overflow-y: auto; }
+    .cc-in { position: relative; min-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top)) max(16px, 3vw) max(10px, env(safe-area-inset-bottom)); max-width: 1320px; margin: 0 auto; }
+    .cc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cc-tag { font-weight: 900; color: #0b1324; background: linear-gradient(135deg, #F3E5AB, #F5C542); padding: 6px 14px; border-radius: 999px; font-size: 15px; }
+    .cc-tools { display: flex; gap: 8px; } .cc-tools button { width: 44px; height: 44px; border-radius: 12px; background: #16284a; color: #fff; font-size: 17px; border: 1px solid #203858; } .cc-tools button:disabled { opacity: .35; }
+    .cc-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 30%), 1fr)); gap: 8px; }
+    .cc-team { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 10px; border-radius: 16px; background: #101D38; border: 2px solid #203858; border-top: 6px solid var(--tc); transition: transform .2s, box-shadow .2s; }
+    .cc-team.on { border-color: var(--tc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 35%, transparent), 0 10px 24px rgba(0,0,0,.35); transform: translateY(-2px); }
+    .cc-team.lock { opacity: .45; }
+    .cc-tn { font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cc-sc { font-size: clamp(26px, 3.4vw, 44px); line-height: 1; font-weight: 900; color: var(--tc); font-variant-numeric: tabular-nums; }
+    .cc-delta { position: absolute; right: 10px; top: 8px; font-style: normal; font-weight: 900; font-size: clamp(16px, 1.8vw, 24px); animation: ccPop .9s ease-out both; }
+    .cc-delta.up { color: #34d399; } .cc-delta.down { color: #fb7185; }
+    @keyframes ccPop { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 40% { transform: translateY(-4px) scale(1.15); opacity: 1; } 100% { transform: none; opacity: 1; } }
+    .cc-main { flex: 1; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+    .cc-qhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .cc-no { color: #9fb0c8; font-weight: 700; font-size: clamp(13px, 1.3vw, 16px); }
+    .cc-ring { --p: 100; flex: 0 0 auto; position: relative; width: 74px; height: 74px; border-radius: 999px; background: conic-gradient(#F5C542 calc(var(--p) * 1%), #1b2a48 0); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .cc-ring::before { content: ""; position: absolute; inset: 6px; border-radius: 999px; background: #0b1324; }
+    .cc-ring span, .cc-ring small { position: relative; } .cc-time { font-size: 26px; font-weight: 900; color: #fff; line-height: 1; } .cc-time.low { color: #fb7185; } .cc-ring small { font-size: 10px; color: #9fb0c8; }
+    .cc-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 16px; border-radius: 16px; background: color-mix(in srgb, var(--tc, #F5C542) 18%, #0b1324); border: 2px solid var(--tc, #F5C542); }
+    .cc-banner span { font-size: clamp(13px, 1.3vw, 16px); font-weight: 800; color: #9fb0c8; } .cc-banner b { font-size: clamp(18px, 2.4vw, 32px); color: #fff; }
+    .cc-banner.buzz { --tc: #F5C542; animation: ccBlink 1.2s ease-in-out infinite; } .cc-banner.ok { --tc: #34d399; } .cc-banner.bad { --tc: #fb7185; }
+    @keyframes ccBlink { 50% { box-shadow: 0 0 0 6px rgba(245,197,66,.2); } }
+    .cc-flash { color: #fda4af; font-weight: 800; font-size: clamp(14px, 1.4vw, 18px); }
+    .cc-q { font-size: clamp(20px, 2.6vw, 36px); line-height: 1.3; font-weight: 800; color: #fff; }
+    .cc-ar { font-family: 'Amiri', serif; font-size: clamp(28px, 3.8vw, 54px); line-height: 1.6; color: #F3E5AB; text-align: center; }
+    .cc-buzz { display: flex; flex-wrap: wrap; gap: 10px; }
+    .cc-buzz button { flex: 1 1 160px; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border-radius: 16px; font-weight: 900; font-size: clamp(16px, 1.8vw, 22px); color: #0b1324; background: var(--tc); border: 0; box-shadow: 0 6px 0 color-mix(in srgb, var(--tc) 55%, #000); }
+    .cc-buzz button small { font-size: 12px; padding: 1px 7px; border-radius: 8px; background: rgba(11,19,36,.25); }
+    .cc-buzz button:active { transform: translateY(3px); box-shadow: 0 3px 0 color-mix(in srgb, var(--tc) 55%, #000); }
+    .cc-buzz button:disabled { opacity: .3; box-shadow: none; } .cc-buzz button.none { --tc: #334766; color: #fff; flex-basis: 200px; }
+    .cc-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .cc-opts { grid-template-columns: minmax(0, 1fr); } }
+    .cc-opt { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-radius: 16px; background: #101D38; border: 2px solid #26406a; color: #fff; text-align: left; transition: border-color .15s, background .15s, opacity .2s; }
+    .cc-opt:not(:disabled):hover { border-color: #F5C542; background: #15284d; }
+    .cc-opt:disabled { cursor: default; }
+    .cc-L { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px; background: #203858; color: #F5C542; font-weight: 900; font-size: 19px; display: flex; align-items: center; justify-content: center; }
+    .cc-t { flex: 1; min-width: 0; font-size: clamp(16px, 1.9vw, 26px); font-weight: 700; overflow-wrap: anywhere; }
+    .cc-opt > i { font-size: 26px; color: #34d399; }
+    .cc-opt.key { border-color: #34d399; background: rgba(5,150,105,.22); } .cc-opt.key .cc-L { background: #059669; color: #fff; }
+    .cc-opt.wrong { border-color: #fb7185; background: rgba(190,18,60,.2); } .cc-opt.wrong .cc-L { background: #be123c; color: #fff; }
+    .cc-opt.dim { opacity: .5; }
+    .cc-exp { padding: 12px 16px; border-radius: 16px; background: rgba(5,150,105,.16); border: 1px solid rgba(52,211,153,.4); } .cc-exp b { color: #6ee7b7; font-size: 15px; } .cc-exp p { margin-top: 4px; font-size: clamp(15px, 1.7vw, 22px); line-height: 1.5; color: #ecfdf5; }
+    .cc-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .cc-nav button { min-height: 52px; padding: 0 22px; border-radius: 14px; background: #16284a; border: 1px solid #203858; color: #fff; font-weight: 800; font-size: 16px; }
+    .cc-nav button.go, .cc-pause button.go { background: #F5C542; color: #0b1324; border-color: #F5C542; }
+    .cc-pause { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; background: rgba(11,19,36,.92); }
+    .cc-pause b { font-size: clamp(24px, 3vw, 40px); color: #fff; } .cc-pause p { color: #9fb0c8; font-size: 16px; } .cc-pause > button { min-height: 52px; padding: 0 22px; border-radius: 14px; font-weight: 800; font-size: 16px; }
+    .cc-intro, .cc-end { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+    .cc-kick { font-weight: 900; color: #F5C542; font-size: 16px; } .cc-intro h2, .cc-end h2 { font-size: clamp(30px, 5vw, 64px); font-weight: 900; color: #fff; line-height: 1.1; }
+    .cc-sub { color: #9fb0c8; font-size: clamp(14px, 1.5vw, 18px); }
+    .cc-rules { display: grid; gap: 8px; text-align: left; font-size: clamp(16px, 1.8vw, 22px); color: #EDE3D0; max-width: 760px; }
+    .cc-rules li { padding: 10px 14px; border-radius: 14px; background: #101D38; border: 1px solid #203858; } .cc-rules b { color: #fff; } .cc-rules b.up { color: #34d399; } .cc-rules b.down { color: #fb7185; }
+    .cc-podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; width: 100%; max-width: 640px; }
+    .cc-pod { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .cc-pod b { font-size: clamp(14px, 1.6vw, 20px); color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cc-pod em { font-style: normal; font-weight: 900; font-size: clamp(22px, 2.6vw, 34px); color: var(--tc); }
+    .cc-pod i { display: flex; align-items: flex-start; justify-content: center; width: 100%; padding-top: 8px; border-radius: 14px 14px 4px 4px; background: linear-gradient(180deg, var(--tc), color-mix(in srgb, var(--tc) 40%, #0b1324)); color: #0b1324; font-style: normal; font-weight: 900; font-size: 30px; }
+    .cc-medal { font-size: 40px; line-height: 1; } .cc-pod.r1 .cc-medal { font-size: 54px; }
+    .cc-rest { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; color: #EDE3D0; font-size: 16px; list-style: decimal inside; }
+    .cc-hint { text-align: center; font-size: 12px; color: #64748b; }
+    @media (max-height: 520px) and (orientation: landscape) { .cc-in { gap: 6px; } .cc-ar { font-size: 26px; line-height: 1.4; } .cc-opt { min-height: 46px; padding: 6px 10px; } .cc-L { width: 32px; height: 32px; font-size: 15px; } .cc-buzz button { min-height: 46px; } .cc-hint { display: none; } .cc-ring { width: 58px; height: 58px; } .cc-time { font-size: 20px; } .cc-sc { font-size: 22px; } }
+    @media (max-width: 560px) { .cc-team { padding: 6px 8px 8px; border-radius: 12px; } .cc-tn { font-size: 11.5px; } .cc-sc { font-size: 24px; } .cc-delta { font-size: 14px; right: 8px; top: auto; bottom: 8px; } }
+    @media (prefers-reduced-motion: reduce) { .cc-delta, .cc-banner.buzz { animation: none; } }
     /* ===== Analisis Soal & Papan Peringkat ===== */
     .qa-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .qa-stats div { padding: 10px 6px; border-radius: 14px; background: #101D38; border: 1px solid #203858; text-align: center; }
@@ -3216,6 +3288,9 @@
         <button id="tabBtn_analysis" onclick="TeacherAndSync.switchTab('analysis')" class="px-4 py-2 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white flex items-center gap-2 whitespace-nowrap">
           <i class="fa-solid fa-chart-pie"></i> Analisis Soal
         </button>
+        <button id="tabBtn_cc" onclick="TeacherAndSync.switchTab('cc')" class="px-4 py-2 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white flex items-center gap-2 whitespace-nowrap">
+          <i class="fa-solid fa-trophy"></i> Cerdas Cermat
+        </button>
         <button id="tabBtn_rank" onclick="TeacherAndSync.switchTab('rank')" class="px-4 py-2 rounded-xl bg-[#203858] text-[#D9BE96] hover:text-white flex items-center gap-2 whitespace-nowrap">
           <i class="fa-solid fa-ranking-star"></i> Peringkat
         </button>
@@ -3434,6 +3509,7 @@
         <!-- Tab: Gedung & Mapel (rendered by TeacherStudioPro) -->
         <div id="tabContent_tasks" class="space-y-4 hidden"></div>
         <div id="tabContent_analysis" class="space-y-4 hidden"></div>
+        <div id="tabContent_cc" class="space-y-4 hidden"></div>
         <div id="tabContent_rank" class="space-y-4 hidden"></div>
         <div id="tabContent_progress" class="space-y-4 hidden"></div>
         <div id="tabContent_structure" class="space-y-4 hidden"></div>
@@ -25050,7 +25126,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
       }
 
       function switchTab(tabId) {
-        ['history', 'tasks', 'analysis', 'rank', 'progress', 'structure', 'buildings', 'qbank', 'quizcfg', 'ai', 'npcquiz', 'finale', 'online', 'backup', 'security'].forEach(t => {
+        ['history', 'tasks', 'analysis', 'cc', 'rank', 'progress', 'structure', 'buildings', 'qbank', 'quizcfg', 'ai', 'npcquiz', 'finale', 'online', 'backup', 'security'].forEach(t => {
           const content = document.getElementById(`tabContent_${t}`);
           const btn = document.getElementById(`tabBtn_${t}`);
           if (content && btn) {
@@ -25067,6 +25143,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         if (tabId === 'history') renderHistoryRows();
         if (tabId === 'analysis' && typeof QBInsights !== 'undefined') QBInsights.renderAnalysisTab();
         if (tabId === 'tasks' && typeof QBTasks !== 'undefined') QBTasks.renderTab();
+        if (tabId === 'cc' && typeof QBCerdas !== 'undefined') QBCerdas.renderTab();
         if (tabId === 'rank' && typeof QBInsights !== 'undefined') QBInsights.renderRankTab();
         if (tabId === 'progress' && typeof QBInsights !== 'undefined') QBInsights.renderProgressTab();
         if (tabId === 'structure') { TeacherStudioPro.renderStructureTab(); if (typeof TeacherFinale !== 'undefined') TeacherFinale.renderPackVersionCard(); }
@@ -34994,6 +35071,360 @@ module.exports = QRCode;
       return { all, create, remove, statusOf, proved, mine, html, start, go, init, bLabel, inBank, dueText };
     })();
     if (typeof window !== "undefined") window.QBRemedial = QBRemedial;
+
+    /* =======================================================================
+       MODULE 38C: CERDAS CERMAT KELAS (QBCerdas)
+       Permainan regu di papan tulis / proyektor, cukup satu perangkat, tanpa internet.
+       - Sesi 1 "Giliran Wajib": tiap regu bergiliran menjawab soal miliknya.
+       - Sesi 2 "Rebutan": guru mengetuk regu yang angkat tangan paling cepat;
+         regu yang salah terkunci untuk soal itu, regu lain boleh merebut lagi.
+       Benar menambah poin, salah/waktu habis mengurangi poin (bisa minus).
+       Hasil disimpan sebagai catatan kelas (data.ccHistory), BUKAN nilai murid,
+       sehingga tidak mengubah Riwayat Asesmen maupun Analisis Soal.
+       ======================================================================= */
+    const QBCerdas = (() => {
+      const esc = (v) => QBUtil.escapeHtml(v);
+      const LS_STATE = "qb_cc_state_v1", LS_CFG = "qb_cc_cfg_v1";
+      const COLORS = ["#34d399", "#7dd3fc", "#fb7185", "#fbbf24", "#c4b5fd"];
+      const NAMES = ["Regu Al-Fatihah", "Regu Al-Ikhlas", "Regu An-Nas", "Regu Al-Falaq", "Regu Al-Kautsar"];
+      const DEF = { n: 3, names: NAMES.slice(), src: "all", perTeam: 3, t1: 30, p1: 10, m1: 5, nRebut: 10, tWait: 15, tAns: 10, p2: 10, m2: 10 };
+      let cfg = loadCfg(), S = null, undoStack = [], tickT = null, ui = { exit: false, flash: "" };
+
+      function loadCfg() {
+        let c = {}; try { c = JSON.parse(localStorage.getItem(LS_CFG) || "{}") || {}; } catch (e) {}
+        const o = Object.assign({}, DEF, c);
+        o.names = NAMES.map((d, k) => String((Array.isArray(c.names) && c.names[k]) || d).slice(0, 30));
+        return o;
+      }
+      function saveCfg() { try { localStorage.setItem(LS_CFG, JSON.stringify(cfg)); } catch (e) {} }
+      function saveState() { try { if (S && S.phase !== "end") localStorage.setItem(LS_STATE, JSON.stringify(S)); else localStorage.removeItem(LS_STATE); } catch (e) {} }
+      function savedState() { try { const s = JSON.parse(localStorage.getItem(LS_STATE) || "null"); return s && s.v === 1 && Array.isArray(s.qs) ? s : null; } catch (e) { return null; } }
+      const clamp = (v, a, b, d) => { v = Math.round(Number(v)); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+      function sfx(k) { try { if (k === "ok") GameAudio.playCorrect(); else if (k === "bad") GameAudio.playWrong(); else if (k === "win") GameAudio.playLevelUp(); else GameAudio.playClick(); } catch (e) {} }
+      function bName(id) { try { return QBRemedial.bLabel(id); } catch (e) { return id; } }
+
+      // ---------- soal ----------
+      function optText(o) { return typeof o === "string" ? o.trim() : o ? String(o.text || o.label || o.value || "").trim() : ""; }
+      function prep(q, bId) {
+        if (!q || !q.q) return null;
+        const opts = (q.opts || []).map((o, k) => ({ t: optText(o), key: (o && o.key) || String.fromCharCode(65 + k) })).filter(o => o.t);
+        let ai = opts.findIndex(o => o.key === q.ans);
+        if (ai < 0 && typeof q.ansIdx === "number" && opts[q.ansIdx]) ai = q.ansIdx;
+        if (ai < 0 || opts.length < 2) return null;
+        const order = QBUtil.shuffle(opts.map((_, k) => k));
+        return { id: q.id || "", bId, q: String(q.q), ar: q.arabic || "", exp: q.exp || "", opts: order.map(k => opts[k].t), ans: order.indexOf(ai) };
+      }
+      function bankList(src) {
+        const out = [];
+        let bs = []; try { bs = ContentManager.listBuildings(); } catch (e) {}
+        bs.forEach(b => {
+          if (src !== "all" && src !== "hard" && b.id !== src) return;
+          const B = GAME_DATA.buildings[b.id];
+          ((B && B.questions) || []).forEach(q => { if (q && q.q && Array.isArray(q.opts) && q.opts.length >= 2) out.push({ q, bId: b.id }); });
+        });
+        return out;
+      }
+      function hardIds() {
+        try { return QBInsights._analyze().list.filter(I => I.n >= 3).sort((a, b) => a.p - b.p).map(I => I.id); } catch (e) { return []; }
+      }
+      function need() { return { s1: cfg.n * cfg.perTeam, s2: cfg.nRebut }; }
+      function pickQuestions() {
+        const all = bankList(cfg.src), N = need(), total = N.s1 + N.s2;
+        let chosen = [];
+        if (cfg.src === "hard") {
+          const rank = hardIds(), byId = {}; all.forEach(x => { byId[x.q.id] = x; });
+          rank.forEach(id => { if (byId[id] && chosen.length < total) { chosen.push(byId[id]); delete byId[id]; } });
+          QBUtil.shuffle(Object.values(byId)).forEach(x => { if (chosen.length < total) chosen.push(x); });
+          chosen = QBUtil.shuffle(chosen);
+        } else chosen = QBUtil.shuffle(all).slice(0, total);
+        return chosen.map(x => prep(x.q, x.bId)).filter(Boolean);
+      }
+
+      // ---------- permainan ----------
+      function start(resume) {
+        if (resume) { S = savedState(); if (!S) return; }
+        else {
+          const qs = pickQuestions(), N = need();
+          if (qs.length < cfg.n) { renderTab("Soal di bank soal tidak cukup untuk memulai. Pilih sumber soal lain."); return; }
+          // soal kurang: Sesi 1 tetap adil (jumlah sama per regu), sisanya untuk rebutan
+          const per = Math.min(cfg.perTeam, Math.floor(qs.length / cfg.n)), s1 = per * cfg.n;
+          S = { v: 1, at: Date.now(), cfg: JSON.parse(JSON.stringify(cfg)), s1, s2: Math.min(N.s2, qs.length - s1), qs: qs.slice(0, s1 + Math.min(N.s2, qs.length - s1)),
+            teams: cfg.names.slice(0, cfg.n).map((nm, k) => ({ name: nm || NAMES[k], color: COLORS[k], score: 0, ok: 0, bad: 0 })),
+            phase: s1 ? "intro1" : "intro2", i: 0, step: "", turn: 0, locked: [], res: null, log: [], timer: null, paused: false };
+        }
+        undoStack = []; ui = { exit: false, flash: "" };
+        let el = document.getElementById("ccScreen");
+        if (!el) { el = document.createElement("div"); el.id = "ccScreen"; el.className = "cc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Cerdas Cermat"); document.body.appendChild(el); }
+        el.hidden = false;
+        document.addEventListener("keydown", onKey, true);
+        runTimer(); saveState(); render();
+      }
+      function sesi() { return S.i < S.s1 ? 1 : 2; }
+      function P() { return S.cfg; }
+      function pushUndo() { undoStack.push(JSON.stringify(S)); if (undoStack.length > 40) undoStack.shift(); }
+      function undo() { if (!undoStack.length || !S || S.phase === "end") return; S = JSON.parse(undoStack.pop()); ui.flash = "Langkah terakhir dibatalkan."; saveState(); render(); }
+      function setTimer(sec, kind) { S.timer = { left: sec, total: sec, kind }; }
+      function beginQ() {
+        S.phase = "q"; S.res = null; S.locked = [];
+        if (sesi() === 1) { S.turn = S.i % S.teams.length; S.step = "ask"; setTimer(P().t1, "ans"); }
+        else { S.turn = -1; S.step = "buzz"; setTimer(P().tWait, "wait"); }
+      }
+      function go() {                                   // tombol utama: mulai / lanjut
+        if (!S) return;
+        pushUndo(); ui.flash = "";
+        if (S.phase === "intro1" || S.phase === "intro2") beginQ();
+        else if (S.phase === "q" && S.step === "reveal") {
+          S.i++;
+          if (S.i >= S.qs.length) return finish();
+          if (S.i === S.s1) { S.phase = "intro2"; S.timer = null; }
+          else beginQ();
+        } else { undoStack.pop(); return; }
+        saveState(); render();
+      }
+      function answer(k) {                              // k = indeks pilihan, -1 = waktu habis
+        if (!S || S.phase !== "q" || S.step !== "ask" || S.paused) return;
+        pushUndo();
+        const Q = S.qs[S.i], T = S.teams[S.turn], ok = k === Q.ans, s = sesi();
+        const delta = ok ? (s === 1 ? P().p1 : P().p2) : -(s === 1 ? P().m1 : P().m2);
+        T.score += delta; if (ok) T.ok++; else T.bad++;
+        S.log.push({ qi: S.i, t: S.turn, ok, d: delta, k });
+        sfx(ok ? "ok" : "bad");
+        if (ok || s === 1) { S.step = "reveal"; S.res = { ok, t: S.turn, d: delta, k, timeout: k < 0 }; S.timer = null; }
+        else {
+          S.locked.push(S.turn);
+          ui.flash = `${T.name} ${k < 0 ? "kehabisan waktu" : "salah"} (${delta}). Soal boleh direbut regu lain!`;
+          if (S.locked.length >= S.teams.length) { S.step = "reveal"; S.res = { ok: false, t: -1, d: 0, k: -1, all: true }; S.timer = null; }
+          else { S.step = "buzz"; S.turn = -1; setTimer(P().tWait, "wait"); }
+        }
+        saveState(); render();
+      }
+      function buzz(t) {
+        if (!S || S.phase !== "q" || S.step !== "buzz" || S.paused || !S.teams[t] || S.locked.includes(t)) return;
+        pushUndo(); ui.flash = "";
+        S.turn = t; S.step = "ask"; setTimer(P().tAns, "ans"); sfx("tap");
+        saveState(); render();
+      }
+      function nobody() {
+        if (!S || S.phase !== "q" || S.step !== "buzz") return;
+        pushUndo(); ui.flash = "";
+        S.step = "reveal"; S.res = { ok: false, t: -1, d: 0, k: -1, none: true }; S.timer = null;
+        saveState(); render();
+      }
+      function pause() { if (!S || S.phase !== "q" || S.step === "reveal") return; S.paused = !S.paused; saveState(); render(); }
+      function runTimer() {
+        clearInterval(tickT);
+        tickT = setInterval(() => {
+          const el = document.getElementById("ccScreen");
+          if (!S || !el || el.hidden || !S.timer || S.paused || S.phase !== "q") return;
+          S.timer.left--;
+          if (S.timer.left > 0) {
+            if (S.timer.left <= 5) sfx("tick");
+            const t = el.querySelector(".cc-time"); if (t) { t.textContent = S.timer.left; t.classList.toggle("low", S.timer.left <= 5); }
+            const r = el.querySelector(".cc-ring"); if (r) r.style.setProperty("--p", (S.timer.left / S.timer.total * 100).toFixed(1));
+            if (S.timer.left % 5 === 0) saveState();
+            return;
+          }
+          if (S.step === "ask") answer(-1); else if (S.step === "buzz") nobody();
+        }, 1000);
+      }
+      function finish() {
+        S.phase = "end"; S.timer = null;
+        try {
+          const d = StorageManager.getData();
+          if (!Array.isArray(d.ccHistory)) d.ccHistory = [];
+          d.ccHistory.unshift({ at: Date.now(), src: S.cfg.src, n: S.qs.length, teams: S.teams.map(t => ({ name: t.name, score: t.score, ok: t.ok, bad: t.bad })) });
+          if (d.ccHistory.length > 30) d.ccHistory.length = 30;
+          StorageManager.setData(d);
+        } catch (e) {}
+        sfx("win"); saveState(); render();
+      }
+      function close(keep) {
+        const el = document.getElementById("ccScreen"); if (el) el.hidden = true;
+        document.removeEventListener("keydown", onKey, true);
+        clearInterval(tickT);
+        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+        if (!keep || (S && S.phase === "end")) { S = null; try { localStorage.removeItem(LS_STATE); } catch (e) {} }
+        renderTab();
+      }
+      function askExit(v) { ui.exit = !!v; render(); }
+      function full() {
+        const el = document.getElementById("ccScreen"); if (!el) return;
+        try { if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {}
+      }
+      function onKey(e) {
+        const el = document.getElementById("ccScreen"); if (!el || el.hidden || !S) return;
+        if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+        const k = e.key, low = String(k).toLowerCase();
+        if (k === "Escape") askExit(!ui.exit);
+        else if (ui.exit) return;
+        else if ((e.ctrlKey || e.metaKey) && low === "z" || low === "u") undo();
+        else if (low === "p") pause();
+        else if (low === "f") full();
+        else if (S.phase === "q" && S.step === "ask" && /^[1-6]$/.test(k)) answer(Number(k) - 1);
+        else if (S.phase === "q" && S.step === "ask" && /^[a-f]$/.test(low)) answer(low.charCodeAt(0) - 97);
+        else if (S.phase === "q" && S.step === "buzz" && /^[1-5]$/.test(k)) buzz(Number(k) - 1);
+        else if (S.phase === "q" && S.step === "buzz" && (k === "0" || low === "n")) nobody();
+        else if ((k === " " || k === "Enter") && (S.phase !== "q" || S.step === "reveal")) { if (e.target && e.target.tagName === "BUTTON" && e.target.closest("#ccScreen")) return; go(); }
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      }
+
+      // ---------- tampilan ----------
+      function rankOf() {
+        const sorted = S.teams.map((t, k) => Object.assign({ k }, t)).sort((a, b) => b.score - a.score || b.ok - a.ok);
+        let r = 0, prev = null;
+        sorted.forEach((t, j) => { if (prev === null || t.score !== prev.score || t.ok !== prev.ok) r = j + 1; t.rank = r; prev = t; });
+        return sorted;
+      }
+      function board() {
+        return `<div class="cc-board">${S.teams.map((t, k) => {
+          const on = S.phase === "q" && S.step !== "reveal" && S.turn === k, lock = S.phase === "q" && S.locked.includes(k);
+          const last = S.res && S.res.t === k && S.step === "reveal" ? S.res.d : null;
+          return `<div class="cc-team${on ? " on" : ""}${lock ? " lock" : ""}" style="--tc:${t.color}"><span class="cc-tn">${lock ? `<i class="fa-solid fa-lock"></i> ` : ""}${esc(t.name)}</span><b class="cc-sc">${t.score}</b>${last !== null && last !== 0 ? `<em class="cc-delta ${last > 0 ? "up" : "down"}">${last > 0 ? "+" : ""}${last}</em>` : ""}</div>`;
+        }).join("")}</div>`;
+      }
+      function rules(s) {
+        const c = P();
+        return s === 1
+          ? `<ul class="cc-rules"><li>Setiap regu mendapat <b>${S.s1 / S.teams.length} soal</b> secara bergiliran. Regu lain tidak boleh membantu.</li><li>Waktu menjawab <b>${c.t1} detik</b>.</li><li>Benar <b class="up">+${c.p1}</b> • Salah atau waktu habis <b class="down">−${c.m1}</b></li></ul>`
+          : `<ul class="cc-rules"><li><b>${S.s2} soal rebutan.</b> Regu yang angkat tangan paling cepat boleh menjawab.</li><li>Waktu menunggu <b>${c.tWait} detik</b>, waktu menjawab <b>${c.tAns} detik</b>.</li><li>Benar <b class="up">+${c.p2}</b> • Salah atau waktu habis <b class="down">−${c.m2}</b>, lalu soal boleh direbut regu lain.</li></ul>`;
+      }
+      function qView() {
+        const Q = S.qs[S.i], st = S.step, s = sesi(), rv = st === "reveal", T = S.teams[S.turn];
+        const no = s === 1 ? `Sesi 1 • Soal ${S.i + 1} dari ${S.s1}` : `Sesi 2 Rebutan • Soal ${S.i - S.s1 + 1} dari ${S.s2}`;
+        const wrongKs = S.log.filter(l => l.qi === S.i && !l.ok && l.k >= 0).map(l => l.k);
+        let banner = "";
+        if (st === "ask") banner = `<div class="cc-banner" style="--tc:${T.color}"><span>Giliran menjawab</span><b>${esc(T.name)}</b></div>`;
+        else if (st === "buzz") banner = `<div class="cc-banner buzz"><span>REBUTAN!</span><b>Regu mana yang angkat tangan paling cepat?</b></div>`;
+        else {
+          const R = S.res, RT = S.teams[R.t];
+          banner = R.ok ? `<div class="cc-banner ok"><span><i class="fa-solid fa-circle-check"></i> Benar!</span><b>${esc(RT.name)} +${R.d}</b></div>`
+            : R.t >= 0 ? `<div class="cc-banner bad"><span><i class="fa-solid fa-circle-xmark"></i> ${R.timeout ? "Waktu habis" : "Salah"}</span><b>${esc(RT.name)} ${R.d}</b></div>`
+            : `<div class="cc-banner bad"><span><i class="fa-solid fa-hourglass-end"></i> ${R.all ? "Semua regu salah" : "Tidak ada regu yang menjawab"}</span><b>Tidak ada tambahan poin</b></div>`;
+        }
+        const timer = S.timer && !rv ? `<div class="cc-ring" style="--p:${(S.timer.left / S.timer.total * 100).toFixed(1)}"><span class="cc-time${S.timer.left <= 5 ? " low" : ""}">${S.timer.left}</span><small>${S.timer.kind === "wait" ? "menunggu" : "detik"}</small></div>` : "";
+        const opts = Q.opts.map((t, k) => {
+          const cls = rv ? (k === Q.ans ? "key" : wrongKs.includes(k) ? "wrong" : "dim") : wrongKs.includes(k) ? "wrong" : "";
+          const can = st === "ask" && !S.paused;
+          return `<button type="button" class="cc-opt ${cls}" ${can ? `onclick="QBCerdas.answer(${k})"` : "disabled"}><span class="cc-L">${String.fromCharCode(65 + k)}</span><span class="cc-t" dir="auto">${esc(t)}</span>${rv && k === Q.ans ? `<i class="fa-solid fa-circle-check"></i>` : ""}</button>`;
+        }).join("");
+        const buzzBtns = st === "buzz" ? `<div class="cc-buzz">${S.teams.map((t, k) => `<button type="button" style="--tc:${t.color}" onclick="QBCerdas.buzz(${k})" ${S.locked.includes(k) || S.paused ? "disabled" : ""}><small>${k + 1}</small>${esc(t.name)}${S.locked.includes(k) ? ` <i class="fa-solid fa-lock"></i>` : ""}</button>`).join("")}
+            <button type="button" class="none" onclick="QBCerdas.nobody()" ${S.paused ? "disabled" : ""}><small>0</small>Tidak ada yang menjawab</button></div>` : "";
+        const nextLbl = S.i + 1 >= S.qs.length ? `<i class="fa-solid fa-trophy"></i> Lihat Juara` : S.i + 1 === S.s1 ? `Lanjut ke Sesi 2: Rebutan <i class="fa-solid fa-arrow-right"></i>` : `Soal berikutnya <i class="fa-solid fa-arrow-right"></i>`;
+        return `<div class="cc-qhead"><span class="cc-no">${no} • ${esc(bName(Q.bId))}</span>${timer}</div>
+          ${banner}
+          ${ui.flash ? `<p class="cc-flash">${esc(ui.flash)}</p>` : ""}
+          <h2 class="cc-q">${esc(Q.q)}</h2>
+          ${Q.ar ? `<p class="cc-ar" dir="rtl">${esc(Q.ar)}</p>` : ""}
+          ${buzzBtns}
+          <div class="cc-opts">${opts}</div>
+          ${rv && Q.exp ? `<div class="cc-exp"><b><i class="fa-solid fa-book-open"></i> Pembahasan</b><p>${esc(Q.exp)}</p></div>` : ""}
+          ${rv ? `<div class="cc-nav"><button type="button" class="go" onclick="QBCerdas.go()">${nextLbl}</button></div>` : ""}
+          ${S.paused ? `<div class="cc-pause"><b><i class="fa-solid fa-pause"></i> Dijeda</b><button type="button" class="go" onclick="QBCerdas.pause()"><i class="fa-solid fa-play"></i> Lanjutkan</button></div>` : ""}`;
+      }
+      function introView(s) {
+        return `<div class="cc-intro"><p class="cc-kick">${s === 1 ? "Sesi 1" : "Sesi 2"}</p><h2>${s === 1 ? "Giliran Wajib" : "Rebutan Soal"}</h2>
+          ${s === 2 && S.s1 ? `<p class="cc-sub">Skor sementara sudah ada di atas. Sekarang semua regu boleh merebut soal!</p>` : ""}
+          ${rules(s)}
+          <div class="cc-nav"><button type="button" class="go" onclick="QBCerdas.go()"><i class="fa-solid fa-play"></i> Mulai Sesi ${s}</button></div></div>`;
+      }
+      function endView() {
+        const R = rankOf(), top = R.slice(0, 3), win = R.filter(t => t.rank === 1);
+        const pod = [top[1], top[0], top[2]].filter(Boolean);
+        const bad = {}; S.log.forEach(l => { if (!l.ok) bad[l.qi] = (bad[l.qi] || 0) + 1; });
+        const hard = Object.entries(bad).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([qi]) => S.qs[qi]);
+        return `<div class="cc-end"><p class="cc-kick">Hasil Akhir</p><h2>${win.length > 1 ? `Seri! ${win.map(t => esc(t.name)).join(" & ")}` : `Juara: ${esc(win[0].name)}`}</h2>
+          <div class="cc-podium">${pod.map(t => `<div class="cc-pod r${t.rank}" style="--tc:${t.color}"><span class="cc-medal">${t.rank === 1 ? "🥇" : t.rank === 2 ? "🥈" : "🥉"}</span><b>${esc(t.name)}</b><em>${t.score}</em><i style="height:${t.rank === 1 ? 140 : t.rank === 2 ? 100 : 70}px">${t.rank}</i></div>`).join("")}</div>
+          ${R.length > 3 ? `<ol class="cc-rest" start="4">${R.slice(3).map(t => `<li><b>${esc(t.name)}</b> ${t.score}</li>`).join("")}</ol>` : ""}
+          <p class="cc-sub">Benar/salah: ${S.teams.map(t => `${esc(t.name)} ${t.ok}/${t.bad}`).join(" • ")}</p>
+          ${hard.length ? `<div class="cc-exp"><b><i class="fa-solid fa-person-chalkboard"></i> Soal yang perlu dibahas lagi</b>${hard.map(q => `<p>• ${esc(q.q)}</p>`).join("")}</div>` : ""}
+          <div class="cc-nav"><button type="button" onclick="QBCerdas.again()"><i class="fa-solid fa-rotate"></i> Main lagi (regu sama)</button><button type="button" class="go" onclick="QBCerdas.close()"><i class="fa-solid fa-flag-checkered"></i> Selesai</button></div></div>`;
+      }
+      function render() {
+        const el = document.getElementById("ccScreen"); if (!el || !S) return;
+        const body = S.phase === "intro1" ? introView(1) : S.phase === "intro2" ? introView(2) : S.phase === "end" ? endView() : qView();
+        el.innerHTML = `<div class="cc-in">
+          <header class="cc-top"><span class="cc-tag"><i class="fa-solid fa-trophy"></i> Cerdas Cermat</span>
+            <span class="cc-tools">${S.phase === "q" && S.step !== "reveal" ? `<button type="button" onclick="QBCerdas.pause()" title="Jeda (P)" aria-label="Jeda"><i class="fa-solid fa-${S.paused ? "play" : "pause"}"></i></button>` : ""}
+              <button type="button" onclick="QBCerdas.undo()" title="Batalkan langkah terakhir (U)" aria-label="Batalkan" ${undoStack.length && S.phase !== "end" ? "" : "disabled"}><i class="fa-solid fa-rotate-left"></i></button>
+              <button type="button" onclick="QBCerdas.full()" title="Layar penuh (F)" aria-label="Layar penuh"><i class="fa-solid fa-expand"></i></button>
+              <button type="button" onclick="${S.phase === "end" ? "QBCerdas.close()" : "QBCerdas.askExit(true)"}" title="Keluar (Esc)" aria-label="Keluar"><i class="fa-solid fa-xmark"></i></button></span></header>
+          ${board()}
+          <main class="cc-main">${body}</main>
+          <p class="cc-hint">${S.phase === "q" && S.step === "ask" ? "Ketuk jawaban yang disebut regu (atau tombol 1–4)." : S.phase === "q" && S.step === "buzz" ? "Ketuk nama regu yang angkat tangan paling cepat (atau tombol 1–5, 0 = tidak ada)." : "Spasi/Enter untuk lanjut."} U = batalkan • P = jeda • Esc = keluar</p>
+          ${ui.exit ? `<div class="cc-pause"><b>Keluar dari Cerdas Cermat?</b><p>Skor tersimpan. Permainan bisa dilanjutkan dari tab Cerdas Cermat.</p><div class="cc-nav"><button type="button" onclick="QBCerdas.askExit(false)">Batal</button><button type="button" class="go" onclick="QBCerdas.close(true)">Ya, keluar</button></div></div>` : ""}
+        </div>`;
+      }
+      function again() {
+        const teams = S ? S.teams.map(t => t.name) : null;
+        if (teams) teams.forEach((n, k) => { cfg.names[k] = n; });
+        S = null; try { localStorage.removeItem(LS_STATE); } catch (e) {}
+        start(false);
+      }
+
+      // ---------- tab pengaturan (Teacher Studio) ----------
+      function setCfg(k, v) {
+        if (k === "src") cfg.src = String(v || "all");
+        else if (k.startsWith("name")) cfg.names[Number(k.slice(4))] = String(v || "").trim().slice(0, 30) || NAMES[Number(k.slice(4))];
+        else {
+          const lim = { n: [2, 5, 3], perTeam: [1, 10, 3], t1: [5, 180, 30], p1: [1, 100, 10], m1: [0, 100, 5], nRebut: [0, 40, 10], tWait: [5, 120, 15], tAns: [3, 120, 10], p2: [1, 100, 10], m2: [0, 100, 10] }[k];
+          if (!lim) return;
+          cfg[k] = clamp(v, lim[0], lim[1], lim[2]);
+        }
+        saveCfg(); renderTab();
+      }
+      function resetCfg() { cfg = Object.assign({}, DEF, { names: NAMES.slice() }); saveCfg(); renderTab(); }
+      function num(id, k, label, min, max, unit) {
+        return `<div><label class="ts-label" for="${id}">${label}</label><div class="cc-num"><input id="${id}" type="number" min="${min}" max="${max}" class="ts-input" value="${cfg[k]}" onchange="QBCerdas.setCfg('${k}', this.value)">${unit ? `<span>${unit}</span>` : ""}</div></div>`;
+      }
+      function renderTab(err) {
+        const host = document.getElementById("tabContent_cc"); if (!host) return;
+        const sv = savedState(), all = bankList(cfg.src), N = need(), hard = cfg.src === "hard" ? hardIds().length : 0;
+        let bs = []; try { bs = ContentManager.listBuildings(); } catch (e) {}
+        const lack = all.length < N.s1 + N.s2;
+        let H = []; try { H = StorageManager.getData().ccHistory || []; } catch (e) {}
+        const mins = Math.max(1, Math.round((N.s1 * (cfg.t1 + 25) + N.s2 * (cfg.tWait / 2 + cfg.tAns + 25)) / 60));
+        host.innerHTML = `
+          ${sv ? `<div class="ts-card space-y-2" style="border-color:rgba(245,197,66,.6)"><h4 class="font-bold text-white text-sm"><i class="fa-solid fa-circle-pause text-[#F5C542] mr-1"></i> Permainan yang belum selesai</h4>
+            <p class="text-xs text-[#EDE3D0]">${sv.phase === "intro2" || sv.i >= sv.s1 ? "Sesi 2 Rebutan" : "Sesi 1"} • soal ${Math.min(sv.i + 1, sv.qs.length)} dari ${sv.qs.length} • ${sv.teams.map(t => `${esc(t.name)} <b>${t.score}</b>`).join(" • ")}</p>
+            <div class="ts-row"><button type="button" class="ts-btn gold" onclick="QBCerdas.start(true)"><i class="fa-solid fa-play"></i> Lanjutkan</button><button type="button" class="ts-btn" onclick="QBCerdas.discard()"><i class="fa-solid fa-trash-can"></i> Hapus</button></div></div>` : ""}
+          <div class="ts-card space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold text-white text-sm"><i class="fa-solid fa-trophy text-[#F5C542] mr-1"></i> Cerdas Cermat Kelas</h4>
+              <button type="button" class="ts-btn" onclick="QBCerdas.resetCfg()"><i class="fa-solid fa-arrow-rotate-left"></i> Pengaturan awal</button></div>
+            <p class="text-[11px] text-[#9fb0c8]">Lomba antar-regu di papan tulis atau proyektor. Cukup satu perangkat, tanpa internet, murid tidak perlu HP. <b>Sesi 1</b>: tiap regu bergiliran menjawab soalnya sendiri. <b>Sesi 2</b>: rebutan, Ibu/Bapak mengetuk regu yang angkat tangan paling cepat. Jawaban salah mengurangi poin. Hasilnya tidak mengubah nilai murid.</p>
+            <div class="cc-set">
+              <section><h5><i class="fa-solid fa-people-group"></i> Regu</h5>
+                <div><label class="ts-label" for="ccN">Jumlah regu</label><select id="ccN" class="ts-input" onchange="QBCerdas.setCfg('n', this.value)">${[2, 3, 4, 5].map(v => `<option value="${v}" ${v === cfg.n ? "selected" : ""}>${v} regu</option>`).join("")}</select></div>
+                ${cfg.names.slice(0, cfg.n).map((nm, k) => `<div class="cc-name"><span style="background:${COLORS[k]}">${k + 1}</span><input class="ts-input" aria-label="Nama regu ${k + 1}" maxlength="30" value="${esc(nm)}" onchange="QBCerdas.setCfg('name${k}', this.value)"></div>`).join("")}
+              </section>
+              <section><h5><i class="fa-solid fa-database"></i> Soal</h5>
+                <div><label class="ts-label" for="ccSrc">Sumber soal</label><select id="ccSrc" class="ts-input" onchange="QBCerdas.setCfg('src', this.value)">
+                  <option value="all" ${cfg.src === "all" ? "selected" : ""}>Semua gedung (acak)</option>
+                  <option value="hard" ${cfg.src === "hard" ? "selected" : ""}>Soal tersulit dari Analisis Soal</option>
+                  ${bs.map(b => `<option value="${esc(b.id)}" ${cfg.src === b.id ? "selected" : ""}>${esc(bName(b.id))}</option>`).join("")}</select></div>
+                <p class="text-[11px] ${lack ? "text-[#F5C542]" : "text-[#9fb0c8]"}">Tersedia ${all.length} soal, dibutuhkan ${N.s1 + N.s2}.${lack ? " Soal kurang: Sesi 1 tetap sama rata untuk tiap regu, sisanya dipakai untuk rebutan." : ""}${cfg.src === "hard" ? ` ${hard ? `${Math.min(hard, N.s1 + N.s2)} soal tersulit dipakai lebih dulu, sisanya acak.` : "Belum ada data Analisis Soal di perangkat ini, jadi soal dipilih acak."}` : ""}</p>
+              </section>
+              <section><h5><span class="cc-step">1</span> Sesi 1 • Giliran Wajib</h5>
+                <div class="cc-grid">${num("ccPer", "perTeam", "Soal per regu", 1, 10, "soal")}${num("ccT1", "t1", "Waktu menjawab", 5, 180, "detik")}${num("ccP1", "p1", "Poin benar (ditambah)", 1, 100, "poin")}${num("ccM1", "m1", "Poin salah (dikurangi)", 0, 100, "poin")}</div>
+              </section>
+              <section><h5><span class="cc-step">2</span> Sesi 2 • Rebutan</h5>
+                <div class="cc-grid">${num("ccNR", "nRebut", "Jumlah soal rebutan", 0, 40, "soal")}${num("ccTW", "tWait", "Waktu menunggu", 5, 120, "detik")}${num("ccTA", "tAns", "Waktu menjawab", 3, 120, "detik")}${num("ccP2", "p2", "Poin benar (ditambah)", 1, 100, "poin")}${num("ccM2", "m2", "Poin salah (dikurangi)", 0, 100, "poin")}</div>
+              </section>
+            </div>
+            ${err ? `<div class="ts-warn">${esc(err)}</div>` : ""}
+            <div class="ts-row"><button type="button" class="ts-btn gold" onclick="QBCerdas.start(false)" ${all.length < cfg.n ? "disabled" : ""}><i class="fa-solid fa-play"></i> Mulai Cerdas Cermat</button>
+              <span class="text-[11px] text-[#9fb0c8]">${N.s1} soal giliran + ${N.s2} soal rebutan • sekitar ${mins} menit${sv ? " • memulai baru akan menghapus permainan yang belum selesai" : ""}</span></div>
+          </div>
+          ${H.length ? `<div class="ts-card space-y-2"><h5 class="font-bold text-white text-xs"><i class="fa-solid fa-clock-rotate-left text-[#7dd3fc] mr-1"></i> Riwayat Cerdas Cermat</h5>
+            <div class="overflow-x-auto"><table class="qa-table"><thead><tr><th>Waktu</th><th>Juara</th><th>Skor</th></tr></thead><tbody>${H.slice(0, 8).map(h => {
+              const s = h.teams.slice().sort((a, b) => b.score - a.score);
+              return `<tr><td>${new Date(h.at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td><b>${esc(s[0].name)}</b></td><td>${s.map(t => `${esc(t.name)} ${t.score}`).join(" • ")}</td></tr>`;
+            }).join("")}</tbody></table></div></div>` : ""}`;
+      }
+      function discard() { try { localStorage.removeItem(LS_STATE); } catch (e) {} S = null; renderTab(); }
+      return { renderTab, setCfg, resetCfg, start, discard, go, answer, buzz, nobody, pause, undo, full, askExit, close, again, _state: () => S };
+    })();
+    if (typeof window !== "undefined") window.QBCerdas = QBCerdas;
 
     /* =======================================================================
        MODULE 39: MINI-GAME "TEMBAK BALON" (Taman Balon di kota)
