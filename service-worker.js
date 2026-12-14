@@ -9,7 +9,7 @@
  *    yang terunduh sebelum Service Worker aktif ikut tersimpan untuk mode offline.
  *  - API Supabase (/rest/v1, /auth/v1): TIDAK pernah di-cache (selalu jaringan).
  */
-const VERSION = "qurablox-v44-arab-inline-2026-12-14";
+const VERSION = "qurablox-v44-huruf-arab-2026-12-14";
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 const CORE_ASSETS = [
@@ -19,7 +19,9 @@ const CORE_ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
-  "./icons/logo.svg"
+  "./icons/logo.svg",
+  "./fonts/qb-arab-400.woff2",
+  "./fonts/qb-arab-700.woff2"
 ];
 const CDN_ASSETS = [
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
