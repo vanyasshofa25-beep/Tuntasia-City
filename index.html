@@ -21786,8 +21786,11 @@ ${errMsg}`);
       }
 
       // --- INDEPENDENT PLAYER CAMERA CONTROLLERS ---
-      function updateAllPlayerCameras() {
+      function updateAllPlayerCameras(delta) {
         const isPortrait = window.innerWidth < window.innerHeight;
+        // Kamera menyusul pemain dengan kehalusan yang sama di HP cepat maupun lambat (setara 25% per bingkai pada 60 fps)
+        const frames60 = Math.max(0.25, Math.min(6, (delta > 0 ? delta : 1 / 60) * 60));
+        const follow = 1 - Math.pow(0.75, frames60);
         playersRuntime.forEach(p => {
           // Adaptive distance if portrait aspect ratio
           let effDistance = p.cameraState.distance;
@@ -21814,14 +21817,14 @@ ${errMsg}`);
           const wantH = effDistance * cosP;
           const freeH = cameraClearance(tx, tz, -Math.sin(cs.yaw), -Math.cos(cs.yaw), wantH);
           if (cs.occH === undefined || cs.occH > freeH) cs.occH = freeH;         // terhalang: langsung maju
-          else cs.occH = Math.min(freeH, cs.occH + Math.max(0.15, (freeH - cs.occH) * 0.06)); // lega: mundur perlahan
+          else cs.occH = Math.min(freeH, cs.occH + Math.max(0.15, (freeH - cs.occH) * 0.06) * frames60); // lega: mundur perlahan
           const horiz = Math.min(wantH, cs.occH);
           const lift = horiz < wantH - 0.5 ? Math.min(6, (wantH - horiz) * 0.35) : 0; // makin dekat → sedikit lebih tinggi
           const camX = tx - Math.sin(cs.yaw) * horiz;
           const camZ = tz - Math.cos(cs.yaw) * horiz;
           const camY = p.position.y + Math.sin(cs.pitch) * effDistance + 2.2 + lift;
 
-          p.cameraState.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.25);
+          p.cameraState.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), follow);
           p.cameraState.camera.lookAt(camTarget);
         });
 
@@ -21833,7 +21836,8 @@ ${errMsg}`);
         }
       }
 
-      function animate() {
+      let lastFrameTs = 0;
+      function animate(frameTs) {
         if (!isAnimationRunning || isContextLost || !renderer) return;
         animationFrameId = requestAnimationFrame(animate);
         // Kota tertutup jendela (materi/kuis/lemari/peta/menu): cukup digambar ±7 fps agar perangkat tidak panas
@@ -21842,7 +21846,14 @@ ${errMsg}`);
           if (coverTick !== 0) return;
         }
         governPerformance(performance.now());
-        const delta = Math.min(clock.getDelta(), 0.1);
+        // Langkah gerak dihitung dari waktu bingkai TAMPIL di layar (stempel waktu requestAnimationFrame),
+        // bukan jam saat kode berjalan: saat HP sibuk, jam kode naik-turun sehingga langkah per bingkai
+        // tidak rata dan kota terasa bergoncang.
+        const clockDelta = clock.getDelta();
+        const nowTs = (typeof frameTs === "number" && frameTs > 0) ? frameTs : performance.now();
+        const frameDelta = lastFrameTs ? (nowTs - lastFrameTs) / 1000 : clockDelta;
+        lastFrameTs = nowTs;
+        const delta = Math.min(frameDelta > 0 ? frameDelta : clockDelta, 0.1);
 
         // Animate Fountain Particles
         if (particlesGroup) {
@@ -22143,7 +22154,7 @@ ${errMsg}`);
         resolvePlayerToPlayerCollisions();
 
         // Update All Independent Player Cameras
-        updateAllPlayerCameras();
+        updateAllPlayerCameras(delta);
 
         // Check Proximity to Buildings, NPCs, & Books
         checkProximities();
