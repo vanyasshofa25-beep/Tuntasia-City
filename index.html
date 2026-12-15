@@ -4416,7 +4416,7 @@
 
         <div>
           <label class="block text-[#D9BE96] font-bold mb-1">Kualitas Grafis 3D</label>
-          <select id="cfgGraphicsLevel" onchange="GameApp.setGraphicsQualityPref(this.value)" class="w-full p-2.5 bg-[#0b1324] border border-[#203858] rounded-xl text-white text-xs">
+          <select id="cfgGraphicsLevel" onchange="GameApp.setGraphicsQualityPref(this.value, true)" class="w-full p-2.5 bg-[#0b1324] border border-[#203858] rounded-xl text-white text-xs">
             <option value="auto">Otomatis (Sesuai Perangkat)</option>
             <option value="high">Tinggi (Bayangan Halus, Awan, Lampu &amp; Dekorasi Penuh)</option>
             <option value="medium">Sedang (Seimbang untuk Tablet / Laptop Sekolah)</option>
@@ -12371,7 +12371,7 @@ ${errMsg}`);
       //    saat FPS turun (mis. perangkat mulai panas), 3) kota digambar ±7 fps saat tertutup jendela.
       const PIXEL_BUDGET = 3.2e6;            // ≈ 2400×1350 piksel per frame
       let basePixelRatio = 1, perfScale = 1;
-      const perfGov = { t0: 0, frames: 0, low: 0, high: 0 };
+      const perfGov = { t0: 0, frames: 0, low: 0, high: 0, fast: 0, raisedOnce: false };
       let sceneCovered = false, coverTick = 0;
       const COVER_IDS = ["modalBuildingSession", "modalWardrobe", "modalQuestBoard", "modalCityMap", "modalOrnamentShop", "modalSettings",
         "modalPauseMenu", "modalTeacherDashboard", "modalTeacherPin", "modalMyHistory", "modalTeacherGuidance", "modalSwitchPlayer", "modalSyncQueue", "modalLariKilat", "modalPwaInstall", "modalBadges", "modalMemori", "modalRank", "modalTembakBalon", "modalHalte"];
@@ -12395,14 +12395,43 @@ ${errMsg}`);
         const fps = perfGov.frames * 1000 / span;
         perfGov.t0 = now; perfGov.frames = 0;
         if (fps < 38) {
-          perfGov.high = 0;
+          perfGov.high = 0; perfGov.fast = 0;
           // layar besar (smartboard): resolusi tidak diturunkan di bawah 70% agar tulisan & objek tetap jelas
           const floor = Math.min(window.innerWidth || 0, window.innerHeight || 0) >= 900 ? 0.7 : 0.6;
-          if (++perfGov.low >= 2 && perfScale > floor) { perfScale = Math.max(floor, perfScale * 0.8); perfGov.low = 0; applyPixelRatio(); }
+          const severe = fps < 24;                       // sangat patah-patah: bereaksi tiap 3 detik
+          if (perfScale > floor + 0.001) {
+            if (++perfGov.low >= (severe ? 1 : 2)) { perfScale = Math.max(floor, perfScale * (severe ? 0.7 : 0.8)); perfGov.low = 0; applyPixelRatio(); }
+          } else if (fps < 32) {
+            // resolusi sudah minimum tapi masih berat: turunkan tingkat grafis (Tinggi → Sedang → Ringan)
+            if (++perfGov.low >= (severe ? 1 : 2)) { perfGov.low = 0; autoQualityStep(-1, floor); }
+          } else perfGov.low = 0;
         } else if (fps > 56) {
           perfGov.low = 0;
           if (++perfGov.high >= 5 && perfScale < 1) { perfScale = Math.min(1, perfScale / 0.8); perfGov.high = 0; applyPixelRatio(); }
-        } else { perfGov.low = 0; perfGov.high = 0; }
+          // lancar terus ±30 detik pada resolusi penuh: boleh naik satu tingkat lagi (sekali per sesi)
+          if (perfScale >= 1 && ++perfGov.fast >= 10) { perfGov.fast = 0; autoQualityStep(1, 1); }
+        } else { perfGov.low = 0; perfGov.high = 0; perfGov.fast = 0; }
+      }
+      // Tingkat grafis otomatis yang dipelajari per perangkat (dipakai lagi pada sesi berikutnya)
+      const GFX_ORDER = ["low", "medium", "high"];
+      const GFX_AUTO_CAP_KEY = "qurablox_gfx_auto_cap";
+      function autoTopLevel() {
+        const isTouch = checkTouchSupport();
+        if (!isTouch) return "high";
+        return Math.min(window.innerWidth, window.innerHeight) >= 600 ? "medium" : "low";
+      }
+      function autoQualityStep(dir, scaleAfter) {
+        const cur = currentGraphicsQuality === "standard" ? "high" : currentGraphicsQuality;
+        const top = autoTopLevel();
+        const j = GFX_ORDER.indexOf(cur) + dir;
+        if (j < 0 || j > GFX_ORDER.indexOf(top)) return false;
+        if (dir > 0) { if (perfGov.raisedOnce) return false; perfGov.raisedOnce = true; }
+        const next = GFX_ORDER[j];
+        try { if (next === top) localStorage.removeItem(GFX_AUTO_CAP_KEY); else localStorage.setItem(GFX_AUTO_CAP_KEY, next); } catch (e) {}
+        perfScale = dir < 0 ? Math.max(scaleAfter || 0.6, 0.85) : 1;
+        try { World3D.setGraphicsQuality(next); } catch (e) { console.warn("autoQualityStep", e); }
+        perfGov.t0 = 0;
+        return true;
       }
       setInterval(() => {
         try {
@@ -20328,6 +20357,18 @@ ${errMsg}`);
           try { applyQualityExtras(level); } catch (qErr) { console.warn("Quality extras notice", qErr); }
 
           const isTouch = checkTouchSupport();
+          const prevShadow = renderer.shadowMap.enabled + ":" + renderer.shadowMap.type;
+          const prevMapSize = (sunLightRef && sunLightRef.shadow) ? sunLightRef.shadow.mapSize.width : 0;
+          const finishShadowChange = () => {
+            try {
+              const sh = sunLightRef && sunLightRef.shadow;
+              if (sh && sh.map && sh.mapSize.width !== prevMapSize) { sh.map.dispose(); sh.map = null; }
+              // Bahan yang sudah tampil perlu disusun ulang agar bayangan benar-benar mati/hidup
+              if (scene && prevShadow !== renderer.shadowMap.enabled + ":" + renderer.shadowMap.type) {
+                scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []); ms.forEach(m => { if (m) m.needsUpdate = true; }); });
+              }
+            } catch (shErr) { console.warn("shadow change", shErr); }
+          };
 
           if (level === "low") {
             renderer.shadowMap.enabled = false;
@@ -20353,6 +20394,7 @@ ${errMsg}`);
               sunLightRef.shadow.mapSize.height = isTouch ? 1024 : 2048;
             }
           }
+          finishShadowChange();
         },
         getOrnamentSlot(id) {
           return ORNAMENT_PLACEMENT_SLOTS[id] || null;
@@ -23090,12 +23132,18 @@ Silakan berikan perangkat kepada ${p.name}.`);
       const GFX_PREF_KEY = "qurablox_graphics_quality";
       function resolveAutoQuality() {
         const isTouch = (typeof World3D !== 'undefined' && World3D.checkTouchSupport) ? World3D.checkTouchSupport() : false;
-        if (!isTouch) return "high";
-        return Math.min(window.innerWidth, window.innerHeight) >= 600 ? "medium" : "low";
+        let lvl = !isTouch ? "high" : (Math.min(window.innerWidth, window.innerHeight) >= 600 ? "medium" : "low");
+        // Perangkat yang pernah tersendat memakai tingkat yang sudah terbukti lancar
+        try {
+          const order = ["low", "medium", "high"], cap = localStorage.getItem("qurablox_gfx_auto_cap");
+          if (cap && order.indexOf(cap) >= 0 && order.indexOf(cap) < order.indexOf(lvl)) lvl = cap;
+        } catch (e) {}
+        return lvl;
       }
-      function setGraphicsQualityPref(value) {
+      function setGraphicsQualityPref(value, fromUser) {
         const v = ["auto", "low", "medium", "high"].includes(value) ? value : "auto";
         try { localStorage.setItem(GFX_PREF_KEY, v); } catch (e) {}
+        if (fromUser) { try { localStorage.removeItem("qurablox_gfx_auto_cap"); } catch (e) {} }
         const level = v === "auto" ? resolveAutoQuality() : v;
         if (typeof World3D !== "undefined" && World3D.setGraphicsQuality) World3D.setGraphicsQuality(level);
         const sel = document.getElementById("cfgGraphicsLevel");
@@ -36916,9 +36964,14 @@ module.exports = QRCode;
         try { QBTasks.init(); } catch (e) { console.warn("QBTasks.init", e); }
         try { QBRemedial.init(); } catch (e) { console.warn("QBRemedial.init", e); }
         try { NetStatus.render(); } catch (e) {}
+        // Profil pengembang di beranda digambar saat halaman dimuat; gambar ulang setelah data (mungkin) dipulihkan
+        try { if (typeof DevProfile !== "undefined") DevProfile.refresh(); } catch (e) {}
         (async () => {
           try { await BackendConfig.loadDeploymentFile(); } catch (e) {}
-          if (!pre || !pre.checked) { try { await OfflineStore.initAndMigrate(); } catch (e) { console.warn("IDB migrate", e); } }
+          if (!pre || !pre.checked) {
+            try { await OfflineStore.initAndMigrate(); } catch (e) { console.warn("IDB migrate", e); }
+            try { if (OfflineStore.status.restored && typeof DevProfile !== "undefined") DevProfile.refresh(); } catch (e) {}
+          }
           try { SyncEngine.start(); } catch (e) { console.warn("SyncEngine.start", e); }
           try { if (typeof PackSync !== "undefined") PackSync.start(); } catch (e) { console.warn("PackSync.start", e); }
           try { NetStatus.render(); } catch (e) {}
