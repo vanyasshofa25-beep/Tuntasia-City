@@ -3968,6 +3968,41 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
 .qb-faq > summary:hover { background: rgba(213,169,79,.08); }
 .qb-faq-group { margin: 1.1rem 0 .1rem; font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #A0711C; display: flex; align-items: center; gap: .45rem; }
 .qb-faq-group:first-child { margin-top: 0; }
+
+/* ===================== Grand Finale v2: tampilan sinematik ===================== */
+#modalGrandFinale::before, #modalGrandFinale::after { content: ""; position: absolute; left: 0; right: 0; height: 0; background: #05090f; z-index: 1; pointer-events: none; transition: height .7s cubic-bezier(.2,.8,.2,1); }
+#modalGrandFinale::before { top: 0; } #modalGrandFinale::after { bottom: 0; }
+#modalGrandFinale.gf-cine::before, #modalGrandFinale.gf-cine::after { height: 8.5vh; }
+#modalGrandFinale .gf-top, #modalGrandFinale .gf-bottom, #modalGrandFinale .gf-panel { z-index: 2; }
+#modalGrandFinale.gf-cine .gf-top, #modalGrandFinale.gf-cine .gf-bottom { background: transparent !important; }
+#modalGrandFinale.gf-cine .gf-vignette { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(5,9,15,.45) 100%); }
+/* Adegan 1: spanduk "Tuntas!" di atas, pemandangan 3D tetap terlihat */
+#modalGrandFinale .gf-panel-unlock { top: calc(8.5vh + 3.2rem) !important; bottom: auto !important; width: min(560px, calc(100vw - 2rem)); background: linear-gradient(180deg, rgba(8,40,44,.78), rgba(8,40,44,.55)) !important; backdrop-filter: blur(6px); padding: .9rem 1.1rem !important; }
+#modalGrandFinale .gf-panel-unlock .gf-unlock { display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: "ring av kick" "ring av title" "ring av name" "sub sub sub" "rew rew rew"; column-gap: .8rem; text-align: left; align-items: center; }
+#modalGrandFinale .gf-panel-unlock .gf-ring { grid-area: ring; width: 74px; height: 74px; margin: 0; }
+#modalGrandFinale .gf-panel-unlock .gf-ring span { font-size: 1.05rem; }
+#modalGrandFinale .gf-panel-unlock .gf-avatar { grid-area: av; width: 58px; height: 58px; margin: 0; }
+#modalGrandFinale .gf-panel-unlock .gf-kicker { grid-area: kick; margin: 0; }
+#modalGrandFinale .gf-panel-unlock .gf-title { grid-area: title; margin: 0; font-size: clamp(1.4rem, 3.4vw, 2rem); background: linear-gradient(90deg, #FDE68A, #F5C542, #FFF6D6, #F5C542); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; background-size: 200% 100%; animation: gfShine 2.4s linear infinite; }
+#modalGrandFinale .gf-panel-unlock .gf-name { grid-area: name; margin: 0; }
+#modalGrandFinale .gf-panel-unlock .gf-sub { grid-area: sub; margin-top: .45rem; }
+#modalGrandFinale .gf-panel-unlock .gf-reward { grid-area: rew; }
+/* Adegan 2–4: keterangan kecil di kiri bawah (seperti film) */
+#modalGrandFinale.gf-cine .gf-panel:not(.gf-panel-unlock) { right: auto; left: max(1rem, env(safe-area-inset-left)); bottom: calc(8.5vh + 3.6rem); width: min(380px, calc(100vw - 2rem)); background: linear-gradient(90deg, rgba(8,40,44,.8), rgba(8,40,44,.35)) !important; border-left: 3px solid #F5C542 !important; animation: gfLower .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes gfLower { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes gfShine { to { background-position: -200% 0; } }
+/* Bar kemajuan adegan otomatis */
+#modalGrandFinale.gf-cine .gf-dot.is-active { position: relative; overflow: hidden; }
+/* Blitz foto kenangan */
+#modalGrandFinale::selection { background: transparent; }
+#modalGrandFinale.gf-flash .gf-vignette { animation: gfFlash .65s ease-out; }
+@keyframes gfFlash { 0% { background: rgba(255,255,255,.95); } 100% { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(9,31,31,0.55) 100%); } }
+@media (max-width: 640px) {
+  #modalGrandFinale.gf-cine::before, #modalGrandFinale.gf-cine::after { height: 6vh; }
+  #modalGrandFinale .gf-panel-unlock { top: calc(6vh + 3rem) !important; }
+  #modalGrandFinale.gf-cine .gf-panel:not(.gf-panel-unlock) { left: .75rem; right: .75rem; width: auto; bottom: calc(6vh + 3.4rem); }
+}
+@media (prefers-reduced-motion: reduce) { #modalGrandFinale::before, #modalGrandFinale::after { transition: none; } #modalGrandFinale .gf-panel-unlock .gf-title { animation: none; } }
 </style>
 </head>
 <body class="relative min-h-screen bg-[#0b1324] text-[#EDE3D0] overflow-x-hidden">
@@ -32764,7 +32799,23 @@ module.exports = QRCode;
         return palace;
       }
 
-      function makeParticles(count, spread, colors, size) {
+      // =====================================================================
+      // GRAND FINALE v2 — koreografi sinematik
+      // Kamera mengikuti jalur lengkung yang mulus (bukan lompat A→B), barisan
+      // kehormatan di karpet merah, kembang api, sinar gerbang, kelopak bunga,
+      // lampu sorot & pilar cahaya; piala dipegang lalu diangkat tinggi.
+      // Semua objek dibuat di begin() dan dibuang di end().
+      // =====================================================================
+      const SZ = STAGE_Z, PZ = PALACE_Z, DOOR_Z = PALACE_Z - 10;
+      let fx = null;            // kumpulan efek tambahan (dibuang saat end)
+      let cin = null;           // jalur kamera aktif {curve, look, dur, t0}
+      let follow = null;        // kamera mengikuti siswa (karpet merah)
+      let heroOrbit = null;     // orbit sudut pahlawan (podium)
+      let camSmooth = null;     // posisi kamera yang dihaluskan
+      let lookSmooth = null;
+      let walkFrom = SZ - 14;
+
+      function makeParticles(count, spread, colors, size, additive) {
         const geo = new THREE.BufferGeometry();
         const pos = new Float32Array(count * 3);
         const col = new Float32Array(count * 3);
@@ -32778,19 +32829,96 @@ module.exports = QRCode;
         }
         geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-        const mat = new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false });
+        const mat = new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
         const pts = new THREE.Points(geo, mat);
         pts.userData.spread = spread;
         return pts;
       }
+      function fadeTex() {
+        return canvasTex(8, 256, (ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.35, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,1)");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        });
+      }
+      function glowMat(color, opacity, map) {
+        return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, map: map || null });
+      }
+      // Pilar cahaya vertikal (memudar ke atas)
+      function makePillar(radius, height, color) {
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, map: fadeTex() });
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.7, radius, height, 24, 1, true), mat);
+        m.geometry.translate(0, height / 2, 0); // alas di y=0, memancar ke atas (tekstur: terang di bawah, pudar di atas)
+        return m;
+      }
+      // Kembang api: kumpulan ledakan partikel yang dipakai ulang
+      function makeFireworks(n, per) {
+        const group = new THREE.Group();
+        const bursts = [];
+        for (let b = 0; b < n; b++) {
+          const geo = new THREE.BufferGeometry();
+          const pos = new Float32Array(per * 3);
+          geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          const mat = new THREE.PointsMaterial({ size: 0.9, color: 0xFFD27A, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+          const pts = new THREE.Points(geo, mat);
+          pts.visible = false;
+          group.add(pts);
+          bursts.push({ pts, vel: new Float32Array(per * 3), life: -1, per });
+        }
+        return { group, bursts, timer: 0.4, on: false };
+      }
+      const FW_COLORS = [0xF5C542, 0xFF7AB6, 0x4FE3C1, 0x8FB8FF, 0xFFFFFF, 0xFF9F43, 0xB58CFF];
+      function launchFirework(fw, x, y, z, big) {
+        const b = fw.bursts.find(q => q.life < 0) || fw.bursts[0];
+        const arr = b.pts.geometry.attributes.position.array;
+        const sp = big ? 13 : 9;
+        for (let i = 0; i < b.per; i++) {
+          arr[i * 3] = 0; arr[i * 3 + 1] = 0; arr[i * 3 + 2] = 0;
+          const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+          const s = sp * (0.75 + Math.random() * 0.35);
+          b.vel[i * 3] = r * Math.cos(th) * s; b.vel[i * 3 + 1] = u * s + 2; b.vel[i * 3 + 2] = r * Math.sin(th) * s;
+        }
+        b.pts.geometry.attributes.position.needsUpdate = true;
+        b.pts.position.set(x, y, z);
+        b.pts.material.color.setHex(FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)]);
+        b.pts.material.size = big ? 1.25 : 0.9;
+        b.pts.material.opacity = 1;
+        b.pts.visible = true;
+        b.life = 0;
+      }
+      function tickFireworks(fw, dt) {
+        if (!fw) return;
+        if (fw.on) {
+          fw.timer -= dt;
+          if (fw.timer <= 0) {
+            fw.timer = fw.fast ? 0.18 + Math.random() * 0.25 : 0.45 + Math.random() * 0.5;
+            launchFirework(fw, (Math.random() - 0.5) * 40, 24 + Math.random() * 14, PZ + (Math.random() - 0.5) * 14, Math.random() < 0.35);
+          }
+        }
+        fw.bursts.forEach(b => {
+          if (b.life < 0) return;
+          b.life += dt;
+          const arr = b.pts.geometry.attributes.position.array;
+          const drag = Math.max(0, 1 - 1.6 * dt);
+          for (let i = 0; i < b.per; i++) {
+            b.vel[i * 3 + 1] -= 5.5 * dt;
+            b.vel[i * 3] *= drag; b.vel[i * 3 + 1] *= drag; b.vel[i * 3 + 2] *= drag;
+            arr[i * 3] += b.vel[i * 3] * dt; arr[i * 3 + 1] += b.vel[i * 3 + 1] * dt; arr[i * 3 + 2] += b.vel[i * 3 + 2] * dt;
+          }
+          b.pts.geometry.attributes.position.needsUpdate = true;
+          b.pts.material.opacity = Math.max(0, 1 - Math.pow(b.life / 1.9, 2));
+          if (b.life > 1.9) { b.life = -1; b.pts.visible = false; }
+        });
+      }
 
       function spawnActors(playerData) {
         const scene = World3D.getScene();
+        const q = quality();
         // Avatar siswa (dibuat dari data pemain; avatar di kota tidak dipindah)
         const avDef = AVATARS_DATA.find(a => a.id === playerData.avatarId) || AVATARS_DATA[0];
-        student = AvatarFactory.createAvatarMesh({ gender: playerData.gender || avDef.gender, skinColor: playerData.skinColor || avDef.skinColor, eyeColor: avDef.eyeColor, equipped: playerData.equipped || avDef.defaultOutfit, sparkle: true });
-        student.position.set(0, 0, STAGE_Z - 12);
-        student.rotation.y = 0; // menghadap +z (ke istana) saat berjalan
+        student = AvatarFactory.createAvatarMesh({ gender: playerData.gender || avDef.gender, skinColor: playerData.skinColor || avDef.skinColor, eyeColor: avDef.eyeColor, equipped: playerData.equipped || avDef.defaultOutfit });
+        student.position.set(0, 0, walkFrom);
+        student.rotation.y = 0;
         try {
           const badge = World3D.createPlayerOverheadBadge(0, playerData.name || "Siswa", false);
           badge.position.y = (student.userData.topY || 6.2) + 1.0;
@@ -32798,33 +32926,80 @@ module.exports = QRCode;
           student.add(badge);
         } catch (e) {}
         scene.add(student);
-        // Enam avatar resmi sebagai penyambut (setengah lingkaran di sisi panggung)
+        // Enam karakter resmi: barisan kehormatan di kiri-kanan karpet merah
         actors = AVATARS_DATA.slice(0, 6).map((av, i) => {
           const m = AvatarFactory.createAvatarMesh({ gender: av.gender, skinColor: av.skinColor, eyeColor: av.eyeColor, equipped: av.defaultOutfit });
-          const side = i < 3 ? -1 : 1;
-          const k = i % 3;
-          const ang = (0.35 + k * 0.32) * side;
-          m.position.set(Math.sin(ang) * 8.2, 0, STAGE_Z + 1.5 - Math.cos(ang) * 4.5);
-          m.rotation.y = Math.PI + (-ang * 0.6); // menghadap ke kamera / panggung
-          m.scale.setScalar(0.001);
           m.userData.phase = i * 0.7;
           m.userData.avatarId = av.id;
+          m.userData.side = i % 2 ? 1 : -1;
+          m.userData.row = Math.floor(i / 2);
+          placeGuard(m);
           scene.add(m);
           return m;
         });
-        const q = quality();
-        sparkles = makeParticles(q === "low" ? 60 : 180, { x: 12, y: 12, z: 3 }, [0xF5C542, 0xFFF1B8, 0xE8B94A], 0.32);
-        sparkles.position.set(0, 1, PALACE_Z - 10.5);
+        // Efek
+        fx = { group: new THREE.Group(), extras: [] };
+        scene.add(fx.group);
+        sparkles = makeParticles(q === "low" ? 60 : 200, { x: 10, y: 11, z: 4 }, [0xF5C542, 0xFFF1B8, 0xE8B94A], 0.3, true);
+        sparkles.position.set(0, 0.5, DOOR_Z - 1.5);
         sparkles.visible = false;
-        confetti = makeParticles(q === "low" ? 120 : 380, { x: 22, y: 16, z: 14 }, [0xF5C542, 0x2BB3A3, 0xF78FB3, 0x7A3FD1, 0x6CCFC1, 0xFFFFFF], 0.42);
-        confetti.position.set(0, 0, STAGE_Z);
+        confetti = makeParticles(q === "low" ? 120 : 420, { x: 26, y: 18, z: 18 }, [0xF5C542, 0x2BB3A3, 0xF78FB3, 0x7A3FD1, 0x6CCFC1, 0xFFFFFF], 0.42);
+        confetti.position.set(0, 0, SZ - 2);
         confetti.visible = false;
-        scene.add(sparkles, confetti);
+        fx.petals = makeParticles(q === "low" ? 60 : 220, { x: 12, y: 13, z: 18 }, [0xFFB3C7, 0xFFFFFF, 0xFFD6E0, 0xF5C542], 0.34);
+        fx.petals.position.set(0, 0, SZ - 7);
+        fx.petals.visible = false;
+        fx.group.add(sparkles, confetti, fx.petals);
+        fx.fw = makeFireworks(q === "low" ? 3 : 7, q === "low" ? 50 : 110);
+        fx.group.add(fx.fw.group);
+        // Sinar cahaya dari gerbang istana
+        fx.rays = new THREE.Group();
+        for (let r = 0; r < 6; r++) {
+          const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 1.6 + r * 0.25, 24, 10, 1, true), glowMat(0xFFE2A0, 0));
+          ray.geometry.translate(0, -12, 0);
+          ray.rotation.x = Math.PI / 2 + 0.06 * (r % 3 - 1); // memancar keluar gerbang ke arah kota
+          ray.rotation.z = (r - 2.5) * 0.09;
+          ray.position.set((r - 2.5) * 0.55, 4.5 + (r % 2) * 1.2, DOOR_Z + 0.3);
+          fx.rays.add(ray);
+        }
+        fx.group.add(fx.rays);
+        // Pilar cahaya (pencapaian di kota) & pilar piala (podium)
+        fx.pillar = makePillar(2.3, 34, 0xF2B233); fx.group.add(fx.pillar);
+        fx.trophyBeam = makePillar(1.15, 30, 0xFFF1C4); fx.trophyBeam.position.set(0, 0.7, SZ); fx.group.add(fx.trophyBeam);
+        fx.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.15, 48), glowMat(0xF5C542, 0));
+        fx.ring.rotation.x = -Math.PI / 2; fx.group.add(fx.ring);
         if (q !== "low") {
           glowLight = new THREE.PointLight(0xFFD27A, 0, 70);
-          glowLight.position.set(0, 9, PALACE_Z - 13);
+          glowLight.position.set(0, 9, DOOR_Z - 3);
           scene.add(glowLight);
+          fx.spot = new THREE.SpotLight(0xFFF1C4, 0, 46, 0.32, 0.55, 1.2);
+          fx.spot.position.set(0, 20, SZ - 6);
+          fx.spot.target.position.set(0, 1, SZ);
+          scene.add(fx.spot, fx.spot.target);
+          fx.extras.push(fx.spot, fx.spot.target);
         }
+        fx.warm = new THREE.HemisphereLight(0xFFE3B0, 0x9A7B50, 0);
+        scene.add(fx.warm); fx.extras.push(fx.warm);
+      }
+      // Barisan kehormatan: 3 di kiri, 3 di kanan karpet, menghadap karpet & sedikit ke arah datangnya siswa
+      function placeGuard(m) {
+        const side = m.userData.side, row = m.userData.row;
+        m.position.set(side * 4.3, 0, SZ - 12.5 + row * 3.6);
+        m.rotation.y = side < 0 ? Math.PI / 2 + 0.35 : -(Math.PI / 2 + 0.35);
+        m.scale.setScalar(1);
+      }
+      // Mengapit podium: berdiri melengkung di kiri-kanan panggung, menghadap penonton
+      function flankSpot(m) {
+        const side = m.userData.side, row = m.userData.row;
+        return { x: side * (6.4 + row * 2.0), z: SZ + 0.6 - row * 1.3, ry: side < 0 ? Math.PI - 0.6 : Math.PI + 0.6 };
+      }
+      function placeFlank(m) { const f = flankSpot(m); m.position.set(f.x, 0, f.z); m.rotation.y = f.ry; m.userData.moveT = 99; }
+      // Foto kenangan: setengah lingkaran di atas panggung di belakang siswa
+      function placePhoto(m, i) {
+        const angs = [-62, 62, -36, 36, -12, 12];
+        const a = angs[i] * Math.PI / 180;
+        m.position.set(Math.sin(a) * 3.6, 0.7, SZ + 0.9 + Math.cos(a) * 0.9);
+        m.rotation.y = Math.PI;
       }
 
       function setDoors(v) {
@@ -32832,16 +33007,22 @@ module.exports = QRCode;
         if (doorL) doorL.rotation.y = 1.25 * v;
         if (doorR) doorR.rotation.y = -1.25 * v;
         if (portalGlow) portalGlow.material.color.setRGB(0.23 + 0.77 * v, 0.16 + 0.66 * v, 0.03 + 0.37 * v);
-        if (glowLight) glowLight.intensity = 2.4 * v;
+        if (glowLight) glowLight.intensity = 2.6 * v;
         if (sparkles) sparkles.visible = v > 0.05 && !reduced();
+        if (fx && fx.rays) fx.rays.children.forEach((r, i) => { r.material.opacity = (reduced() ? 0.08 : 0.11) * v * (0.7 + 0.3 * Math.sin(i * 1.7)); });
       }
 
       const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const smooth = (t) => t * t * (3 - 2 * t);
       function v3(x, y, z) { return new THREE.Vector3(x, y, z); }
+      // Jalur kamera lengkung: titik posisi & titik bidik, dengan percepatan halus di awal/akhir
+      function camPath(points, looks, dur) {
+        cin = { pos: new THREE.CatmullRomCurve3(points, false, "centripetal"), look: new THREE.CatmullRomCurve3(looks, false, "centripetal"), dur: reduced() ? 0.001 : dur, t: 0 };
+        follow = null; heroOrbit = null;
+      }
       function camTo(pos, look, dur) {
-        tmp.from = cam.position.clone();
-        tmp.lookFrom = (cam.userData.look || look).clone();
-        tmp.to = pos; tmp.lookTo = look; tmp.dur = reduced() ? 0.001 : dur; shotT = 0;
+        const from = cam.position.clone(), lf = (cam.userData.look || look).clone();
+        camPath([from, from.clone().lerp(pos, 0.5), pos], [lf, lf.clone().lerp(look, 0.5), look], dur);
       }
 
       function begin(playerIdx) {
@@ -32850,14 +33031,17 @@ module.exports = QRCode;
         const pd = d.players[playerIdx] || d.players[0];
         end();
         spawnActors(pd);
-        cam = new THREE.PerspectiveCamera(50, window.innerWidth / Math.max(1, window.innerHeight), 0.3, 900);
+        cam = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.3, 1200);
         const rt = World3D.getPlayersRuntime ? World3D.getPlayersRuntime()[playerIdx] : null;
         const p = rt ? rt.position : v3(0, 0, 20);
-        orbitCenter = v3(p.x, (p.y || 0) + 3, p.z);
-        cam.position.set(p.x + 10, (p.y || 0) + 7, p.z - 10);
+        orbitCenter = v3(p.x, (p.y || 0) + 2.6, p.z);
+        const yaw = rt && typeof rt.yaw === "number" ? rt.yaw : 0;
+        orbitCenter.userData = { yaw };
+        cam.position.set(p.x - Math.sin(yaw) * 11, (p.y || 0) + 4.8, p.z - Math.cos(yaw) * 11);
         cam.userData.look = orbitCenter.clone();
+        camSmooth = cam.position.clone(); lookSmooth = orbitCenter.clone();
         setDoors(0);
-        trophy.visible = false;
+        trophy.visible = false; trophy.scale.setScalar(1);
         active = true;
         World3D.setCinematicHook(update);
       }
@@ -32866,147 +33050,287 @@ module.exports = QRCode;
         if (!active) return;
         shot = name; shotT = 0;
         const R = reduced();
+        fx.fw.on = false; fx.fw.fast = false;
+        if (confetti) confetti.visible = false;
+        if (fx.petals) fx.petals.visible = false;
+        if (fx.spot) fx.spot.intensity = 0;
+        fx.trophyBeam.material.opacity = 0;
+        fx.pillar.material.opacity = 0; fx.ring.material.opacity = 0;
         if (name === "unlock") {
-          tmp.dur = 0;
+          // Cahaya emas memancar dari siswa; kamera naik memutar dari belakang
+          fx.pillar.position.set(orbitCenter.x, orbitCenter.y - 2.6, orbitCenter.z);
+          fx.ring.position.set(orbitCenter.x, orbitCenter.y - 2.5, orbitCenter.z);
+          const c = orbitCenter, yaw = (c.userData && c.userData.yaw) || 0;
+          const at = (ang, r, h) => v3(c.x - Math.sin(yaw + ang) * r, c.y + h, c.z - Math.cos(yaw + ang) * r);
+          camPath([at(0, 11, 2.2), at(0.9, 14, 5), at(1.9, 19, 9.5), at(2.6, 24, 13)], [c.clone(), c.clone(), v3(c.x, c.y + 1.5, c.z), v3(c.x, c.y + 3, c.z)], 5);
+          fx.warm.intensity = 0.25;
         } else if (name === "gate") {
-          camTo(v3(0, 24, STAGE_Z - 46), v3(0, 10, PALACE_Z - 8), 2.6);
-          tmp.next = { pos: v3(0, 10, STAGE_Z - 18), look: v3(0, 8, PALACE_Z - 8), dur: 3.2 };
+          // Terbang dari langit kota menuju istana, lalu turun rendah di depan gerbang yang terbuka
+          placeAllGuards(); student.visible = false;
+          camPath([v3(-34, 52, SZ - 100), v3(-22, 40, SZ - 72), v3(10, 26, SZ - 48), v3(3, 13, SZ - 34), v3(0, 10, SZ - 30)],
+                  [v3(0, 0, SZ - 64), v3(0, 5, SZ - 36), v3(0, 11, PZ - 4), v3(0, 7.5, DOOR_Z), v3(0, 6.8, DOOR_Z)], 7.4);
           doorsTarget = 1;
           if (R) setDoors(1);
+          fx.fw.on = !R;
+          fx.warm.intensity = 0.3;
         } else if (name === "celebrate") {
+          // Karpet merah: siswa berjalan, kamera mengikuti dari samping setinggi bahu
           setDoors(1); doorsTarget = 1;
-          camTo(v3(0, 6.5, STAGE_Z - 17), v3(0, 3.6, STAGE_Z), 1.8);
-          actors.forEach(a => { a.userData.popT = 0; });
-          if (confetti && !R) confetti.visible = true;
+          placeAllGuards();
+          student.visible = true;
+          student.position.set(0, 0, walkFrom); student.rotation.y = 0; student.userData.walkT = 0;
+          cin = null; heroOrbit = null;
+          follow = { side: 1 };
+          if (fx.petals && !R) fx.petals.visible = true;
+          fx.fw.on = !R;
           GrandFinale.playFanfare();
         } else if (name === "award") {
+          // Podium: lampu sorot, piala turun dalam pilar cahaya, dipegang lalu diangkat tinggi
           setDoors(1);
-          student.position.set(0, 0, STAGE_Z - 12);
-          student.rotation.y = 0;
-          student.userData.walkT = 0;
-          actors.forEach(a => a.scale.setScalar(1));
-          camTo(v3(7.5, 5.2, STAGE_Z - 11), v3(0, 3.4, STAGE_Z - 4), 1.6);
-          trophy.visible = false;
-          if (R) { student.position.set(0, 0.7, STAGE_Z); student.rotation.y = Math.PI; trophy.visible = true; trophy.position.set(0, 0.7 + (student.userData.topY || 6.2) + 1.8, STAGE_Z); }
+          placeAllGuards();
+          student.visible = true;
+          if (student.position.z < SZ - 5 || student.position.z > SZ) student.position.set(0, 0, SZ - 5);
+          student.userData.awardT = 0; student.userData.startZ = student.position.z;
+          actors.forEach(a => { a.userData.moveT = 0; a.userData.from = a.position.clone(); });
+          trophy.visible = false; trophy.userData.dropT = -1;
+          cin = null; follow = null;
+          heroOrbit = { a0: -0.6, a1: 0.28, r0: 25, r1: 18.5, h0: 9.5, h1: 5.6, dur: 9 };
+          fx.fw.on = !R; fx.fw.fast = false;
+          if (R) { finishAward(); actors.forEach(a => placeFlank(a)); }
         } else if (name === "summary" || name === "certificate") {
           setDoors(1);
-          actors.forEach(a => a.scale.setScalar(1));
-          placeStudentOnStage();
-          tmp.dur = 0; orbitCenter = v3(0, 4, STAGE_Z + 2);
+          actors.forEach(a => placeFlank(a));
+          student.visible = true;
+          finishAward();
+          const back = name === "summary";
+          camPath([cam.position.clone(), v3(back ? -8 : 9, 16, SZ - 40), v3(back ? -12 : 12, 21, SZ - 54)],
+                  [cam.userData.look.clone(), v3(0, 9, PZ - 6), v3(0, 10, PZ - 4)], 16);
+          fx.fw.on = !R; fx.fw.fast = false;
         } else if (name === "memory") {
           setDoors(1);
-          actors.forEach(a => a.scale.setScalar(1));
-          placeStudentOnStage();
+          student.visible = true;
+          finishAward();
+          student.position.set(0, 0.7, SZ - 0.9); student.rotation.y = Math.PI;
+          actors.forEach((a, i) => placePhoto(a, i));
+          fx.warm.intensity = 0;
           if (confetti && !R) confetti.visible = true;
-          camTo(v3(0, 5.2, STAGE_Z - 13.5), v3(0, 5.0, STAGE_Z + 2), 1.4);
+          camTo(v3(0, 5.6, SZ - 18), v3(0, 4.2, SZ + 0.6), 1.6);
         }
       }
-
-      function placeStudentOnStage() {
+      function placeAllGuards() { actors.forEach(a => placeGuard(a)); }
+      function finishAward() {
         if (!student) return;
-        student.position.set(0, 0.7, STAGE_Z);
-        student.rotation.y = Math.PI;
-        trophy.visible = true;
-        trophy.position.set(1.9, 0.7, STAGE_Z - 0.6);
-        trophy.scale.setScalar(0.7);
+        student.position.set(0, 0.7, SZ); student.rotation.y = Math.PI;
+        student.userData.awardT = 99;
+        trophy.visible = true; trophy.scale.setScalar(0.85);
+        trophy.userData.dropT = 99;
       }
 
       function skip() {
         if (!active) return;
-        shotT = 999;
-        if (tmp.to) { cam.position.copy(tmp.next ? tmp.next.pos : tmp.to); cam.userData.look = (tmp.next ? tmp.next.look : tmp.lookTo).clone(); tmp.next = null; tmp.to = null; }
+        if (cin) cin.t = cin.dur;
         if (shot === "gate" || shot === "celebrate") setDoors(1);
-        if (shot === "celebrate") actors.forEach(a => a.scale.setScalar(1));
-        if (shot === "award") {
-          student.userData.walkT = 999;
-          trophy.userData.riseT = 999;
-          student.position.set(0, 0.7, STAGE_Z); student.rotation.y = Math.PI;
-          trophy.visible = true; trophy.scale.setScalar(1);
-          trophy.position.set(0, 0.7 + (student.userData.topY || 6.2) + 1.8, STAGE_Z);
+        if (shot === "celebrate" && student) { student.userData.walkT = 99; student.position.set(0, 0, SZ - 5); }
+        if (shot === "award") finishAward();
+      }
+
+      function poseArms(m, mode, t, i) {
+        const u = m.userData, ra = u.rightArm, la = u.leftArm;
+        if (!ra || !la) return;
+        if (mode === "clap") {
+          const c = Math.abs(Math.sin(t * 9 + (i || 0)));
+          ra.rotation.x = -1.25; la.rotation.x = -1.25;
+          ra.rotation.z = -0.15 - c * 0.35; la.rotation.z = 0.15 + c * 0.35;
+        } else if (mode === "cheer") {
+          ra.rotation.x = -0.2; la.rotation.x = -0.2;
+          ra.rotation.z = 2.55 + Math.sin(t * 10 + (i || 0)) * 0.25; la.rotation.z = -2.55 - Math.sin(t * 10 + 1 + (i || 0)) * 0.25;
+        } else if (mode === "hold") {
+          ra.rotation.x = -1.45; la.rotation.x = -1.45; ra.rotation.z = -0.32; la.rotation.z = 0.32;
+        } else if (mode === "raise") {
+          ra.rotation.x = -0.15; la.rotation.x = -0.15; ra.rotation.z = 2.75; la.rotation.z = -2.75;
+        } else if (mode === "wave") {
+          ra.rotation.x = -0.25; ra.rotation.z = 2.3 + Math.sin(t * 9 + (i || 0)) * 0.4;
         }
       }
 
       function update(dt, elapsed) {
         if (!active || !cam) return null;
+        dt = Math.min(dt, 0.05);
         shotT += dt;
         const R = reduced();
-        // camera tween
-        if (tmp.to) {
-          const k = tmp.dur <= 0.01 ? 1 : Math.min(1, shotT / tmp.dur);
+        const topY = student ? (student.userData.topY || 6.2) : 6.2;
+        // ---------- kamera ----------
+        let tgtPos = null, tgtLook = null;
+        if (cin) {
+          cin.t += dt;
+          const k = cin.dur <= 0.01 ? 1 : Math.min(1, cin.t / cin.dur);
           const e = ease(k);
-          cam.position.set(tmp.from.x + (tmp.to.x - tmp.from.x) * e, tmp.from.y + (tmp.to.y - tmp.from.y) * e, tmp.from.z + (tmp.to.z - tmp.from.z) * e);
-          const lk = v3(tmp.lookFrom.x + (tmp.lookTo.x - tmp.lookFrom.x) * e, tmp.lookFrom.y + (tmp.lookTo.y - tmp.lookFrom.y) * e, tmp.lookFrom.z + (tmp.lookTo.z - tmp.lookFrom.z) * e);
-          cam.userData.look = lk;
-          if (k >= 1) {
-            if (tmp.next) { const n = tmp.next; tmp.next = null; tmp.from = cam.position.clone(); tmp.lookFrom = lk.clone(); tmp.to = n.pos; tmp.lookTo = n.look; tmp.dur = R ? 0.001 : n.dur; shotT = 0; }
-            else tmp.to = null;
+          tgtPos = cin.pos.getPoint(e); tgtLook = cin.look.getPoint(e);
+          if (k >= 1 && (shot === "summary" || shot === "certificate")) {
+            // ayunan pelan setelah mundur
+            tgtPos.x += Math.sin(elapsed * 0.25) * 1.5; tgtPos.y += Math.sin(elapsed * 0.31) * 0.6;
           }
-        } else if (shot === "unlock" && orbitCenter) {
-          const a = elapsed * (R ? 0 : 0.35);
-          cam.position.set(orbitCenter.x + Math.sin(a) * 12, orbitCenter.y + 4.5, orbitCenter.z + Math.cos(a) * 12);
-          cam.userData.look = orbitCenter.clone();
-        } else if ((shot === "summary" || shot === "certificate") && orbitCenter) {
-          const a = Math.PI + Math.sin(elapsed * (R ? 0 : 0.12)) * 0.55;
-          cam.position.set(orbitCenter.x + Math.sin(a) * 24, orbitCenter.y + 6, orbitCenter.z + Math.cos(a) * 24);
-          cam.userData.look = v3(0, 6, STAGE_Z + 6);
+        } else if (follow && student) {
+          const z = student.position.z;
+          tgtPos = v3(3.5, 11.5, z - 17); tgtLook = v3(-2.2, 3.6, z + 6); // derek dari belakang-atas, siswa berjalan di antara barisan
+        } else if (heroOrbit) {
+          const k = Math.min(1, shotT / (R ? 0.001 : heroOrbit.dur)), e = smooth(k);
+          const a = heroOrbit.a0 + (heroOrbit.a1 - heroOrbit.a0) * e, r = heroOrbit.r0 + (heroOrbit.r1 - heroOrbit.r0) * e;
+          tgtPos = v3(Math.sin(a) * r, heroOrbit.h0 + (heroOrbit.h1 - heroOrbit.h0) * e, SZ - Math.cos(a) * r);
+          tgtLook = v3(-2.6, 4.4 + e * 1.0, SZ); // pemain sedikit ke kanan, keterangan di kiri bawah
+        }
+        if (tgtPos) {
+          // penghalus: kamera tidak pernah "melompat"
+          const f = cin ? 1 : 1 - Math.pow(0.0015, dt);
+          camSmooth.lerp(tgtPos, f); lookSmooth.lerp(tgtLook, f);
+          cam.position.copy(camSmooth); cam.userData.look = lookSmooth.clone();
         }
         cam.lookAt(cam.userData.look);
-        // doors
-        if (shot === "gate" && doorsOpen < doorsTarget && shotT > 0.4) setDoors(Math.min(1, doorsOpen + dt / (R ? 0.01 : 2.4)));
-        // actors
+        // ---------- pencahayaan & efek per adegan ----------
+        if (shot === "unlock") {
+          const k = Math.min(1, shotT / 1.2);
+          fx.pillar.material.opacity = (R ? 0.2 : 0.32) * k;
+          const rr = 1 + ((shotT * 0.9) % 1) * 5;
+          fx.ring.scale.setScalar(rr); fx.ring.material.opacity = 0.65 * (1 - ((shotT * 0.9) % 1));
+        }
+        if (shot === "gate" && doorsOpen < doorsTarget && shotT > 3.4) setDoors(Math.min(1, doorsOpen + dt / (R ? 0.01 : 2.6)));
+        if (fx.spot) {
+          const want = shot === "award" ? 2.2 : shot === "memory" ? 1.1 : (shot === "summary" || shot === "certificate" ? 1.2 : 0);
+          fx.spot.intensity += (want - fx.spot.intensity) * Math.min(1, dt * 2);
+        }
+        // ---------- barisan kehormatan ----------
         actors.forEach((a, i) => {
-          if (shot === "celebrate" || shot === "award" || shot === "memory" || shot === "summary" || shot === "certificate") {
-            if (a.scale.x < 1) { a.userData.popT = (a.userData.popT || 0) + dt; const s = Math.min(1, Math.max(0.001, (a.userData.popT - i * 0.18) * 2.2)); a.scale.setScalar(s); }
-            const jump = (shot === "celebrate" && !R) ? Math.abs(Math.sin(elapsed * 4 + a.userData.phase)) * 0.9 : 0;
-            a.position.y = jump;
-            AvatarFactory.updateWalkAnimation(a, false, elapsed + a.userData.phase, jump > 0.15);
-            const ra = a.userData.rightArm;
-            if (ra && shot === "celebrate" && !R) { ra.rotation.z = -2.4 + Math.sin(elapsed * 6 + i) * 0.4; }
+          const sz = student ? student.position.z : 0;
+          let mode = "clap", hop = 0;
+          if (shot === "celebrate") {
+            const near = Math.abs(a.position.z - sz) < 2.6;
+            mode = near ? "cheer" : "clap";
+            if (near && !R) hop = Math.abs(Math.sin(elapsed * 7 + a.userData.phase)) * 0.45;
+          } else if (shot === "award" || shot === "summary" || shot === "certificate") {
+            const lift = student && student.userData.awardT > 4.2;
+            mode = lift ? "cheer" : "clap";
+            if (lift && !R) hop = Math.abs(Math.sin(elapsed * 6 + a.userData.phase)) * 0.55;
+          } else if (shot === "memory") {
+            mode = i % 2 ? "wave" : "cheer";
+          } else if (shot === "gate") {
+            mode = "clap";
+          }
+          const baseY = shot === "memory" ? 0.7 : 0;
+          let walking = false;
+          if (shot === "award" && a.userData.moveT < 2.2) {
+            const mt = (a.userData.moveT = (a.userData.moveT || 0) + dt);
+            const f = flankSpot(a), from = a.userData.from || a.position;
+            const k = smooth(Math.min(1, mt / 2.2));
+            a.position.x = from.x + (f.x - from.x) * k; a.position.z = from.z + (f.z - from.z) * k;
+            const dx = f.x - from.x, dz = f.z - from.z;
+            a.rotation.y = k < 0.85 ? Math.atan2(dx, dz) : f.ry;
+            walking = k < 1; hop = 0; mode = walking ? "none" : mode;
+          }
+          a.position.y = baseY + hop;
+          AvatarFactory.updateWalkAnimation(a, walking, elapsed + a.userData.phase, hop > 0.12);
+          if (mode !== "none" && (!R || mode !== "clap")) poseArms(a, mode, elapsed, i);
+          // kepala menoleh mengikuti siswa yang lewat
+          if (a.userData.head && student && shot === "celebrate") {
+            const dz = student.position.z - a.position.z;
+            a.userData.head.rotation.y = Math.max(-0.7, Math.min(0.7, -dz * 0.12 * a.userData.side));
           }
         });
-        // student
-        if (student) {
-          if (shot === "award") {
+        // ---------- siswa ----------
+        if (student && student.visible) {
+          if (shot === "celebrate") {
             const wt = (student.userData.walkT = (student.userData.walkT || 0) + dt);
-            const walkDur = R ? 0.01 : 3.0;
-            if (wt < walkDur) {
-              const k = wt / walkDur;
-              student.position.set(0, k > 0.85 ? 0.7 : 0, (STAGE_Z - 12) + 12 * k);
-              AvatarFactory.updateWalkAnimation(student, true, elapsed * 1.2, false);
+            const dur = R ? 0.01 : 7.2;
+            const k = Math.min(1, wt / dur);
+            student.position.set(0, 0, walkFrom + (SZ - 5 - walkFrom) * k);
+            student.rotation.y = 0;
+            AvatarFactory.updateWalkAnimation(student, k < 1, elapsed * 1.05, false);
+            if (k >= 1) poseArms(student, "wave", elapsed, 0);
+          } else if (shot === "award") {
+            const at = (student.userData.awardT = (student.userData.awardT || 0) + dt);
+            const z0 = student.userData.startZ != null ? student.userData.startZ : SZ - 5;
+            if (at < 1.6 && !R) {
+              // naik ke podium
+              const k = at / 1.6;
+              student.position.set(0, k > 0.55 ? 0.7 : 0, z0 + (SZ - z0) * smooth(k));
+              student.rotation.y = 0;
+              AvatarFactory.updateWalkAnimation(student, true, elapsed * 1.05, false);
             } else {
-              if (student.rotation.y < Math.PI) student.rotation.y = Math.min(Math.PI, student.rotation.y + dt * 4);
-              student.position.set(0, 0.7, STAGE_Z);
+              student.position.set(0, 0.7, SZ);
+              // berbalik menghadap penonton
+              const tr = Math.min(1, (at - 1.6) / 0.6);
+              student.rotation.y = Math.PI * smooth(R ? 1 : tr);
               AvatarFactory.updateWalkAnimation(student, false, elapsed, false);
-              if (!trophy.visible) { trophy.visible = true; trophy.userData.riseT = 0; trophy.scale.setScalar(1); }
-              trophy.userData.riseT = (trophy.userData.riseT || 0) + dt;
-              const top = (student.userData.topY || 6.2) + 0.7;
-              const ry = Math.min(1, trophy.userData.riseT / (R ? 0.01 : 1.6));
-              trophy.position.set(0, 0.7 + (top + 1.8 - 0.7) * ease(ry), STAGE_Z);
-              trophy.rotation.y += dt * 1.6;
-              const ra = student.userData.rightArm, la = student.userData.leftArm;
-              if (!R) { if (ra) ra.rotation.z = -2.6; if (la) la.rotation.z = 2.6; }
+              // piala turun dari langit dalam pilar cahaya
+              if (at > 2.0 && trophy.userData.dropT < 0) { trophy.userData.dropT = 0; trophy.visible = true; trophy.scale.setScalar(0.85); }
+              if (trophy.userData.dropT >= 0 && trophy.userData.dropT < 90) {
+                const d = (trophy.userData.dropT += dt);
+                const holdY = 0.7 + topY * 0.6, holdZ = SZ - 1.35;
+                const liftY = 0.7 + topY + 1.25;
+                if (d < 1.8) {
+                  const k = smooth(Math.min(1, d / 1.8));
+                  trophy.position.set(0, holdY + (1 - k) * 16, holdZ);
+                  fx.trophyBeam.material.opacity = 0.5 * (1 - Math.max(0, (d - 1.3) / 0.5));
+                  poseArms(student, "hold", elapsed, 0);
+                } else if (d < 3.0) {
+                  trophy.position.set(0, holdY, holdZ);
+                  fx.trophyBeam.material.opacity = 0;
+                  poseArms(student, "hold", elapsed, 0);
+                } else {
+                  const k = smooth(Math.min(1, (d - 3.0) / 0.7));
+                  trophy.position.set(0, holdY + (liftY - holdY) * k, holdZ + (SZ - holdZ) * k);
+                  poseArms(student, k > 0.4 ? "raise" : "hold", elapsed, 0);
+                  if (k > 0.2 && !trophy.userData.boom) {
+                    trophy.userData.boom = true;
+                    if (!R) { fx.fw.fast = true; for (let b = 0; b < 3; b++) launchFirework(fx.fw, (b - 1) * 12, 28 + b * 2, PZ - 2, true); }
+                    if (confetti && !R) confetti.visible = true;
+                    try { GrandFinale.playFanfare(); } catch (e) {}
+                  }
+                }
+                trophy.rotation.y += dt * 1.4;
+              }
             }
-          } else {
+          } else if (shot === "summary" || shot === "certificate" || shot === "memory") {
+            student.position.y = 0.7;
             AvatarFactory.updateWalkAnimation(student, false, elapsed, false);
-            if (trophy && trophy.visible) trophy.rotation.y += dt * 0.8;
+            if (shot === "memory") {
+              poseArms(student, "raise", elapsed, 0);
+              trophy.position.set(0, 0.7 + topY + 1.25, SZ - 0.9);
+            } else {
+              poseArms(student, "raise", elapsed, 0);
+              trophy.position.set(0, 0.7 + topY + 1.25, SZ);
+            }
+            trophy.rotation.y += dt * 0.8;
           }
         }
-        // particles
+        // ---------- partikel ----------
         if (sparkles && sparkles.visible) {
           const arr = sparkles.geometry.attributes.position.array;
-          for (let i = 1; i < arr.length; i += 3) { arr[i] += dt * 2.2; if (arr[i] > 12) arr[i] = 0; }
+          for (let i = 1; i < arr.length; i += 3) { arr[i] += dt * 2.0; if (arr[i] > 11) arr[i] = 0; }
           sparkles.geometry.attributes.position.needsUpdate = true;
         }
         if (confetti && confetti.visible) {
           const arr = confetti.geometry.attributes.position.array;
           for (let i = 0; i < arr.length; i += 3) {
-            arr[i + 1] -= dt * (2.2 + (i % 7) * 0.25);
-            arr[i] += Math.sin(elapsed * 2 + i) * dt * 0.6;
-            if (arr[i + 1] < 0) arr[i + 1] = 16;
+            arr[i + 1] -= dt * (2.0 + (i % 7) * 0.25);
+            arr[i] += Math.sin(elapsed * 2 + i) * dt * 0.7;
+            if (arr[i + 1] < 0) arr[i + 1] = 18;
           }
           confetti.geometry.attributes.position.needsUpdate = true;
         }
+        if (fx.petals && fx.petals.visible) {
+          const arr = fx.petals.geometry.attributes.position.array;
+          for (let i = 0; i < arr.length; i += 3) {
+            arr[i + 1] -= dt * (1.1 + (i % 5) * 0.15);
+            arr[i] += Math.sin(elapsed * 1.6 + i * 0.7) * dt * 0.9;
+            arr[i + 2] += Math.cos(elapsed * 1.3 + i) * dt * 0.4;
+            if (arr[i + 1] < 0) arr[i + 1] = 13;
+          }
+          fx.petals.geometry.attributes.position.needsUpdate = true;
+        }
+        tickFireworks(fx.fw, dt);
         cam.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        // layar tegak (HP): sudut pandang lebih lebar agar komposisi tetap utuh
+        cam.fov = cam.aspect < 0.8 ? 68 : cam.aspect < 1.2 ? 56 : 46;
         cam.updateProjectionMatrix();
         return cam;
       }
@@ -33019,13 +33343,14 @@ module.exports = QRCode;
       function end() {
         const scene = World3D.getScene ? World3D.getScene() : null;
         const dispose = World3D.disposeObject3D || (() => {});
-        [student, sparkles, confetti, glowLight].concat(actors).forEach(o => { if (o && scene) { scene.remove(o); dispose(o); } });
-        actors = []; student = null; sparkles = null; confetti = null; glowLight = null;
-        if (built) { setDoors(0); if (trophy) trophy.visible = false; }
+        const extras = fx ? fx.extras : [];
+        [student, glowLight, fx && fx.group].concat(actors).concat(extras).forEach(o => { if (o && scene) { scene.remove(o); try { dispose(o); } catch (e) {} } });
+        actors = []; student = null; sparkles = null; confetti = null; glowLight = null; fx = null;
+        if (built) { setDoors(0); if (trophy) { trophy.visible = false; trophy.userData.boom = false; } }
         if (active && World3D.setCinematicHook) World3D.setCinematicHook(null);
-        active = false; shot = null; cam = null; tmp.to = null; tmp.next = null;
+        active = false; shot = null; cam = null; cin = null; follow = null; heroOrbit = null; tmp.to = null; tmp.next = null;
       }
-      return { ensurePalace, begin, playShot, skip, update, capture, end, isActive: () => active, getActors: () => actors, getStudent: () => student, getDoorsOpen: () => doorsOpen, getTrophy: () => trophy, PALACE_Z, STAGE_Z };
+      return { ensurePalace, begin, playShot, skip, update, capture, end, isActive: () => active, getActors: () => actors, getStudent: () => student, getDoorsOpen: () => doorsOpen, getTrophy: () => trophy, getCamera: () => cam, PALACE_Z, STAGE_Z };
     })();
 
     const GrandFinale = (() => {
@@ -33140,18 +33465,36 @@ module.exports = QRCode;
         });
       }
 
+      // Adegan sinematik (1–4) berjalan otomatis seperti film; Ringkasan dst. menunggu siswa
+      const CINE_MS = { unlock: 5200, gate: 7600, celebrate: 7900, award: 9200 };
       function goTo(i) {
         state.idx = Math.max(0, Math.min(SCENES.length - 1, i));
         const sc = SCENES[state.idx];
         try { FinaleStage.playShot(sc.id); } catch (e) { console.warn("playShot", e); }
         render();
-        if (sc.id === "memory") setTimeout(() => { if (state.open && SCENES[state.idx].id === "memory") captureMemory(); }, document.body.classList.contains("gf-reduced") ? 50 : 1500);
+        const m = document.getElementById("modalGrandFinale");
+        if (m) m.classList.toggle("gf-cine", !!CINE_MS[sc.id]);
+        clearTimeout(state.autoT);
+        const reducedMotion = document.body.classList.contains("gf-reduced");
+        if (CINE_MS[sc.id] && !reducedMotion) {
+          const id = sc.id;
+          state.autoT = setTimeout(() => { if (state.open && SCENES[state.idx].id === id) next(); }, CINE_MS[id]);
+        }
+        if (sc.id === "memory") setTimeout(() => { if (state.open && SCENES[state.idx].id === "memory") captureMemory(); }, reducedMotion ? 50 : 2300);
       }
       function next() { if (state.idx < SCENES.length - 1) goTo(state.idx + 1); else close(); }
       function prev() { if (state.idx > 0) goTo(state.idx - 1); }
-      function skip() { try { FinaleStage.skip(); } catch (e) {} const p = document.getElementById("gfPanel"); if (p) p.classList.add("gf-skipped"); }
+      // "Lewati Animasi": dari adegan sinematik langsung ke Ringkasan Pencapaian
+      function skip() {
+        const si = SCENES.findIndex(x => x.id === "summary");
+        if (state.open && si > 0 && state.idx < si) { goTo(si); return; }
+        try { FinaleStage.skip(); } catch (e) {}
+        const p = document.getElementById("gfPanel"); if (p) p.classList.add("gf-skipped");
+      }
 
       function close() {
+        clearTimeout(state.autoT);
+        try { const gm = document.getElementById("modalGrandFinale"); if (gm) gm.classList.remove("gf-cine"); } catch (e) {}
         FinaleStage.end();
         state.open = false;
         const m = document.getElementById("modalGrandFinale");
@@ -33332,6 +33675,8 @@ module.exports = QRCode;
         });
       }
       async function captureMemory() {
+        // efek blitz kamera
+        try { const gm = document.getElementById("modalGrandFinale"); if (gm && !document.body.classList.contains("gf-reduced")) { gm.classList.remove("gf-flash"); void gm.offsetWidth; gm.classList.add("gf-flash"); setTimeout(() => gm.classList.remove("gf-flash"), 700); } } catch (e) {}
         const frame = FinaleStage.capture(1600, 900);
         state.memoryDataUrl = await composeMemory(frame);
         const img = document.getElementById("gfMemoryImg");
