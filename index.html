@@ -28713,13 +28713,51 @@ module.exports = QRCode;
         const packs = d.platform && d.platform.packs ? d.platform.packs : {};
         return packs[packId || (d.platform && d.platform.activePackId)] || null;
       }
+      // Gelar & keterangan bawaan paket PAI per semester (dipakai selama guru belum menyimpan gelar sendiri)
+      const PACK_AWARD_DEFAULTS = {
+        pai_7a: { title: "Sahabat Iman dan Ikhlas", subtitle: "Tuntas Bab 1–5: keimanan, Asmaulhusna, ikhlas, sujud, dan Bani Umayyah" },
+        pai_7b: { title: "Pelajar Takwa dan Syukur", subtitle: "Tuntas Bab 6–10: takwa, malaikat, syukur, salat Jumat, dan Bani Abbasiyah" },
+        pai_8a: { title: "Penjaga Amanah dan Alam", subtitle: "Tuntas Bab 1–5 dan pengayaan cinta tanah air" },
+        pai_8b: { title: "Duta Moderasi dan Toleransi", subtitle: "Tuntas Bab 6–10: moderat, nabi dan rasul, toleransi, muamalah, dan ilmuwan muslim" },
+        pai_9a: { title: "Pencinta Ilmu dan Kasih Sayang", subtitle: "Tuntas Bab 1–5 dan pengayaan Islam Nusantara" },
+        pai_9b: { title: "Pejuang Sabar dan Tawakal", subtitle: "Tuntas Bab 6–10: sabar, qada dan qadar, cinta alam, rukhsah, dan Daulah Mughal" }
+      };
+      const PAI_TEACHER_TITLE = "Guru Pendidikan Agama Islam dan Budi Pekerti";
+      const IDENTITY_KEYS = ["schoolName", "teacherName", "teacherTitle", "city", "logoDataUrl"];
+      const subjectKey = p => String((p && p.subjectName) || "").trim().toLowerCase();
       function getConfig(packId, data) {
         const pack = getPack(data, packId);
         const cfg = normalizeConfig(pack ? pack.completion : null);
         // Gelar bawaan mengikuti paket: "Tajwid" hanya untuk paket Ilmu Tajwid
         const custom = pack && pack.completion && pack.completion.award && pack.completion.award.title;
-        if (!custom && pack && pack.id !== ContentManager.DEFAULT_PACK_ID) cfg.award.title = "Penjaga Cahaya Ilmu";
+        if (!custom && pack) {
+          const def = PACK_AWARD_DEFAULTS[pack.id];
+          if (def) { cfg.award.title = def.title; cfg.award.subtitle = def.subtitle; }
+          else if (pack.id !== ContentManager.DEFAULT_PACK_ID) cfg.award.title = "Penjaga Cahaya Ilmu";
+        }
+        if (pack && !pack.completion && /^pendidikan agama islam/.test(subjectKey(pack))) cfg.certificate.teacherTitle = PAI_TEACHER_TITLE;
         return cfg;
+      }
+      // Paket lain dengan mata pelajaran yang sama (untuk berbagi identitas sertifikat)
+      function samePackIds(packId, data) {
+        const d = data || StorageManager.getData();
+        const pack = getPack(d, packId);
+        const key = subjectKey(pack);
+        if (!pack || !key) return [];
+        return Object.keys((d.platform && d.platform.packs) || {}).filter(id => id !== pack.id && subjectKey(d.platform.packs[id]) === key);
+      }
+      // Salin nama sekolah, guru, jabatan, kota, dan logo ke semua paket bermapel sama; hanya paket yang berubah yang naik versi
+      function shareIdentity(packId, cert) {
+        const ids = samePackIds(packId);
+        let changed = 0, failed = 0;
+        ids.forEach(id => {
+          const cfg = getConfig(id);
+          if (IDENTITY_KEYS.every(k => String(cfg.certificate[k] || "") === String(cert[k] || ""))) return;
+          IDENTITY_KEYS.forEach(k => { cfg.certificate[k] = cert[k] || ""; });
+          const res = saveConfig(id, cfg);
+          if (res.ok) changed++; else failed++;
+        });
+        return { total: ids.length, changed, failed };
       }
       function saveConfig(packId, cfg) {
         const d = StorageManager.getData();
@@ -29041,7 +29079,7 @@ module.exports = QRCode;
       }
 
       return {
-        CRITERIA_TYPES, MODES, defaultConfig, normalizeConfig, getConfig, saveConfig, getPack, packBuildings,
+        CRITERIA_TYPES, MODES, defaultConfig, normalizeConfig, getConfig, saveConfig, samePackIds, shareIdentity, getPack, packBuildings,
         markMateriRead, computeProgress, evaluate, claim, getAchievement, listAchievements, updateAchievement, resetAchievement,
         notifyIfEligible, newCertificateNumber, isValidCertificateNumber, achievementId, roundInfo
       };
@@ -31190,6 +31228,7 @@ module.exports = QRCode;
         const d = StorageManager.getData();
         const pack = ContentManager.getActivePack(d);
         const cfg = CompletionEngine.getConfig(pack.id, d);
+        const sameIds = CompletionEngine.samePackIds(pack.id, d);
         draft = QBUtil.deepClone(cfg);
         logoDraft = cfg.certificate.logoDataUrl || "";
         const buildings = CompletionEngine.packBuildings(pack);
@@ -31258,6 +31297,7 @@ module.exports = QRCode;
                 </div>
               </div>
             </div>
+            ${sameIds.length ? `<label for="gfCertShare" class="flex items-start gap-2 mt-3 text-[11px] font-bold text-[#FFE9C4] cursor-pointer"><input id="gfCertShare" type="checkbox" checked class="mt-0.5 shrink-0"> <span>Pakai nama sekolah, nama guru, jabatan, kota, dan logo ini untuk <b>semua paket ${esc(pack.subjectName || "")}</b> (${sameIds.length} paket lain) saat disimpan</span></label>` : ""}
             <p class="text-[10px] text-[#D9BE96] mt-2">QR verifikasi hanya muncul pada sertifikat yang sudah <b>VERIFIED</b> oleh server dan bila alamat halaman verifikasi sudah diisi di tab Online &amp; Kelas.</p>
           </div>
           <div class="ts-row">
@@ -31378,7 +31418,15 @@ module.exports = QRCode;
         const pack = ContentManager.getActivePack();
         const res = CompletionEngine.saveConfig(pack.id, cfg);
         if (!res.ok) { toast("Gagal menyimpan (penyimpanan penuh?).", "bad"); return res; }
-        toast(`Pengaturan Grand Finale & sertifikat tersimpan (versi ${res.config.version}). Agar sampai ke siswa: tab Online & Kelas → Terbitkan ke Siswa.`, "ok");
+        const share = document.getElementById("gfCertShare");
+        let shareTxt = "";
+        if (share && share.checked) {
+          const sh = CompletionEngine.shareIdentity(pack.id, res.config.certificate);
+          res.shared = sh;
+          if (sh.failed) shareTxt = ` Identitas gagal disalin ke ${sh.failed} paket (penyimpanan penuh?).`;
+          else if (sh.changed) shareTxt = ` Identitas sertifikat juga dipakai di ${sh.changed} paket ${pack.subjectName || ""} lainnya.`;
+        }
+        toast(`Pengaturan Grand Finale & sertifikat tersimpan (versi ${res.config.version}).${shareTxt} Agar sampai ke siswa: tab Online & Kelas → Terbitkan ke Siswa.`, (res.shared && res.shared.failed) ? "bad" : "ok");
         render();
         GrandFinale.refreshHudBadges();
         return res;
