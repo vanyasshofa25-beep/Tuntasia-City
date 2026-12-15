@@ -18817,8 +18817,10 @@ ${errMsg}`);
             const maxZ = c.maxZ + playerCollisionRadius;
 
             if (testX > minX && testX < maxX && testZ > minZ && testZ < maxZ) {
-              if (moveX > 0) testX = minX;
-              else if (moveX < 0) testX = maxX;
+              // Tahan di sisi asal. Bila sudah berada di dalam (mis. terdorong dari benda lain yang menempel),
+              // jangan dilempar ke sisi seberang — keluarkan lewat sisi terdekat pada tahap akhir.
+              if (currentX <= minX + 0.001) testX = minX;
+              else if (currentX >= maxX - 0.001) testX = maxX;
             }
           } else if (c.type === 'circle') {
             const dist = Math.hypot(testX - c.x, testZ - c.z);
@@ -18850,8 +18852,8 @@ ${errMsg}`);
             const maxZ = c.maxZ + playerCollisionRadius;
 
             if (targetX > minX && targetX < maxX && testZ > minZ && testZ < maxZ) {
-              if (moveZ > 0) testZ = minZ;
-              else if (moveZ < 0) testZ = maxZ;
+              if (currentZ <= minZ + 0.001) testZ = minZ;
+              else if (currentZ >= maxZ - 0.001) testZ = maxZ;
             }
           } else if (c.type === 'circle') {
             const dist = Math.hypot(targetX - c.x, testZ - c.z);
@@ -18870,6 +18872,38 @@ ${errMsg}`);
           }
         }
         targetZ = testZ;
+
+        // Step 2b: Keluarkan dari benda yang masih bertumpuk (tiang/menara yang menempel pada gedung)
+        //          lewat sisi TERDEKAT. Beberapa putaran agar tidak terjepit di antara dua benda.
+        for (let pass = 0; pass < 4; pass++) {
+          let moved = false;
+          for (let i = 0; i < worldColliders.length; i++) {
+            const c = worldColliders[i];
+            if (c.disabled) continue;
+            if (c.type === 'box') {
+              const minX = c.minX - playerCollisionRadius, maxX = c.maxX + playerCollisionRadius;
+              const minZ = c.minZ - playerCollisionRadius, maxZ = c.maxZ + playerCollisionRadius;
+              if (targetX > minX && targetX < maxX && targetZ > minZ && targetZ < maxZ) {
+                const dl = targetX - minX, dr = maxX - targetX, dn = targetZ - minZ, df = maxZ - targetZ;
+                const m = Math.min(dl, dr, dn, df);
+                if (m === dl) targetX = minX; else if (m === dr) targetX = maxX; else if (m === dn) targetZ = minZ; else targetZ = maxZ;
+                moved = true;
+              }
+            } else if (c.type === 'circle') {
+              const dx = targetX - c.x, dz = targetZ - c.z, dist = Math.hypot(dx, dz);
+              const minAllowed = c.radius + playerCollisionRadius;
+              if (dist < minAllowed - 0.0001) {
+                if (dist > 0.0001) { targetX = c.x + dx / dist * minAllowed; targetZ = c.z + dz / dist * minAllowed; }
+                else targetX = c.x + minAllowed;
+                moved = true;
+              }
+            } else if (c.type === 'obox') {
+              const o = oboxPushOut(c, targetX, targetZ, playerCollisionRadius);
+              if (o) { targetX = o[0]; targetZ = o[1]; moved = true; }
+            }
+          }
+          if (!moved) break;
+        }
 
         // Step 3: City Boundaries (Kota Qurani melingkar: tembok ±196; tata letak lama: ±94)
         const lim = QBLayout.big ? QBLayout.G.H - 2 : 94;
