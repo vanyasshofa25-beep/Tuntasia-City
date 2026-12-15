@@ -3956,6 +3956,18 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
   .qj-side { gap: .42rem; padding: .8rem .85rem .7rem; } .qj-title { font-size: 18px; margin: -.15rem 0 0; }
   .qj-card { padding: .45rem .7rem .45rem .5rem; } .qj-ic { width: 38px; height: 38px; } .qj-ic svg { width: 27px; height: 27px; }
 }
+
+/* Tanya Jawab: lipat-buka per kelompok */
+.qb-faq { padding: 0; overflow: hidden; }
+.qb-faq > summary { list-style: none; cursor: pointer; padding: 1rem 1.15rem; }
+.qb-faq > summary::-webkit-details-marker { display: none; }
+.qb-faq > summary > span { flex: 1 1 auto; }
+.qb-faq > div { padding: 0 1.15rem 1.05rem 2.9rem; }
+.qb-faq-chev { font-size: 12px; opacity: .6; transition: transform .25s; }
+.qb-faq[open] .qb-faq-chev { transform: rotate(180deg); }
+.qb-faq > summary:hover { background: rgba(213,169,79,.08); }
+.qb-faq-group { margin: 1.1rem 0 .1rem; font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #A0711C; display: flex; align-items: center; gap: .45rem; }
+.qb-faq-group:first-child { margin-top: 0; }
 </style>
 </head>
 <body class="relative min-h-screen bg-[#0b1324] text-[#EDE3D0] overflow-x-hidden">
@@ -4161,7 +4173,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
         
         <div class="text-center max-w-3xl mx-auto mb-14">
           <span class="inline-block px-3.5 py-1 rounded-full text-xs font-black bg-[#D5A94F]/20 text-[#D5A94F] border border-[#D5A94F]/40 uppercase tracking-widest mb-3">
-            Satu Kota, Lima Akademi Tajwid
+            Satu Kota, <span data-zone-count>5</span> Gedung Akademi
           </span>
           <h2 id="landingZoneTitle" class="font-display text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
             Jelajahi Lima Zona Pembelajaran Tajwid
@@ -4331,7 +4343,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
             </div>
             <h3 class="font-display text-lg font-bold text-white mb-2">Masuk & Belajar</h3>
             <p class="text-xs text-[#D9BE96] leading-relaxed mb-4">
-              Dekati salah satu dari 5 akademi tajwid, tekan tombol [E] atau sentuh tombol interaksi. Buka Ruang Materi, lalu kerjakan Latihan Terbimbing atau Ujian Tantangan berwaktu.
+              Dekati salah satu gedung akademi, tekan tombol [E] atau sentuh tombol interaksi. Buka Ruang Materi, lalu kerjakan Latihan Terbimbing atau Ujian Tantangan berwaktu.
             </p>
             <div class="p-2.5 rounded-xl bg-[#0b1324] border border-[#203858] text-[11px] text-[#38bdf8] font-semibold flex items-center gap-2">
               <i class="fa-solid fa-graduation-cap"></i> Uji Pemahamanmu
@@ -4497,7 +4509,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
             </div>
             <h3 class="font-display text-lg font-bold text-white mb-2">1. Siapkan Pembelajaran</h3>
             <p class="text-xs text-[#D9BE96] leading-relaxed mb-4">
-              Atur modul pembelajaran 5 zona tajwid, tambahkan butir soal baru, sesuaikan durasi waktu kuis, dan manfaatkan generator AI untuk menyusun soal latihan tambahan.
+              Atur paket materi setiap gedung, tambahkan butir soal baru, sesuaikan durasi waktu kuis, dan manfaatkan generator AI untuk menyusun soal latihan tambahan.
             </p>
             <span class="text-[11px] text-[#D5A94F] font-semibold flex items-center gap-1.5">
               <i class="fa-solid fa-sliders"></i> Kustomisasi Bebas
@@ -4571,58 +4583,54 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
           </p>
         </div>
 
-        <div class="space-y-4 text-sm">
-          
-          <div class="glass-navy rounded-2xl p-5 border-[#203858]">
-            <h4 class="font-bold text-white text-base mb-2 flex items-center gap-2.5">
-              <i class="fa-solid fa-circle-question text-[#D5A94F]"></i>
-              Apakah game ini memerlukan instalasi aplikasi khusus?
-            </h4>
-            <p class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">
-              Tidak. Tuntasia City berjalan langsung di peramban web modern (Google Chrome, Microsoft Edge, Safari, Mozilla Firefox) tanpa perlu memasang aplikasi tambahan apapun.
-            </p>
-          </div>
-
-          <div class="glass-navy rounded-2xl p-5 border-[#203858]">
-            <h4 class="font-bold text-white text-base mb-2 flex items-center gap-2.5">
-              <i class="fa-solid fa-circle-question text-[#247B69]"></i>
-              Bagaimana cara kerja mode Co-op Lokal P1–P4?
-            </h4>
-            <p class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">
-              Guru atau siswa dapat mendaftarkan hingga 4 murid sekaligus dalam satu perangkat. Saat bergantian menjawab tantangan di akademi tajwid, skor, koin, riwayat jawaban, dan lemari gaya masing-masing pemain tercatat secara independen.
-            </p>
-          </div>
-
-          <div class="glass-navy rounded-2xl p-5 border-[#203858]">
-            <h4 class="font-bold text-white text-base mb-2 flex items-center gap-2.5">
-              <i class="fa-solid fa-circle-question text-[#155E63]"></i>
-              Apakah data riwayat asesmen dan wardrobe akan hilang jika browser ditutup?
-            </h4>
-            <p class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">
-              Data progres karakter, koin emas, busana lemari gaya yang dibeli, serta seluruh riwayat asesmen tersimpan aman di penyimpanan lokal (LocalStorage) browser perangkat Anda.
-            </p>
-          </div>
-
-          <div class="glass-navy rounded-2xl p-5 border-[#203858]">
-            <h4 class="font-bold text-white text-base mb-2 flex items-center gap-2.5">
-              <i class="fa-solid fa-circle-question text-[#8B5CF6]"></i>
-              Bagaimana jika guru ingin mengubah atau mereset PIN keamanan?
-            </h4>
-            <p class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">
-              Setelah berhasil masuk ke Panel Guru, terdapat tab konfigurasi keamanan untuk memperbarui PIN guru dengan verifikasi kata sandi baru atau mereset ke nilai awal.
-            </p>
-          </div>
-
-          <div class="glass-navy rounded-2xl p-5 border-[#203858]">
-            <h4 class="font-bold text-white text-base mb-2 flex items-center gap-2.5">
-              <i class="fa-solid fa-circle-question text-[#B96F4C]"></i>
-              Apakah materi ini sesuai dengan buku panduan tajwid resmi?
-            </h4>
-            <p class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">
-              Ya, seluruh materi pada 5 Zona Pembelajaran diselaraskan dengan Panduan Ilmu Tajwid Kelas IX SMP dan kurikulum Al-Qur'an terpadu karya Vanytrihazhiyah, S.Ag.
-            </p>
-          </div>
-
+        <div class="space-y-3 text-sm">
+          <p class="qb-faq-group"><i class="fa-solid fa-gamepad"></i> Tentang Game</p>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]" open>
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-city text-[#D5A94F]"></i><span>Apa itu Tuntasia City?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Tuntasia City adalah game petualangan belajar 3D. Murid menjelajahi kota, bertanya kepada warga, lalu masuk ke gedung akademi untuk membaca <b>materi</b>, mengerjakan <b>latihan terbimbing</b>, dan menaklukkan <b>ujian tantangan</b>. Setiap gedung berisi satu bab/topik, sehingga belajar terasa seperti petualangan.</div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-layer-group text-[#247B69]"></i><span>Mata pelajaran apa saja yang bisa dipakai?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Semua mata pelajaran. Isi gedung diatur lewat <b>paket materi</b>. Tersedia paket bawaan (misalnya Ilmu Tajwid dan Pendidikan Agama Islam dan Budi Pekerti Fase D Kelas VII–IX per semester), dan guru dapat membuat paket sendiri di Teacher Studio: menulis materi, menambah soal, mengimpor soal dari Excel/Word, atau memakai generator soal AI.</div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-book-open-reader text-[#155E63]"></i><span>Materi yang sedang aktif mengacu pada apa?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed"><span data-pack-about>Materi mengikuti paket yang sedang aktif di perangkat ini.</span></div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-trophy text-[#D5A94F]"></i><span>Bagaimana murid dinyatakan tuntas?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Setiap gedung memiliki <b>KKM</b>. Nilai ujian menentukan bintang ★1–3, dan murid yang belum tuntas mendapat latihan ulang/remedial. Setelah semua gedung tuntas, murid membuka <b>Grand Finale</b> dan mendapatkan sertifikat dengan kode verifikasi. Mode Master tersedia untuk tantangan ulang yang lebih sulit.</div>
+          </details>
+          <p class="qb-faq-group"><i class="fa-solid fa-chalkboard-user"></i> Di Kelas & untuk Guru</p>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-users text-[#247B69]"></i><span>Fitur apa yang bisa dipakai bersama satu kelas?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed"><b>Co-op Lokal P1–P4</b> (hingga 4 murid bergantian di satu perangkat, nilai tercatat terpisah), <b>Cerdas Cermat</b> antar regu di layar proyektor, dan <b>Kuis Langsung</b> — murid menjawab dari HP masing-masing sementara skor tampil di layar guru.</div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-chart-column text-[#D5A94F]"></i><span>Bagaimana guru memantau nilai dan kemajuan murid?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Lewat <b>Panel Guru › Teacher Studio</b>: riwayat asesmen, analisis soal & penguasaan materi, remedial, peringkat, laporan kemajuan per murid, serta ekspor CSV. Dengan <b>Kelas Online</b>, nilai murid dari HP masing-masing terkirim ke Google Sheet milik guru.</div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-pen-to-square text-[#155E63]"></i><span>Bisakah guru mengubah materi dan soal?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Bisa. Di Teacher Studio guru dapat mengganti nama gedung, materi, video, dan bank soal; mengatur jumlah serta tingkat kesulitan soal ujian; lalu <b>menerbitkan</b> paket ke perangkat murid melalui Kelas Online.</div>
+          </details>
+          <p class="qb-faq-group"><i class="fa-solid fa-shield-halved"></i> Teknis & Keamanan Data</p>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-laptop text-[#D5A94F]"></i><span>Apakah perlu memasang aplikasi atau selalu online?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Tidak perlu memasang aplikasi — cukup buka di Chrome, Edge, Safari, atau Firefox di laptop, HP, tablet, maupun smartboard. Game juga bisa <b>dipasang</b> (tombol Pasang) agar bisa dibuka tanpa internet. Internet hanya diperlukan untuk Kelas Online, Kuis Langsung, video materi, dan terjemahan.</div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-database text-[#247B69]"></i><span>Apakah data murid aman dan tidak hilang saat browser ditutup?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Progres, koin, busana, dan riwayat nilai tersimpan di perangkat (penyimpanan browser dengan cadangan otomatis). Data tidak dikirim ke pihak lain; hanya jika guru mengaktifkan Kelas Online, nilai dikirim ke Google Sheet milik guru sendiri. Guru juga dapat membuat backup dan memulihkannya di Teacher Studio.</div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-eye text-[#155E63]"></i><span>Apakah nyaman dipakai lama dan di perangkat sederhana?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Kualitas grafis menyesuaikan perangkat secara otomatis agar tetap lancar. Untuk membaca tersedia <b>Nuansa Baca</b> (Krem, Putih, Malam Lembut), ukuran huruf A−/A+, fitur Baca (suara), dan pengingat istirahat mata setiap 30 menit.</div>
+          </details>
+          <details class="qb-faq glass-navy rounded-2xl border-[#203858]">
+            <summary class="font-bold text-white text-base flex items-center gap-2.5"><i class="fa-solid fa-lock text-[#D5A94F]"></i><span>Bagaimana jika guru ingin mengubah atau mereset PIN?</span><i class="fa-solid fa-chevron-down qb-faq-chev"></i></summary>
+            <div class="text-xs sm:text-sm text-[#D9BE96] leading-relaxed">Setelah masuk ke Panel Guru, buka tab Keamanan untuk mengganti PIN. Reset data guru dilindungi PIN dan selalu membuat cadangan otomatis terlebih dahulu.</div>
+          </details>
         </div>
 
       </div>
@@ -4655,7 +4663,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
 
         <div class="text-center md:text-right">
           <p class="text-xs text-[#EDE3D0] font-medium">
-            Didesain dan dikembangkan untuk Pembelajaran Al-Qur'an & Ilmu Tajwid Kelas IX SMP
+            Didesain dan dikembangkan untuk pembelajaran <span data-subject-label="full">Ilmu Tajwid Kelas IX SMP</span>
           </p>
           <p class="text-xs text-[#D5A94F] font-semibold mt-0.5">
             Oleh: Vanytrihazhiyah, S.Ag
@@ -25093,6 +25101,15 @@ Silakan berikan perangkat kepada ${p.name}.`);
         document.querySelectorAll('[data-subject-label="full"]').forEach(el => { el.textContent = sub.full; });
         document.querySelectorAll('[data-subject-label="short"]').forEach(el => { el.textContent = sub.name.replace(/^Ilmu\s+/i, ""); });
         document.querySelectorAll('[data-zone-count]').forEach(el => { el.textContent = String(count); });
+        try {
+          const pk = GAME_DATA.activePack || {};
+          const src = (String(pk.cp || "").match(/Sumber:\s*([^\n]+)/) || [])[1];
+          const about = `Paket aktif saat ini adalah <b>${QBUtil.escapeHtml(sub.full || sub.name)}</b> dengan ${count} gedung akademi. `
+            + (pk.description ? QBUtil.escapeHtml(String(pk.description).replace(/\s*Guru dapat mengubahnya di Teacher Studio\.?\s*$/i, "")) + " " : "")
+            + (src ? `Capaian Pembelajaran mengacu pada ${QBUtil.escapeHtml(src.replace(/\.$/, ""))}. ` : "")
+            + `Tujuan pembelajaran setiap gedung dapat dilihat di tab <b>Zona</b> dan di Panduan Kurikulum guru. Guru dapat mengganti paket kapan saja di Teacher Studio.`;
+          document.querySelectorAll("[data-pack-about]").forEach(el => { el.innerHTML = about; });
+        } catch (e) {}
         const title = document.getElementById("landingZoneTitle");
         if (title) title.textContent = `Jelajahi ${numberWordId(count)} Zona Pembelajaran ${sub.name.replace(/^Ilmu\s+/i, "")}`;
         const ts = document.getElementById("tsActivePackLabel");
