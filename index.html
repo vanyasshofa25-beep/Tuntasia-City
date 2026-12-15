@@ -6885,7 +6885,9 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
       function getCtx() {
         if (!audioCtx) {
           const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (AudioContext) audioCtx = new AudioContext();
+          // "balanced": penyangga suara sedikit lebih besar sehingga musik tidak putus-putus/kresek
+          // saat HP sedang sibuk menggambar kota 3D (jeda tambahan tidak terasa pada efek suara)
+          if (AudioContext) { try { audioCtx = new AudioContext({ latencyHint: "balanced" }); } catch (e) { audioCtx = new AudioContext(); } }
         }
         if (audioCtx && audioCtx.state === 'suspended') {
           audioCtx.resume();
@@ -20186,6 +20188,7 @@ ${errMsg}`);
       let ornThumbR = null, ornThumbScene = null, ornThumbCam = null, ornThumbFailed = false;
       function ornThumb(id) {
         if (ornThumbCache.has(id)) return ornThumbCache.get(id);
+        try { const saved = QBImgCache.get("orn", id); if (typeof saved === "string" && saved) { ornThumbCache.set(id, saved); return saved; } } catch (e) {}
         if (ornThumbFailed) return null;
         let url = null;
         try {
@@ -20232,6 +20235,7 @@ ${errMsg}`);
           obj.traverse(o => { if (o.geometry) o.geometry.dispose(); });
         } catch (e) { console.warn("Foto ornamen notice", id, e); url = null; if (!ornThumbR) ornThumbFailed = true; }
         ornThumbCache.set(id, url);
+        if (url) { try { QBImgCache.put("orn", id, url); } catch (e) {} }
         return url;
       }
       // Kunjungi ornamen: pemain dipindah ke dekat ornamen (bukan di jalan / dekat warga),
@@ -23591,11 +23595,12 @@ ${errMsg}`);
             THUMBS.set(job.key, url || "");
             const el = document.querySelector(`[data-thumb="${job.key}"]`);
             if (el && url) { const img = new Image(); img.alt = ""; img.src = url; el.replaceWith(img); }
-            setTimeout(step, 16);
+            // beri kesempatan layar digambar dulu sebelum gambar kartu berikutnya (HP lemah tidak tersendat)
+            requestAnimationFrame(() => setTimeout(step, 40));
           };
           try { renderThumb(job, done); } catch (e) { console.warn("thumb", e); done(""); }
         };
-        setTimeout(step, 30);
+        setTimeout(step, 250);
       }
       // done(url): gambar diubah ke PNG di belakang layar (toBlob) agar layar HP tidak tersendat
       function renderThumb(job, done) {
@@ -24659,8 +24664,7 @@ Silakan berikan perangkat kepada ${p.name}.`);
         WardrobeEngine.switchCategory("atasan");
         const prep = () => {
           if (document.getElementById("modalWardrobe").classList.contains("hidden")) return;
-          WardrobeEngine.initPreview();
-          WardrobeEngine.updatePreviewModel();
+          WardrobeEngine.initPreview(); // sudah sekaligus menyusun model pemain
         };
         requestAnimationFrame(() => setTimeout(prep, 0));
       }
@@ -24887,9 +24891,10 @@ Silakan berikan perangkat kepada ${p.name}.`);
             img.onload = () => { img.classList.remove("ld"); const ph = img.parentNode && img.parentNode.querySelector(".ph"); if (ph) ph.remove(); };
             img.src = url;
           }
-          setTimeout(fill, 0);
+          // satu foto per bingkai layar: toko tetap bisa digulir & musik tidak tersendat
+          requestAnimationFrame(() => setTimeout(fill, 30));
         };
-        setTimeout(fill, 30);
+        setTimeout(fill, 120);
       }
 
       function closeOrnCelebrate() {
@@ -39473,7 +39478,12 @@ module.exports = QRCode;
       let timer = null, nextTime = 0, step = 0, section = 0;
       let noiseBuf = null, ambientNodes = [], birdTimer = null, waterTimer = null;
       let duckLevel = 1, hiddenPause = false, unlocked = false;
-      const BPM = 88, EIGHTH = 60 / BPM / 2, LOOK = 0.35;
+      const BPM = 88, EIGHTH = 60 / BPM / 2;
+      // Nada disiapkan ±1,2 detik ke depan agar musik tetap mulus walau game sesaat tersendat (HP lemah, membuka menu berat).
+      const LOOK = 1.2;
+      // Bila penjadwal tertinggal (game macet lebih lama dari LOOK, atau tab sempat disembunyikan), jangan bunyikan nada yang
+      // sudah lewat secara bertumpuk (terdengar rusak) — lanjutkan lagu dengan rapi dari saat ini.
+      function resync() { if (nextTime < ctx.currentTime + 0.03) nextTime = ctx.currentTime + 0.08; }
 
       // ---------- skala & akor ----------
       const N = (semi) => 293.66 * Math.pow(2, semi / 12); // relatif ke D4
@@ -39501,7 +39511,7 @@ module.exports = QRCode;
       function getCtx() {
         if (ctx) return ctx;
         try { ctx = (typeof GameAudio !== "undefined" && GameAudio.getContext) ? GameAudio.getContext() : null; } catch (e) { ctx = null; }
-        if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+        if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { try { ctx = new AC({ latencyHint: "balanced" }); } catch (e) { ctx = new AC(); } } }
         return ctx;
       }
       function ensureGraph() {
@@ -39515,6 +39525,18 @@ module.exports = QRCode;
           bus.connect(comp); comp.connect(out); out.connect(c.destination);
         }
         return c;
+      }
+      // Ganti jalur lagu: jalur lama (berisi nada yang sudah dijadwalkan ke depan) diredam lalu dilepas
+      function freshBus(c) {
+        if (!bus || !comp) return;
+        const oldBus = bus, oldFx = fx;
+        try { oldBus.gain.cancelScheduledValues(c.currentTime); oldBus.gain.setTargetAtTime(0, c.currentTime, 0.04); } catch (e) {}
+        setTimeout(() => {
+          try { oldBus.disconnect(); } catch (e) {}
+          if (oldFx && oldFx !== fx) { try { oldFx.inp.disconnect(); oldFx.d.disconnect(); } catch (e) {} }
+        }, (LOOK + 1.5) * 1000);
+        bus = c.createGain(); bus.gain.value = 1; bus.connect(comp);
+        fx = null;
       }
       function targetVolume() {
         const v = Number(QBPrefs.get("musicVol"));
@@ -39629,7 +39651,8 @@ module.exports = QRCode;
         if (step % 32 === 0) section++;
       }
       function tick() {
-        if (!ctx || running !== "melodi") return;
+        if (!ctx || running !== "melodi" || hiddenPause) return;
+        resync();
         while (nextTime < ctx.currentTime + LOOK) { scheduleStep(nextTime); nextTime += EIGHTH; }
       }
 
@@ -39858,8 +39881,9 @@ module.exports = QRCode;
         if (ev) lead(t, ev[0] + sg.key + sg.shift, ev[1] * sixteenth * 0.92, sg.lead, !!S.bell);
       }
       function tickSong() {
-        if (!ctx || !song) return;
+        if (!ctx || !song || hiddenPause) return;
         const dt = 60 / song.bpm / 4;
+        resync();
         while (nextTime < ctx.currentTime + LOOK) { songStepAt(song, songStep, nextTime); songStep++; nextTime += dt; }
       }
       // Render ke audio (untuk pratinjau/pengujian)
@@ -40012,6 +40036,7 @@ module.exports = QRCode;
         try { if (c.state === "suspended") c.resume(); } catch (e) {}
         if (running === mode) { applyVolume(); return true; }
         if (running) { const was = running; running = null; clearInterval(timer); timer = null; song = null; if (was === "alam") stopAmbient(); if (was === "sendiri") stopCustom(); }
+        freshBus(c);
         running = mode;
         runToken++;
         if (SONGS[mode]) {
