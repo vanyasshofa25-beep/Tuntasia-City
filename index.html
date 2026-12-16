@@ -316,6 +316,7 @@
     .fixed.inset-0.overflow-y-auto.items-center > * { margin-top: auto !important; margin-bottom: auto !important; }
     /* Huruf Arab disimpan di aplikasi (Scheherazade New, SIL OFL — lihat fonts/OFL.txt) agar tanda mushaf
        seperti imalah (۪), isymam (۫), dan saktah (ۜ) tetap tampil walau Google Fonts gagal dimuat / luring. */
+    @font-face { font-family: 'QB Title'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/qb-title.woff2) format('woff2'); } /* Russo One (SIL OFL) — judul beranda */
     @font-face { font-family: 'QB Arab'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/qb-arab-400.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
     @font-face { font-family: 'QB Arab'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/qb-arab-700.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
     .arabic-inline {
@@ -3960,6 +3961,13 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
 /* Tanya Jawab: lipat-buka per kelompok */
 .qb-faq { padding: 0; overflow: hidden; }
 .qb-ref-list { list-style: none; margin: 0; padding: .35rem 0; }
+/* Judul beranda: nama game huruf timbul 3D (Russo One) + sub-judul */
+.qb-hero-title { margin: .1rem 0 1.1rem; line-height: .92; letter-spacing: .01em; }
+.qb-hero-title .qb-ht-word { display: block; font-family: 'QB Title', 'Russo One', 'Arial Black', Impact, sans-serif; font-weight: 400; text-transform: uppercase; font-size: clamp(44px, 15.2vw, 112px); white-space: nowrap; }
+.qb-hero-title .qb-ht-teal { color: #2FB79C; text-shadow: 0 .02em 0 #1B7F6B, 0 .04em 0 #1B7F6B, 0 .06em 0 #1B7F6B, 0 .08em 0 #1B7F6B, 0 .10em 0 #0E4A40, 0 .12em 0 #0E4A40, 0 .16em .18em rgba(16,35,63,.28); }
+.qb-hero-title .qb-ht-gold { color: #F6C445; margin-top: .06em; text-shadow: 0 .02em 0 #C08A1A, 0 .04em 0 #C08A1A, 0 .06em 0 #C08A1A, 0 .08em 0 #C08A1A, 0 .10em 0 #7A5310, 0 .12em 0 #7A5310, 0 .16em .18em rgba(16,35,63,.28); }
+.qb-hero-title .qb-ht-tag { display: block; margin-top: .75em; font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-weight: 800; font-size: clamp(19px, 2vw, 28px); line-height: 1.25; letter-spacing: 0; color: #10233f; }
+.qb-hero-title .qb-ht-tag b { color: #B8861B; font-weight: 800; }
 /* Peta Kota di HP: kotak peta mengikuti bentuk peta (persegi) agar tidak ada ruang kosong di atas/bawah */
 @media (max-width: 767px) { #modalCityMap .qb-bigmap-box { height: auto !important; aspect-ratio: 1 / 1; max-height: 72vh; } }
 .qb-ref-item { display: flex; gap: .8rem; align-items: flex-start; padding: .75rem 1.1rem; border-top: 1px solid rgba(32,56,88,.12); }
@@ -4137,11 +4145,10 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
               Selamat datang di Kota Ilmu!
             </p>
 
-            <h1 class="font-display text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight mb-4">
-              <span class="text-white">Jelajahi Kota Ilmu, </span><br>
-              <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#D5A94F] via-[#EDE3D0] to-[#247B69] text-glow-gold">
-                Taklukkan <span data-subject-label="short">Tajwid</span>!
-              </span>
+            <h1 class="qb-hero-title">
+              <span class="qb-ht-word qb-ht-teal">Tuntasia</span>
+              <span class="qb-ht-word qb-ht-gold">City</span>
+              <span class="qb-ht-tag">Jelajahi Kota Ilmu, <b>Taklukkan <span data-subject-label="short">Tajwid</span>!</b></span>
             </h1>
 
             <p class="text-sm sm:text-base text-[#D9BE96] leading-relaxed mb-7 max-w-xl">
@@ -4709,7 +4716,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
             <li class="qb-ref-item"><i class="fa-solid fa-code" style="color:#D5A94F"></i><div><b class="text-white">HTML5, CSS &amp; JavaScript</b><span class="text-[#D9BE96]">Game berjalan langsung di browser (laptop, HP, tablet, smartboard) tanpa perlu instal; bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline.</span></div></li>
             <li class="qb-ref-item"><i class="fa-solid fa-cube" style="color:#247B69"></i><div><b class="text-white">Three.js r128 (lisensi MIT)</b><span class="text-[#D9BE96]">Mesin grafis 3D untuk kota, gedung, karakter, mini-game, dan Grand Finale. Semua model 3D dibuat sendiri dengan kode (orisinal).</span></div></li>
             <li class="qb-ref-item"><i class="fa-solid fa-wind" style="color:#155E63"></i><div><b class="text-white">Tailwind CSS (lisensi MIT)</b><span class="text-[#D9BE96]">Tata letak dan gaya tampilan yang menyesuaikan ukuran layar.</span></div></li>
-            <li class="qb-ref-item"><i class="fa-solid fa-icons" style="color:#7c5cc4"></i><div><b class="text-white">Font Awesome Free (ikon lisensi CC BY 4.0) &amp; Google Fonts</b><span class="text-[#D9BE96]">Ikon antarmuka; huruf Plus Jakarta Sans, Fredoka, Amiri, Scheherazade New, dan JetBrains Mono (SIL Open Font License).</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-icons" style="color:#7c5cc4"></i><div><b class="text-white">Font Awesome Free (ikon lisensi CC BY 4.0) &amp; Google Fonts</b><span class="text-[#D9BE96]">Ikon antarmuka; huruf Russo One (judul), Plus Jakarta Sans, Fredoka, Amiri, Scheherazade New, dan JetBrains Mono (SIL Open Font License).</span></div></li>
             <li class="qb-ref-item"><i class="fa-solid fa-music" style="color:#d9534f"></i><div><b class="text-white">Web Audio API</b><span class="text-[#D9BE96]">Musik latar dan efek suara adalah komposisi asli yang disintesis langsung di browser (bebas hak cipta).</span></div></li>
             <li class="qb-ref-item"><i class="fa-solid fa-table" style="color:#1f8f4e"></i><div><b class="text-white">Google Sheets &amp; Google Apps Script</b><span class="text-[#D9BE96]">Kelas Online: data siswa, rekap nilai, tugas, remedial, sertifikat terverifikasi, dan Kuis Langsung.</span></div></li>
             <li class="qb-ref-item"><i class="fa-solid fa-qrcode" style="color:#555"></i><div><b class="text-white">QRCode for JavaScript (Kazuhiko Arase, lisensi MIT)</b><span class="text-[#D9BE96]">Kode QR pada sertifikat untuk verifikasi.</span></div></li>
@@ -41071,6 +41078,31 @@ module.exports = QRCode;
       return { init, openInfo, closeInfo, showTab, isOpen, lockedZoneNotice, renderZones };
     })();
     if (typeof window !== "undefined") window.LandingLite = LandingLite;
+    // Judul beranda "TUNTASIA CITY": ukuran huruf menyesuaikan lebar kotak agar tidak pernah terpotong
+    (function () {
+      function fitHeroTitle() {
+        const h = document.querySelector(".qb-hero-title");
+        if (!h) return;
+        const words = h.querySelectorAll(".qb-ht-word");
+        const ref = h.querySelector(".qb-ht-teal");
+        if (!ref || !h.clientWidth) return;
+        words.forEach(w => { w.style.fontSize = ""; });
+        const fs = parseFloat(getComputedStyle(ref).fontSize) || 60;
+        let textW = 0;
+        try { const rg = document.createRange(); rg.selectNodeContents(ref); textW = rg.getBoundingClientRect().width; } catch (e) {}
+        const need = textW / fs;                         // lebar teks per 1px ukuran huruf
+        if (!need) return;
+        const size = Math.max(34, Math.min(112, (h.clientWidth * 0.97) / need));
+        if (Math.abs(size - fs) > 0.5) words.forEach(w => { w.style.fontSize = size.toFixed(1) + "px"; });
+      }
+      let t = null;
+      const later = () => { clearTimeout(t); t = setTimeout(fitHeroTitle, 120); };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fitHeroTitle); else setTimeout(fitHeroTitle, 0);
+      window.addEventListener("resize", later);
+      window.addEventListener("orientationchange", later);
+      try { document.fonts && document.fonts.ready.then(fitHeroTitle); } catch (e) {}
+      window.addEventListener("load", fitHeroTitle);
+    })();
 
 
     /* =======================================================================
