@@ -3959,6 +3959,17 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
 
 /* Tanya Jawab: lipat-buka per kelompok */
 .qb-faq { padding: 0; overflow: hidden; }
+.qb-ref-list { list-style: none; margin: 0; padding: .35rem 0; }
+/* Peta Kota di HP: kotak peta mengikuti bentuk peta (persegi) agar tidak ada ruang kosong di atas/bawah */
+@media (max-width: 767px) { #modalCityMap .qb-bigmap-box { height: auto !important; aspect-ratio: 1 / 1; max-height: 72vh; } }
+.qb-ref-item { display: flex; gap: .8rem; align-items: flex-start; padding: .75rem 1.1rem; border-top: 1px solid rgba(32,56,88,.12); }
+.qb-ref-item:first-child { border-top: 0; }
+.qb-ref-item > i { width: 1.25rem; text-align: center; margin-top: .2rem; font-size: 1rem; flex: none; }
+.qb-ref-item > div { min-width: 0; }
+.qb-ref-item b { display: block; font-size: .9rem; line-height: 1.35; }
+.qb-ref-item span { display: block; font-size: .78rem; line-height: 1.5; margin-top: .15rem; }
+.qb-ref-note { font-size: .76rem; line-height: 1.5; padding: .25rem .25rem 0; }
+.qb-ref-note i { color: #247B69; margin-right: .3rem; }
 .qb-faq > summary { list-style: none; cursor: pointer; padding: 1rem 1.15rem; }
 .qb-faq > summary::-webkit-details-marker { display: none; }
 .qb-faq > summary > span { flex: 1 1 auto; }
@@ -4671,6 +4682,45 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
       </div>
     </section>
 
+    <section id="referensi" class="relative py-20 px-4 sm:px-8">
+      <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-14">
+          <span class="inline-block px-3.5 py-1 rounded-full text-xs font-black bg-[#D5A94F]/20 text-[#D5A94F] border border-[#D5A94F]/40 uppercase tracking-widest mb-3">
+            Referensi &amp; Platform
+          </span>
+          <h2 class="font-display text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
+            Referensi &amp; Platform Pembuatan
+          </h2>
+          <p class="text-[#D9BE96] text-sm sm:text-base leading-relaxed">
+            Sumber materi dan alat yang dipakai untuk membuat Tuntasia City.
+          </p>
+        </div>
+        <div class="space-y-3 text-sm">
+          <p class="qb-faq-group"><i class="fa-solid fa-book-bookmark"></i> Referensi Materi &amp; Kurikulum</p>
+          <ul class="qb-ref-list glass-navy rounded-2xl">
+            <li class="qb-ref-item"><i class="fa-solid fa-scroll" style="color:#D5A94F"></i><div><b class="text-white">Capaian Pembelajaran (CP) terbaru</b><span class="text-[#D9BE96]">Keputusan Kepala BSKAP Kemendikdasmen Nomor 046/H/KR/2025 tentang Capaian Pembelajaran — Pendidikan Agama Islam dan Budi Pekerti Fase D (SMP/MTs). Dipakai untuk menyusun Tujuan Pembelajaran (TP) dan alur materi.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-book" style="color:#247B69"></i><div><b class="text-white">Buku Pendidikan Agama Islam dan Budi Pekerti SMP/MTs Kelas VII–IX (Kurikulum Merdeka), Penerbit Erlangga</b><span class="text-[#D9BE96]">Acuan urutan bab dan cakupan materi paket PAI per semester. Materi di dalam game ditulis ulang dengan bahasa sendiri dan diperkaya pengayaan sesuai CP terbaru.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-book-quran" style="color:#155E63"></i><div><b class="text-white">Al-Qur’an: teks Rasm Utsmani &amp; terjemahan Kementerian Agama RI</b><span class="text-[#D9BE96]">Teks ayat dan terjemah diambil dari QuranEnc.com dan dataset terbuka quran-json, lalu dicek ulang per ayat.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-microphone-lines" style="color:#7c5cc4"></i><div><b class="text-white">Ilmu Tajwid</b><span class="text-[#D9BE96]">Paket Ilmu Tajwid Kelas IX disusun guru pengembang mengacu pada CP Al-Qur’an Fase D dan buku ajar PAI yang dipakai di sekolah.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-circle-play" style="color:#d9534f"></i><div><b class="text-white">Video pembelajaran (YouTube)</b><span class="text-[#D9BE96]">Video pendukung ditautkan dari kanal pendidikan di YouTube; tautan sumber tercantum di setiap gedung (tombol <i>Buka video / sumber materi</i>). Hak cipta video milik pemilik kanal.</span></div></li>
+          </ul>
+          <p class="qb-faq-group"><i class="fa-solid fa-screwdriver-wrench"></i> Platform &amp; Alat Pembuatan</p>
+          <ul class="qb-ref-list glass-navy rounded-2xl">
+            <li class="qb-ref-item"><i class="fa-solid fa-code" style="color:#D5A94F"></i><div><b class="text-white">HTML5, CSS &amp; JavaScript</b><span class="text-[#D9BE96]">Game berjalan langsung di browser (laptop, HP, tablet, smartboard) tanpa perlu instal; bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-cube" style="color:#247B69"></i><div><b class="text-white">Three.js r128 (lisensi MIT)</b><span class="text-[#D9BE96]">Mesin grafis 3D untuk kota, gedung, karakter, mini-game, dan Grand Finale. Semua model 3D dibuat sendiri dengan kode (orisinal).</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-wind" style="color:#155E63"></i><div><b class="text-white">Tailwind CSS (lisensi MIT)</b><span class="text-[#D9BE96]">Tata letak dan gaya tampilan yang menyesuaikan ukuran layar.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-icons" style="color:#7c5cc4"></i><div><b class="text-white">Font Awesome Free (ikon lisensi CC BY 4.0) &amp; Google Fonts</b><span class="text-[#D9BE96]">Ikon antarmuka; huruf Plus Jakarta Sans, Fredoka, Amiri, Scheherazade New, dan JetBrains Mono (SIL Open Font License).</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-music" style="color:#d9534f"></i><div><b class="text-white">Web Audio API</b><span class="text-[#D9BE96]">Musik latar dan efek suara adalah komposisi asli yang disintesis langsung di browser (bebas hak cipta).</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-table" style="color:#1f8f4e"></i><div><b class="text-white">Google Sheets &amp; Google Apps Script</b><span class="text-[#D9BE96]">Kelas Online: data siswa, rekap nilai, tugas, remedial, sertifikat terverifikasi, dan Kuis Langsung.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-qrcode" style="color:#555"></i><div><b class="text-white">QRCode for JavaScript (Kazuhiko Arase, lisensi MIT)</b><span class="text-[#D9BE96]">Kode QR pada sertifikat untuk verifikasi.</span></div></li>
+            <li class="qb-ref-item"><i class="fa-brands fa-github" style="color:#333"></i><div><b class="text-white">GitHub &amp; GitHub Pages</b><span class="text-[#D9BE96]">Penyimpanan kode dan hosting publik game (dapat diakses siapa saja lewat tautan).</span></div></li>
+            <li class="qb-ref-item"><i class="fa-solid fa-robot" style="color:#b8862f"></i><div><b class="text-white">Claude Code (Anthropic) — asisten pemrograman AI</b><span class="text-[#D9BE96]">Membantu menulis dan menguji kode, serta menyusun draf materi dan soal. Konsep pembelajaran, isi materi, pemeriksaan, dan keputusan akhir dilakukan oleh guru pengembang.</span></div></li>
+          </ul>
+          <p class="qb-ref-note text-[#D9BE96]"><i class="fa-solid fa-shield-heart"></i> Karya orisinal: tidak memakai aset (gambar, musik, model 3D) milik pihak lain selain pustaka berlisensi terbuka di atas dan tautan video yang disebutkan sumbernya.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- SECTION: PROFIL PENGEMBANG (diisi guru di Teacher Studio) -->
     <section id="profil-pengembang" class="relative py-20 px-4 sm:px-8 bg-[#101D38]/95 border-t border-[#D5A94F]/25 backdrop-blur-md">
       <div class="max-w-3xl mx-auto">
@@ -4735,8 +4785,8 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
           </div>
           <div class="flex-1 min-w-[100px] sm:min-w-[130px]">
             <div class="flex items-center justify-between gap-1">
-              <span id="hudPlayerName" class="font-display font-bold text-xs sm:text-sm text-white truncate max-w-[80px] sm:max-w-none">Ahmad</span>
-              <span id="hudPlayerClass" class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#D5A94F]/20 text-[#D5A94F] border border-[#D5A94F]/40">IX-1</span>
+              <span id="hudPlayerName" class="min-w-0 font-display font-bold text-xs sm:text-sm text-white truncate max-w-[80px] sm:max-w-none">Ahmad</span>
+              <span id="hudPlayerClass" class="shrink-0 text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#D5A94F]/20 text-[#D5A94F] border border-[#D5A94F]/40">IX-1</span>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2 mt-0.5">
               <span id="hudRankTitle" class="text-[9px] sm:text-[10px] text-[#247B69] font-bold truncate max-w-[70px] sm:max-w-none">Santri Pemula</span>
@@ -6250,7 +6300,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
       </div>
 
       <!-- 2D Schematic Radar Map (1:1 World Coordinate System) -->
-      <div class="w-full h-80 sm:h-96 bg-[#0b1324] rounded-2xl border border-[#203858] relative overflow-hidden flex items-center justify-center p-3">
+      <div class="qb-bigmap-box w-full h-80 sm:h-96 bg-[#0b1324] rounded-2xl border border-[#203858] relative overflow-hidden flex items-center justify-center p-3">
         <!-- SVG Map Layout with 1:1 World to SVG coordinate mapping -->
         <svg id="svgCityMap" viewBox="-100 -125 200 235" class="w-full h-full select-none">
           <!-- Background Grid & Outer Boundary -->
@@ -14460,6 +14510,10 @@ ${errMsg}`);
       let basePixelRatio = 1, perfScale = 1;
       const perfGov = { t0: 0, frames: 0, low: 0, high: 0, fast: 0, raisedOnce: false };
       let sceneCovered = false, coverTick = 0;
+      // Jendela beranda yang menutup layar: kota pameran di belakangnya cukup digambar pelan
+      // agar membuka/menggulir Info Game, Profil, dan Pilih Pemain tetap ringan di HP
+      const SHOWCASE_COVER_IDS = ["modalGameInfo", "modalDevProfile", "modalPlayerSetup", "modalVerify", "modalOnlineJoin", "modalTeacherGuidance", "modalTeacherPin", "modalTeacherDashboard"];
+      let showcaseCovered = false;
       const COVER_IDS = ["modalBuildingSession", "modalWardrobe", "modalQuestBoard", "modalCityMap", "modalOrnamentShop", "modalSettings",
         "modalPauseMenu", "modalTeacherDashboard", "modalTeacherPin", "modalMyHistory", "modalTeacherGuidance", "modalSwitchPlayer", "modalSyncQueue", "modalLariKilat", "modalPwaInstall", "modalBadges", "modalMemori", "modalRank", "modalTembakBalon", "modalHalte"];
       function applyPixelRatio(target) {
@@ -14523,7 +14577,8 @@ ${errMsg}`);
       setInterval(() => {
         try {
           sceneCovered = COVER_IDS.some(id => { const el = document.getElementById(id); return el && !el.classList.contains("hidden"); });
-        } catch (e) { sceneCovered = false; }
+          showcaseCovered = SHOWCASE_COVER_IDS.some(id => { const el = document.getElementById(id); return el && !el.classList.contains("hidden"); });
+        } catch (e) { sceneCovered = false; showcaseCovered = false; }
       }, 400);
 
       function init() {
@@ -21841,7 +21896,7 @@ ${errMsg}`);
         if (!isAnimationRunning || isContextLost || !renderer) return;
         animationFrameId = requestAnimationFrame(animate);
         // Kota tertutup jendela (materi/kuis/lemari/peta/menu): cukup digambar ±7 fps agar perangkat tidak panas
-        if (sceneCovered && !cinematicHook && !isShowcaseMode) {
+        if (!cinematicHook && (isShowcaseMode ? showcaseCovered : sceneCovered)) {
           coverTick = (coverTick + 1) % 8;
           if (coverTick !== 0) return;
         }
@@ -24757,6 +24812,8 @@ Silakan berikan perangkat kepada ${p.name}.`);
       }
 
       function openCityMap() {
+        // gedung & keterangan peta selalu mengikuti paket yang aktif saat ini
+        try { renderMapBuildings(); } catch (e) { console.warn("renderMapBuildings", e); }
         updateMapPlayerMarker();
         document.getElementById("modalCityMap").classList.remove("hidden");
       }
@@ -25150,7 +25207,13 @@ Silakan berikan perangkat kepada ${p.name}.`);
         const sub = subjectInfo();
         const count = ContentManager.listBuildings().length;
         document.querySelectorAll('[data-subject-label="full"]').forEach(el => { el.textContent = sub.full; });
-        document.querySelectorAll('[data-subject-label="short"]').forEach(el => { el.textContent = sub.name.replace(/^Ilmu\s+/i, ""); });
+        // Label pendek untuk judul beranda: nama mapel panjang disingkat (judul tidak sampai 5 baris di HP)
+        const shortLabel = (() => {
+          const n = sub.name.trim();
+          if (/^pendidikan agama islam\b/i.test(n)) return /budi pekerti/i.test(n) ? "PAI & Budi Pekerti" : "PAI";
+          return n.replace(/^Ilmu\s+/i, "");
+        })();
+        document.querySelectorAll('[data-subject-label="short"]').forEach(el => { el.textContent = shortLabel; });
         document.querySelectorAll('[data-zone-count]').forEach(el => { el.textContent = String(count); });
         try {
           const pk = GAME_DATA.activePack || {};
@@ -30920,9 +30983,9 @@ module.exports = QRCode;
         { type: "progress_percent", label: "Mencapai persentase progres", help: "Progres = (materi dibaca + latihan selesai + ujian lulus) dibagi total item pada gedung aktif." }
       ];
       const MODES = [
-        { id: "all", label: "ALL REQUIREMENTS — semua kriteria aktif wajib terpenuhi" },
-        { id: "custom", label: "CUSTOM REQUIREMENTS — hanya kriteria bertanda wajib" },
-        { id: "threshold", label: "THRESHOLD — cukup sejumlah/persentase kriteria" }
+        { id: "all", label: "SEMUA SYARAT — semua kriteria aktif wajib terpenuhi" },
+        { id: "custom", label: "SYARAT PILIHAN — hanya kriteria bertanda wajib" },
+        { id: "threshold", label: "AMBANG BATAS — cukup sejumlah/persentase kriteria" }
       ];
 
       function defaultConfig() {
@@ -33715,7 +33778,11 @@ module.exports = QRCode;
           if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
-          const ctx = playFanfare.ctx || (playFanfare.ctx = new AC());
+          // pakai saluran suara utama game (sudah aktif sejak ketukan pertama; aman di iPhone)
+          let shared = null;
+          try { shared = (typeof GameAudio !== "undefined" && GameAudio.getContext) ? GameAudio.getContext() : null; } catch (e) { shared = null; }
+          const ctx = shared || playFanfare.ctx || (playFanfare.ctx = new AC());
+          try { if (ctx.state === "suspended") ctx.resume(); } catch (e) {}
           const notes = [[392, 0, 0.22], [523.25, 0.22, 0.22], [659.25, 0.44, 0.22], [783.99, 0.66, 0.5], [659.25, 1.2, 0.18], [783.99, 1.38, 0.7], [1046.5, 2.1, 0.9]];
           const vol = 0.18;
           notes.forEach(([f, at, dur]) => {
@@ -35297,7 +35364,7 @@ module.exports = QRCode;
             ${rows.length ? rows.map(h => {
               const isExam = h.mode === "Ujian Tantangan";
               const passed = h.status ? h.status === "LULUS" : Number(h.score) >= Number(h.kkm || 75);
-              return `<tr class="border-t border-[#203858]"><td class="p-1.5 whitespace-nowrap">${esc(h.timestamp || "")}</td><td class="p-1.5 text-white">${esc(h.buildingName || h.buildingId)}</td><td class="p-1.5">${isExam ? "Ujian" : "Latihan"}</td><td class="p-1.5 text-center font-bold text-white">${esc(h.score)}</td><td class="p-1.5">${isExam ? (passed ? '<span class="text-[#6ee7b7] font-bold">LULUS</span>' : '<span class="text-rose-300 font-bold">REMEDIAL</span>') : "—"}</td></tr>`;
+              return `<tr class="border-t border-[#203858]"><td class="p-1.5 min-w-[72px]">${esc(h.timestamp || "")}</td><td class="p-1.5 text-white">${esc(h.buildingName || h.buildingId)}</td><td class="p-1.5">${isExam ? "Ujian" : "Latihan"}</td><td class="p-1.5 text-center font-bold text-white">${esc(h.score)}</td><td class="p-1.5 whitespace-nowrap">${isExam ? (passed ? '<span class="text-[#6ee7b7] font-bold">LULUS</span>' : '<span class="text-rose-300 font-bold">REMEDIAL</span>') : "—"}</td></tr>`;
             }).join("") : `<tr><td colspan="5" class="p-2 text-[#D9BE96]">Belum ada riwayat. Masuki gedung untuk belajar dan ujian.</td></tr>`}
           </tbody></table></div>`;
       }
@@ -40856,7 +40923,8 @@ module.exports = QRCode;
         { id: "kontrol", label: "Kontrol", icon: "fa-gamepad", section: "panduan-kontrol" },
         { id: "fitur", label: "Fitur", icon: "fa-star", section: "fitur" },
         { id: "guru", label: "Untuk Guru", icon: "fa-chalkboard-user", section: "area-guru" },
-        { id: "faq", label: "Tanya Jawab", icon: "fa-circle-question", section: "faq" }
+        { id: "faq", label: "Tanya Jawab", icon: "fa-circle-question", section: "faq" },
+        { id: "ref", label: "Referensi", icon: "fa-book-bookmark", section: "referensi" }
       ];
       let current = "zona", built = false;
 
@@ -42544,6 +42612,7 @@ module.exports = QRCode;
       <button type="button" data-dp-close onclick="DevProfile.close()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-[#203858] text-[#D9BE96] hover:text-white flex items-center justify-center z-10" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
       <h3 id="devProfileTitle" class="font-display text-lg font-bold text-white mb-3 pr-10"><i class="fa-solid fa-id-badge text-[#F5C542]"></i> Profil Pengembang</h3>
       <div id="devProfileBody"></div>
+      <button type="button" onclick="DevProfile.close(); LandingLite.openInfo('ref')" class="mt-3 w-full rounded-2xl border border-[#D5A94F]/50 bg-[#D5A94F]/15 hover:bg-[#D5A94F]/25 text-[#D5A94F] font-bold text-sm py-2.5 px-4 flex items-center justify-center gap-2"><i class="fa-solid fa-book-bookmark"></i> Referensi &amp; Platform Pembuatan</button>
     </div>
   </div>
 
