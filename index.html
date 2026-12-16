@@ -4066,7 +4066,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
               <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#D5A94F]/20 text-[#D5A94F] border border-[#D5A94F]/40">3D</span>
             </div>
             <p class="text-[11px] text-[#D9BE96] font-medium tracking-tight">
-              <span data-subject-label="full">Ilmu Tajwid Kelas IX SMP</span> • Karya Vanytrihazhiyah, S.Ag
+              <span data-subject-label="full">Pendidikan Agama Islam dan Budi Pekerti Kelas IX • Semester 2</span> • Karya Vanytrihazhiyah, S.Ag
             </p>
           </div>
         </a>
@@ -4137,7 +4137,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
               </span>
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#247B69]/25 border border-[#247B69]/40 text-[#6ee7b7]">
                 <i class="fa-solid fa-book-quran text-[#247B69]"></i>
-                <span data-subject-label="full">Ilmu Tajwid Kelas IX SMP</span>
+                <span data-subject-label="full">Pendidikan Agama Islam dan Budi Pekerti Kelas IX • Semester 2</span>
               </span>
             </div>
 
@@ -4148,7 +4148,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
             <h1 class="qb-hero-title">
               <span class="qb-ht-word qb-ht-teal">Tuntasia</span>
               <span class="qb-ht-word qb-ht-gold">City</span>
-              <span class="qb-ht-tag">Jelajahi Kota Ilmu, <b>Taklukkan <span data-subject-label="short">Tajwid</span>!</b></span>
+              <span class="qb-ht-tag">Jelajahi Kota Ilmu, <b>Taklukkan <span data-subject-label="short">PAI &amp; Budi Pekerti</span>!</b></span>
             </h1>
 
             <p class="text-sm sm:text-base text-[#D9BE96] leading-relaxed mb-7 max-w-xl">
@@ -4184,7 +4184,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
             <div data-landing-extra class="hidden pt-6 border-t border-[#203858] grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div class="p-2.5 rounded-xl bg-[#101D38]/80 border border-[#203858]">
                 <p class="text-lg sm:text-xl font-black text-[#D5A94F] font-display"><span data-zone-count>5</span> Zona</p>
-                <p class="text-[11px] text-[#D9BE96]">Akademi <span data-subject-label="short">Tajwid</span></p>
+                <p class="text-[11px] text-[#D9BE96]">Akademi <span data-subject-label="short">PAI &amp; Budi Pekerti</span></p>
               </div>
               <div class="p-2.5 rounded-xl bg-[#101D38]/80 border border-[#203858]">
                 <p class="text-lg sm:text-xl font-black text-[#247B69] font-display">P1 – P4</p>
@@ -4358,7 +4358,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
             Cara Bermain di Tuntasia City
           </h2>
           <p class="text-[#D9BE96] text-sm sm:text-base leading-relaxed">
-            Hanya butuh empat langkah sederhana untuk memulai petualangan menaklukkan ilmu <span data-subject-label="short">Tajwid</span> di kota impianmu.
+            Hanya butuh empat langkah sederhana untuk memulai petualangan menaklukkan ilmu <span data-subject-label="short">PAI &amp; Budi Pekerti</span> di kota impianmu.
           </p>
         </div>
 
@@ -4755,7 +4755,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
 
         <div class="text-center md:text-right">
           <p class="text-xs text-[#EDE3D0] font-medium">
-            Didesain dan dikembangkan untuk pembelajaran <span data-subject-label="full">Ilmu Tajwid Kelas IX SMP</span>
+            Didesain dan dikembangkan untuk pembelajaran <span data-subject-label="full">Pendidikan Agama Islam dan Budi Pekerti Kelas IX • Semester 2</span>
           </p>
           <p class="text-xs text-[#D5A94F] font-semibold mt-0.5">
             Oleh: Vanytrihazhiyah, S.Ag
@@ -6605,7 +6605,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
           <i class="fa-solid fa-book-bookmark"></i>
         </div>
         <h3 class="font-display text-xl font-bold text-white">Panduan Integrasi Kurikulum Nasional</h3>
-        <p class="text-xs text-[#D9BE96] mt-1"><span id="guidanceSubject">Al-Qur'an & Ilmu Tajwid Fase D • Kelas IX SMP</span> • Pendekatan Pembelajaran Mendalam</p>
+        <p class="text-xs text-[#D9BE96] mt-1"><span id="guidanceSubject">Pendidikan Agama Islam dan Budi Pekerti Fase D • Kelas IX</span> • Pendekatan Pembelajaran Mendalam</p>
       </div>
 
       <div class="space-y-4 text-xs text-[#EDE3D0] leading-relaxed max-h-[60vh] overflow-y-auto pr-2">
@@ -8785,6 +8785,7 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
     const ContentManager = (() => {
       const SCHEMA_VERSION = 4;
       const DEFAULT_PACK_ID = "tajwid_ix";
+      const INITIAL_PACK_ID = "pai_9b"; // paket yang tampil untuk pengunjung baru
       const MAX_BUILDINGS = 9;
 
       const SLOT_DEFS = QBLayout.slots || {
@@ -9487,6 +9488,9 @@ html.qb-light [style*="background:rgba(136,19,55,.35)"]:not(.qb-stage *) { backg
           pf.sekolahSampleAdded = true;
         }
         Object.keys(pf.packs).forEach(id => { pf.packs[id] = normalizePack(pf.packs[id], id); });
+        // Pengunjung baru (belum pernah memilih paket) langsung melihat paket PAI Kelas IX Semester 2,
+        // tanpa harus menunggu paket terbitan guru dari Google Sheet. Paket Ilmu Tajwid tetap tersedia.
+        if (!pf.activePackId && !pf.worldPacks) pf.activePackId = pf.packs[INITIAL_PACK_ID] ? INITIAL_PACK_ID : DEFAULT_PACK_ID;
         if (!pf.activePackId || !pf.packs[pf.activePackId]) pf.activePackId = DEFAULT_PACK_ID;
         // Tuntasia: setiap dunia punya paket mapel sendiri. Paket aktif = paket milik dunia yang sedang dibuka.
         if (!pf.worldPacks || typeof pf.worldPacks !== "object") {
@@ -40951,7 +40955,7 @@ module.exports = QRCode;
               <div class="qb-info-badge"><i class="fa-solid fa-book-open"></i></div>
               <div class="min-w-0">
                 <h3 id="qbInfoTitle" class="font-display text-lg sm:text-xl font-black text-white leading-tight">Info Game</h3>
-                <p class="text-[11px] text-[#D9BE96]">Tuntasia City • <span data-subject-label="full">Ilmu Tajwid Kelas IX SMP</span></p>
+                <p class="text-[11px] text-[#D9BE96]">Tuntasia City • <span data-subject-label="full">Pendidikan Agama Islam dan Budi Pekerti Kelas IX • Semester 2</span></p>
               </div>
               <button type="button" class="qb-info-x" onclick="LandingLite.closeInfo()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
             </div>
